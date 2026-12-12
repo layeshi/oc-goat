@@ -262,7 +262,16 @@ body[data-playback=planning] #altLive,body:not([data-playback=planning]) .mouse{
 .scenarioStrip button{min-width:0;white-space:nowrap}
 .scenarioStrip .truncate{overflow:visible}
 @media(max-width:430px),(min-width:901px) and (max-width:1360px){.scenarioStrip button svg{display:none}}
-.scenarioStrip{grid-template-columns:repeat(3,minmax(0,1fr))}
+.scenarioStrip{grid-template-columns:repeat(4,minmax(0,1fr))}
+.scenarioStrip button[data-sc-type=reentry]{grid-column:span 2}
+#returnNominal{color:var(--a);font-size:12px;padding-block:4px}
+#returnEvents{display:flex;gap:5px;margin-top:10px}
+#returnEvents button{flex:1;flex-direction:column;gap:4px;border:1px solid #28394d;padding:7px 0;font-size:12px}
+#returnEvents b{color:#c5d9ef;font:12px var(--mono)}
+#returnEvents button[aria-current=true]{color:var(--a);border-color:#31877f;background:#123133}
+body[data-scenario=reentry] .telemetry strong{font-size:clamp(12px,1.35vw,21px);white-space:normal}
+body[data-scenario=reentry] .mouse,#viewport3d.landing :is(#scale,#axes,#axisKey){display:none}
+body[data-scenario=reentry] #legendBar span:nth-child(3) b{background:#ff9354;border-radius:0;width:20px;height:2px;box-shadow:none}
 body:not([data-scenario=docking]) .dockOnly,
 body[data-scenario=docking] :is(#legendBar,#scale,#axes,#axisKey,#altLive,.mouse){display:none!important}
 .dockOnly{position:absolute;z-index:2;left:var(--pad);right:var(--pad)}
@@ -541,7 +550,7 @@ lucide/dist/esm/lucide.js:
       <div class="p-5 overflow-y-auto space-y-4 text-sm sm:text-base text-slate-200 leading-relaxed">
         <p class="text-sm mb-3 leading-relaxed">引导课程从 400 km 圆轨道出发。调节点火速度，观察预测值，点击开始仿真。可拖动时间轴或直接跳至复盘。自由实训中可选场景和难度，用同一题号复现任务。</p>
 <p class="text-sm mb-3 leading-relaxed">按 C 进入沉浸视图，移动鼠标或轻触可显示控件，按 Esc 返回工作台。默认启用导播（5）。播放时根据实际事件自动切换全景与特写，轨道任务在关键时刻临时降低高倍速，左上角显示当前倍率。特写中航天器尺寸、姿态和尾焰为示意，脉冲仍按瞬时计算。按 1–4、拖动或缩放可接管镜头，按 5 恢复导播。拖动旋转视角，滚轮或双指缩放。点击高度倍率切换真实比例，坐标轴按钮可显示 RTN。点击高度曲线可跳至对应时刻。地月转移时间以时、分、秒显示，其他任务以分、秒显示。速度增量单位为 m/s，正 T 是轨道面内垂直于半径的正横向，只有径向速度为零时才与速度同向。正 R 指向外侧，正 N 沿轨道角动量方向。</p>
-<p class="text-xs mb-4 text-slate-400">本工具用于教学。点火采用瞬时脉冲。推进剂不足时，该次点火及后续指令不执行。交会对接在无法完整执行的机动段前停止。地月转移采用共面圆型限制性三体模型，交会对接采用目标轨道坐标系下的相对运动模型，其他任务采用地球二体模型。忽略太阳摄动、阻力和再入过程。120 km 是本题采用的再入界限。卫星尺寸、地球光照与星空为示意。</p>
+<p class="text-xs mb-4 text-slate-400">本工具用于教学。点火采用瞬时脉冲。推进剂不足时，该次点火及后续指令不执行。交会对接在无法完整执行的机动段前停止。地月转移采用共面圆型限制性三体模型，交会对接采用目标轨道坐标系下的相对运动模型，返回再入在 120 km 处从二体飞行切换为含阻力的弹道飞行。其余地球轨道任务采用二体模型，在下降穿越 120 km 时结束。卫星尺寸、地球光照与星空为示意。</p>
 <div class="rounded-xl bg-slate-900/80 border border-slate-800 p-3.5">
           <h4 class="font-semibold text-sky-300 mb-2">工作台快捷键</h4>
           <div class="grid grid-cols-2 gap-2 text-sm">
@@ -576,6 +585,11 @@ lucide/dist/esm/lucide.js:
           <p>入门题可直接播放。低轨追赶后，用 CW 线性相对运动方程瞄准 400 m 停泊点。调整交会用时，权衡燃料和时限。近距段采用理想制导，在 30 m 后修正径向偏差和轴线夹角。5 m 检查未通过或勾选撤离时退回 30 m。通过后依次靠拢、缓冲、锁紧。点击阶段可跳转，自动倍速在末段减慢。勾选停泊点暂停，可在 30 m 处调整对准指令，在 5 m 处调整速度或决定撤离，点击继续执行。</p>
           <p>画面以目标接口为原点，远距离放大两船，近距恢复统一比例。模型限于轨道面内，忽略姿态耗气，接触和锁紧采用简化行程演示。阈值仅用于本实训。</p>
         </div>
+        <div>
+          <h4 class="font-semibold text-sky-300 mb-1">7. 飞船返回再入</h4>
+          <p>制动量表示沿 −T 方向减速的大小。入界太浅可能重新升高，制动过强会增大过载。主伞在设定高度尝试开启一次，超速则锁止。伞面需 12 秒完全展开，过晚开伞可能来不及减速。</p>
+          <p>本题采用赤道弹道再入，球形地球、随地球自转的指数大气（海平面密度 1.225 kg/m³，标高 7.2 km），忽略升力、风和反推。速率相对大气，过载按阻力加速度计算。服务舱分离仅作演示，质量按点火后总质量计算。热峰按 √ρ v³ 指标估算。再入特写中，防热盾朝向相对气流，发光随热指标变化。云层、光照、伞面摆动与着陆地景为示意。所有参数仅供教学。</p>
+        </div>
       </div>
     </div>
   </div>
@@ -607,6 +621,7 @@ lucide/dist/esm/lucide.js:
         plane:    { id: 'plane',    name: '轨道面调整', short: '改倾角', icon: 'compass' },
         debris:   { id: 'debris',   name: '碎片规避', short: '避撞', icon: 'shield-alert' },
         lunar:    { id: 'lunar',    name: '地月空间转移', short: '地月转移' },
+        reentry:  { id:'reentry', name:'飞船返回再入', short:'飞船返回再入', icon:'arrow-down-to-line' },
         docking:  { id:'docking', name:'交会对接全过程', short:'交会对接', icon:'target' }
       };
 
@@ -1316,6 +1331,127 @@ lucide/dist/esm/lucide.js:
           constraints,passed,...scoreFuel(sc,passed,totalFuelUsed)};
       }
 
+      // Equatorial ballistic return. ECI distances in km, time in s, drag in SI.
+      // The atmosphere co-rotates with Earth. No lift, winds or powered landing.
+      const EARTH_RATE=7.2921e-5;
+      function returnAir(s,mass,openTime){
+        const alt=Math.hypot(s.x,s.y)-RE;
+        const ux=s.vx+EARTH_RATE*s.y, uy=s.vy-EARTH_RATE*s.x;
+        const speed=Math.hypot(ux,uy)*1000;
+        const rho=alt>ATM_ALT_KM+1e-7?0:1.225*Math.exp(-Math.max(0,alt)/7.2);
+        const inflation=openTime==null?0:Math.min(1,Math.max(0,(s.t-openTime)/12));
+        // Progressive opening over 12 s. Cd*A rises from 10 to 860 m².
+        const drag=.5*rho*speed*speed*(10+850*inflation**2)/mass;
+        return {alt,ux,uy,speed,inflation,drag,heat:Math.sqrt(rho)*(speed/1000)**3};
+      }
+
+      function returnStep(s,dt,mass,openTime){
+        function slope(p){
+          const a=returnAir(p,mass,openTime);
+          const g=-MU/Math.hypot(p.x,p.y)**3, d=a.drag/Math.max(a.speed,1e-9);
+          return [p.vx,p.vy,g*p.x-d*a.ux,g*p.y-d*a.uy];
+        }
+        const advance=(k,h)=>({t:s.t+h,x:s.x+h*k[0],y:s.y+h*k[1],vx:s.vx+h*k[2],vy:s.vy+h*k[3]});
+        const a=slope(s),b=slope(advance(a,dt/2)),c=slope(advance(b,dt/2)),d=slope(advance(c,dt));
+        return advance(a.map((v,i)=>(v+2*b[i]+2*c[i]+d[i])/6),dt);
+      }
+
+      function generateReturnScenario(seed,difficulty,rng){
+        const h=350+10*Math.floor(rng()*11);
+        const i=['easy','medium','hard'].indexOf(difficulty);
+        const sc={type:'reentry',seed,difficulty,initHp:h,initHa:h,initOmega:-2.45,
+          dryMassKg:3200,fuelBudgetKg:180,isp:310,deadlineSec:4200,
+          maxG:[10,9,8.5][i],maxOpenSpeed:[150,125,110][i],maxTouchSpeed:9,
+          description:'从 '+h+' km 圆轨道逆向制动，在 120 km 以下靠阻力减速，按设定高度开伞并着陆。开伞超速时保护锁止，本次不再开伞。'};
+        const plan={id:'b-1',timingMode:'now',dvT:-(100+(h-350)*.3),openKm:4};
+        sc.refBurns=[plan];
+        sc.refResult=simulateReturn(sc,plan);
+        if(!sc.refResult.passed)throw new Error('Invalid return reference');
+        return sc;
+      }
+
+      function simulateReturn(sc,plan){
+        const init=elementsToState3D(sc.initHp,sc.initHa,0,sc.initOmega);
+        const mass=sc.dryMassKg+sc.fuelBudgetKg;
+        const impulse=applyImpulseRTN3D(init.r,init.v,mass,0,plan.dvT,0,sc.isp,sc.dryMassKg);
+        const fuelFailure=impulse.blocked?{index:0,requiredKg:impulse.requiredKg,availableKg:sc.fuelBudgetKg}:null;
+        const v0=impulse.v||init.v;
+        const resolvedBurns=impulse.blocked||!impulse.dvMagMs?[]:[{...plan,...impulse,time:0,r:init.r}];
+        const entryEvent=findDownwardAltitudeCrossing(init.r,v0,0,sc.deadlineSec,ATM_ALT_KM);
+        const coast=t=>{
+          const {r,v}=propagateTwoBody3D(init.r,v0,t);
+          return {t,x:r[0],y:r[1],vx:v[0],vy:v[1]};
+        };
+        const path=[];
+        let openTime=null,openAttempt=null,landing=null,peakG=0,peakTime=null,peakHeat=0,heatTime=null;
+        const capsuleMass=impulse.massKg??mass;
+        if(entryEvent){
+          let s=coast(entryEvent.time);
+          path.push(s);
+          while(s.t<sc.deadlineSec){
+            const dt=Math.min(openTime===null ? .5 : .1,sc.deadlineSec-s.t);
+            let next=returnStep(s,dt,capsuleMass,openTime);
+            const boundary=openAttempt?0:plan.openKm;
+            if(Math.hypot(next.x,next.y)<=RE+boundary){
+              // Split the integration step exactly at deployment or surface contact.
+              let lo=0,hi=dt;
+              for(let j=0;j<28;j++){
+                const mid=(lo+hi)/2,p=returnStep(s,mid,capsuleMass,openTime);
+                if(Math.hypot(p.x,p.y)>RE+boundary)lo=mid;else hi=mid;
+              }
+              next=returnStep(s,hi,capsuleMass,openTime);
+              const speed=returnAir(next,capsuleMass,openTime).speed;
+              if(!openAttempt){
+                openAttempt={time:next.t,speed};
+                if(speed<=sc.maxOpenSpeed)openTime=next.t;
+              }else landing={time:next.t,speed};
+            }
+            path.push(next);
+            s=next;
+            const a=returnAir(s,capsuleMass,openTime);
+            if(a.drag/G0>peakG){peakG=a.drag/G0;peakTime=s.t}
+            if(a.heat>peakHeat){peakHeat=a.heat;heatTime=s.t}
+            if(landing)break;
+          }
+        }
+        const endTime=landing?.time??sc.deadlineSec;
+        const exited=entryEvent&&Math.hypot(path.at(-1).x,path.at(-1).y)>RE+ATM_ALT_KM+1e-7;
+        const totalFuelUsed=impulse.dm??0,totalDvMs=impulse.dvMagMs??0;
+        function sample(t){
+          if(!entryEvent||t<entryEvent.time)return coast(t);
+          let l=0,h=path.length-1;
+          while(h-l>1){
+            const m=(l+h)>>1;
+            if(path[m].t<=t)l=m;else h=m;
+          }
+          const a=path[l],b=path[h];
+          if(a===b)return a;
+          const f=(t-a.t)/(b.t-a.t);
+          return {t,x:a.x+f*(b.x-a.x),y:a.y+f*(b.y-a.y),vx:a.vx+f*(b.vx-a.vx),vy:a.vy+f*(b.vy-a.vy)};
+        }
+        function stateAt(time){
+          const t=Math.max(0,Math.min(endTime,time)),p=sample(t);
+          const r=[p.x,p.y,0],v=[p.vx,p.vy,0],air=returnAir(p,capsuleMass,openTime);
+          const inside=entryEvent&&t>=entryEvent.time&&air.alt<=ATM_ALT_KM+1e-7;
+          const stage=landing&&t>=landing.time?'触地':openAttempt&&t>=openAttempt.time?
+            (openTime===null?'开伞锁止':air.inflation<1?'主伞展开':'伞降'):
+            inside?(air.speed<1000?'低空减速':'大气再入'):entryEvent&&t>entryEvent.time?'再次出界':t<140&&totalDvMs?'离轨制动':'惯性飞行';
+          return {t,r,v,rtn:computeRTN3D(r,v),elements:{alt:Math.max(0,air.alt),vMag:v3Norm(v)},
+            stage,speed:air.speed,airVelocity:[air.ux,air.uy,0],inflation:air.inflation,
+            loadG:inside?air.drag/G0:0,heat:inside?air.heat:0,fuelSoFar:totalFuelUsed,dvSoFar:totalDvMs};
+        }
+        const constraints=[
+          {key:'fuel',label:'离轨制动',targetText:'≤ '+sc.fuelBudgetKg+' kg',actualText:(fuelFailure?.requiredKg??totalFuelUsed).toFixed(2)+' kg',passed:!fuelFailure,diffText:fuelFailure?'推进剂不足，未执行':'预算内'},
+          {key:'entry',label:'下降穿越 120 km',targetText:'进入大气层',actualText:entryEvent?'T+'+formatTimeMMSS(entryEvent.time):'未入界',passed:!!entryEvent,diffText:entryEvent?'已入界':'增加制动量'},
+          {key:'load',label:'峰值过载',targetText:'≤ '+sc.maxG+' g',actualText:entryEvent?peakG.toFixed(2)+' g':'—',passed:!!entryEvent&&peakG<=sc.maxG,diffText:peakG>sc.maxG?'减小制动量':entryEvent?'限值内':'未入界'},
+          {key:'chute',label:'开伞时速率',targetText:'≤ '+sc.maxOpenSpeed+' m/s',actualText:openAttempt?openAttempt.speed.toFixed(1)+' m/s':'—',passed:openTime!==null,diffText:!openAttempt?'未到开伞高度':openTime===null?'超速锁止':'允许开伞'},
+          {key:'touch',label:'触地速率',targetText:'限时内 ≤ '+sc.maxTouchSpeed+' m/s',actualText:landing?landing.speed.toFixed(2)+' m/s':'未触地',passed:!!landing&&landing.speed<=sc.maxTouchSpeed,diffText:landing?'T+'+formatTimeMMSS(endTime):exited?'入界过浅，再次出界':'到达时限'}
+        ];
+        const passed=constraints.every(c=>c.passed);
+        return {isReturn:true,entryEvent,openAttempt,openTime,landing,peakG,peakTime,peakHeat,heatTime,endTime,
+          fuelFailure,totalFuelUsed,totalDvMs,resolvedBurns,stateAt,constraints,passed,...scoreFuel(sc,passed,totalFuelUsed)};
+      }
+
       function scoreFuel(scenario, passed, totalFuelUsed) {
         // Layer 2: Fuel-Economy Score (Only on Pass)
         let score = null, grade = 'F';
@@ -1337,6 +1473,7 @@ lucide/dist/esm/lucide.js:
       }
 
       function resolveAndSimulate(scenario, rawBurns) {
+        if (scenario.type === 'reentry') return simulateReturn(scenario,rawBurns[0]);
         if (scenario.type === 'docking') return simulateDock(scenario,rawBurns[0]);
         if (scenario.type === 'lunar') return simulateLunar(scenario,rawBurns);
         const startState = elementsToState3D(
@@ -1584,11 +1721,12 @@ lucide/dist/esm/lucide.js:
       }
 
       function generateVerifiedScenario(type = 'transfer', difficulty = 'easy', customSeedStr = null) {
-        const prefixMap = { transfer: 'TRF', deorbit: 'DEO', plane: 'PLN', debris: 'DEB', lunar: 'LUN', docking:'RDV' };
+        const prefixMap = { transfer: 'TRF', deorbit: 'DEO', plane: 'PLN', debris: 'DEB', lunar: 'LUN', docking:'RDV', reentry:'RET' };
         const seedStr = (customSeedStr && customSeedStr.trim())
           ? customSeedStr.trim().toUpperCase()
           : `${prefixMap[type] || 'ORB'}-${Math.floor(10000 + Math.random() * 90000)}`;
         const rng = mulberry32(hashSeedString(`${seedStr}:${type}:${difficulty}`));
+        if(type==='reentry')return generateReturnScenario(seedStr,difficulty,rng);
         if(type==='docking')return generateDockScenario(seedStr,difficulty,rng);
         if(type==='lunar')return generateLunarScenario(seedStr,difficulty,rng);
         const fuelMargin = { easy: 1.55, medium: 1.32, hard: 1.16 }[difficulty] || 1.55;
@@ -1915,6 +2053,7 @@ lucide/dist/esm/lucide.js:
       };
 
       const isDock=()=>state.scenario?.type==='docking';
+      const isReturn=()=>state.scenario?.type==='reentry';
       const isLunar=()=>state.scenario?.type==='lunar';
       let exaggerated=true;
       const lunarOverview=()=>isLunar()&&!state.moonView;
@@ -2292,6 +2431,7 @@ lucide/dist/esm/lucide.js:
             ctx.fillStyle='#020711';ctx.fillRect(0,0,w,h);
             for(const [x,y,z] of points)dot([w*x,h*y,0],z*.9,'#859bb9');
             if(isDock())return paintDockCanvas(ctx,project);
+            if(isReturn()&&scene===threeCtx.landingScene?.scene)return paintReturnCanvas(ctx,0,0,true);
             const origin=new THREE.Vector3(),center=project(origin);
             const radius=h/(2*Math.tan(camera.fov*DEG2RAD/2)*Math.sqrt(Math.max(.1,camera.position.lengthSq()-1)));
             const [x,y]=center;
@@ -2333,6 +2473,10 @@ lucide/dist/esm/lucide.js:
             }
             if(threeCtx.debrisMesh.visible)dot(project(threeCtx.debrisMesh.position),5,'#ff7080');
             const sat=project(threeCtx.satGroup.position);
+            if(isReturn()){
+              if(Math.abs(sat[2])<=1)paintReturnCanvas(ctx,sat[0],sat[1],false);
+              return;
+            }
             if(sat[2]<1){
               ctx.save();ctx.translate(sat[0],sat[1]);ctx.rotate(-.6);ctx.fillStyle='#4d9cdf';ctx.fillRect(-21,-4,42,8);ctx.fillStyle='#ffbd63';ctx.fillRect(-6,-7,12,14);ctx.restore();
             }
@@ -2632,8 +2776,494 @@ lucide/dist/esm/lucide.js:
         return line;
       }
 
-      // Local rendezvous scene. Both model origins are their mating planes.
-      // Map along-track to screen-right and local radial to up.
+      // Tileable, seeded noise shared by the atmosphere, wake and terrain.
+      function returnNoiseMap(){
+        const size=512, data=new Uint8Array(size*size*4),noise=makeNoise2D(361);
+        for(let i=0;i<size*size;i++){
+          const u=(i%size)/size,v=Math.floor(i/size)/size;
+          let f=0;
+          for(let k=0;k<6;k++){
+            const period=8<<k,x=u*period,y=v*period;
+            const value=(1-v)*((1-u)*noise(x,y)+u*noise(x-period,y))+
+              v*((1-u)*noise(x,y-period)+u*noise(x-period,y-period));
+            f+=(value-.5)*.64**k;
+            if(k===0)data[4*i+1]=Math.round(255*THREE.MathUtils.clamp(value,0,1));
+            if(k===4)data[4*i+2]=Math.round(255*THREE.MathUtils.clamp(value,0,1));
+          }
+          data[4*i]=Math.round(255*THREE.MathUtils.clamp(.5+f*.64,0,1));
+          data[4*i+3]=255;
+        }
+        const tex=new THREE.DataTexture(data,size,size);
+        tex.wrapS=tex.wrapT=THREE.RepeatWrapping;
+        tex.magFilter=THREE.LinearFilter;tex.minFilter=THREE.LinearMipmapLinearFilter;
+        tex.generateMipmaps=true;tex.needsUpdate=true;
+        return tex;
+      }
+
+      function thermalSkin(){
+        const c=document.createElement('canvas'),g=c.getContext('2d'),rng=mulberry32(514);
+        c.width=1024;c.height=320;
+        g.fillStyle='#383939';g.fillRect(0,0,c.width,c.height);
+        for(let y=0;y<10;y++)for(let x=-1;x<32;x++){
+          const l=191+Math.floor(40*rng());
+          g.fillStyle='rgb('+l+','+(l-2)+','+(l-8)+')';
+          g.fillRect(x*32+(y%2)*16,y*32,31,31);
+        }
+        for(let i=0;i<2600;i++){
+          const h=rng()**3*290;
+          g.fillStyle='rgba(42,27,22,'+(.02+rng()*.09)+')';
+          g.fillRect(rng()*1024,320-h,rng()*10,h);
+        }
+        for(let i=0;i<12;i++){
+          const x=i*1024/12;
+          g.fillStyle='#77766f';g.fillRect(x,0,3,320);
+          g.fillStyle='#ece9de';g.fillRect(x,0,1,320);
+          g.fillStyle='#353a3d';
+          for(let j=0;j<18;j++)g.fillRect(x-1,j*18,4,3);
+        }
+        const tex=new THREE.CanvasTexture(c);
+        tex.wrapS=THREE.RepeatWrapping;
+        tex.anisotropy=Math.min(4,threeCtx.renderer.capabilities.getMaxAnisotropy());
+        return tex;
+      }
+
+      function createPlasma(root,noise){
+        // Nested curved shells around the blunt face. Brightness peaks at
+        // grazing angles, with a cooler, turbulent wake streaming downwind.
+        const uniforms={field:{value:noise},heat:{value:0},time:{value:0}};
+        const group=new THREE.Group();root.add(group);
+        for(const outer of [0,1]){
+          const profile=[];
+          for(let j=0;j<=96;j++){
+            const t=j/96;
+            const y=-.98-.075*outer+9*t*t;
+            const r=(1.19+.115*outer)*Math.sqrt(1-Math.exp(-t*t*80))+t*t*(.32+1.05*outer);
+            profile.push(new THREE.Vector2(r,y));
+          }
+          const shell=new THREE.Mesh(new THREE.LatheGeometry(profile,80),
+            new THREE.ShaderMaterial({uniforms:{...uniforms,outer:{value:outer}},transparent:true,
+              blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,
+              vertexShader:`uniform float time,outer;uniform sampler2D field;
+                varying vec2 st;varying vec3 norm,view;
+                void main(){
+                  st=vec2(uv.x,uv.y*uv.y);
+                  vec3 p=position;
+                  float wobble=texture2D(field,vec2(st.x,st.y-time*.08)).g-.5;
+                  p.xz*=1.+wobble*st.y*(.32+outer*.25);
+                  vec4 eye=modelViewMatrix*vec4(p,1.);
+                  view=-eye.xyz;norm=normalMatrix*normal;
+                  gl_Position=projectionMatrix*eye;
+                }`,
+              fragmentShader:`uniform float heat,time,outer;uniform sampler2D field;
+                varying vec2 st;varying vec3 norm,view;
+                void main(){
+                  float u=st.x,v=st.y;
+                  vec2 flow=vec2(u*3.,v*.64-time*.053);
+                  float curl=texture2D(field,flow*vec2(1.,1.4)+vec2(.12,time*.013)).r;
+                  float gas=texture2D(field,flow+vec2((curl-.5)*(.07+.28*v),.1*outer)).r;
+                  float threads=texture2D(field,vec2(u*12.+.15*curl,v*1.6-time*.12)).r;
+                  float rim=pow(max(0.,1.-abs(dot(normalize(norm),normalize(view)))),1.4);
+                  float bow=exp(-v*17.);
+                  float turbulent=smoothstep(.28,.75,.54*gas+.46*threads);
+                  float tail=pow(max(0.,1.-v),2.1)*(.18+1.91*turbulent);
+                  float thickness=.26+1.24*rim*(1.-smoothstep(.76,1.,rim));
+                  float alpha=heat*(bow*.5+tail*thickness)*(.92-outer*.48);
+                  vec3 tint=mix(vec3(1.,.043,.005),vec3(1.,.51,.084),bow+turbulent*.22);
+                  tint+=vec3(.37,.54,.69)*bow*heat;
+                  gl_FragColor=vec4(tint,alpha);
+                }`}));
+          group.add(shell);
+        }
+        return {group,uniforms};
+      }
+
+      function createCanopy(chute){
+        // Each gore billows between two load tapes and meets a vent at the crown.
+        const cloth=[0xffefd4,0xe62806].map(color=>new THREE.MeshStandardMaterial({
+          color,side:THREE.DoubleSide,roughness:.92}));
+        const cords=[],seams=[];
+        const point=(i,u,v)=>{
+          const a=(i+u)*TWO_PI/24,t=.088+v*1.48;
+          const fill=Math.sin(Math.PI*u)*Math.sin(v*2.8);
+          const r=4*Math.sin(t)*(1+.046*fill);
+          return new THREE.Vector3(r*Math.cos(a),8+2.65*Math.cos(t)+.13*fill,r*Math.sin(a));
+        };
+        for(let i=0;i<24;i++){
+          const panel=new THREE.PlaneGeometry(1,1,8,24);
+          const p=panel.attributes.position;
+          for(let j=0;j<p.count;j++){
+            const a=point(i,(j%9)/8,Math.floor(j/9)/24);
+            p.setXYZ(j,a.x,a.y,a.z);
+          }
+          panel.computeVertexNormals();
+          chute.add(new THREE.Mesh(panel,cloth[Math.floor(i/2)%2]));
+          const a=(i+.5)*TWO_PI/24;
+          const bridle=new THREE.Vector3(.25*Math.cos(a),1.38,.25*Math.sin(a));
+          cords.push(new THREE.Vector3(.22*Math.cos(a),0,.22*Math.sin(a)),bridle,bridle,point(i,0,1));
+          for(let j=0;j<24;j++)seams.push(point(i,0,j/24),point(i,0,(j+1)/24));
+          for(const v of [0,.46,.94,1])for(let j=0;j<8;j++)seams.push(point(i,j/8,v),point(i,(j+1)/8,v));
+        }
+        for(const points of [cords,seams])chute.add(new THREE.LineSegments(
+          new THREE.BufferGeometry().setFromPoints(points),new THREE.LineBasicMaterial({
+            color:points===cords?0x40372d:0x75422a,transparent:true,opacity:points===cords ? .66 : .35})));
+      }
+
+      function createReturnVehicle(){
+        // Local +Y runs from the ablative shield to the parachute risers.
+        const root=new THREE.Group(),chute=new THREE.Group(),service=new THREE.Group();
+        root.add(chute,service);
+        const finish=color=>new THREE.MeshStandardMaterial({color,roughness:.54,metalness:.2});
+        const white=finish(0xe4ebf0),dark=finish(0x22252a),red=finish(0xad3214),shield=finish(0x241815);
+        const drum=(top,base,h,y,mat,parent=root)=>{
+          const m=new THREE.Mesh(new THREE.CylinderGeometry(top,base,h,48),mat);
+          m.position.y=y;parent.add(m);return m;
+        };
+        const skin=finish(0xffffff);
+        skin.map=skin.bumpMap=thermalSkin();skin.bumpScale=.003;
+        drum(.48,1,1.25,0,skin);
+        drum(.46,.49,.12,.68,dark);
+        drum(.34,.37,.07,.77,white);
+        drum(.27,.28,.04,.82,dark);
+        drum(.2,.2,.022,.85,white);
+        drum(.57,.60,.057,.455,red);
+        drum(.606,.612,.014,.37,dark);
+        drum(.99,1.02,.11,-.57,dark);
+        drum(1.04,1.025,.06,-.65,shield);
+        const bowl=new THREE.Mesh(new THREE.SphereGeometry(1.036,64,20,0,TWO_PI,Math.PI/2,Math.PI/2),shield);
+        bowl.scale.y=.22;bowl.position.y=-.67;root.add(bowl);
+        const alloy=finish(0x817772),glass=finish(0x081831);
+        glass.roughness=.14;glass.metalness=.68;
+        for(let i=0;i<4;i++){
+          const port=new THREE.Group();
+          port.rotation.y=i*Math.PI/2;
+          root.add(port);
+          const mount=new THREE.Group();
+          mount.position.set(0,.06,.718);mount.rotation.x=1.18;port.add(mount);
+          for(const [radius,y,mat] of [[.164,0,dark],[.143,.018,alloy],[.113,.035,glass]]){
+            drum(radius,radius,.026,y,mat,mount);
+          }
+          for(let j=0;j<12;j++){
+            const bolt=drum(.008,.008,.01,.035,white,mount);
+            bolt.position.x=.129*Math.sin(j*Math.PI/6);bolt.position.z=.129*Math.cos(j*Math.PI/6);
+          }
+        }
+        batchHardware(root,[service,chute]);
+        drum(.86,.86,1.12,-1.4,white,service);
+        drum(.89,.89,.32,-1.75,finish(0xdca446),service);
+        drum(.29,.49,.46,-2.12,dark,service);
+        const jet=threeCtx.plumeGroup.clone();
+        jet.position.set(0,-2.32,0);jet.rotation.x=-Math.PI/2;service.add(jet);
+        const glow=beacon(root,0xff682a,6.2,0,-1.12,0);
+        const noise=returnNoiseMap(),wake=createPlasma(root,noise);
+        chute.position.y=.84;
+        createCanopy(chute);
+        return {root,chute,service,jet,glow,shield,skin,wake,noise};
+      }
+
+      function positionReturn(live,active){
+        const {root,chute,service,jet,glow,shield,skin,wake}=threeCtx.capsule;
+        const heat=Math.min(1,live.heat/5);
+        service.visible=!state.simResult.entryEvent||live.t<state.simResult.entryEvent.time-60;
+        jet.visible=!!active&&state.simStatus!=='planning';
+        jet.scale.setScalar(22);
+        shield.emissive.setRGB(heat*3,heat*.35,heat*.03);
+        const burn=state.simResult.peakHeat>1?easeShot((live.t-state.simResult.heatTime+28)/108):0;
+        skin.color.setRGB(1-burn*.55,1-burn*.62,1-burn*.67);
+        skin.emissive.setRGB(.42*heat,.061*heat,.009*heat);
+        glow.material.opacity=heat*.84;
+        wake.group.visible=heat>.012;
+        wake.uniforms.heat.value=heat;
+        // Slower visual clock keeps the wake coherent at high playback rates.
+        wake.uniforms.time.value=live.t*.16;
+        chute.visible=live.inflation>0;
+        chute.scale.set(live.inflation,easeShot(live.inflation*2.1),live.inflation);
+        if(localReturnView())return;
+        if(root.parent!==threeCtx.scene)threeCtx.scene.add(root);
+        root.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),eciDirToThree(live.airVelocity).negate());
+      }
+
+      // A close-up uses an oversized capsule. Scale its distance and dimensions
+      // together along the camera ray so the silhouette stays fixed on screen.
+      function frameReturnVehicle(){
+        const {camera,satGroup,live,detail,capsule:{root,service}}=threeCtx;
+        const scale=satGroup.scale.x*.05/(1+2.4*live.inflation);
+        const pos=satGroup.position;
+        let factor=1;
+        if(detail){
+          // Enclose the hull in a sphere and keep it above the cloud tangent
+          // plane. The service section extends farther than the heat shield.
+          const radius=(service.visible?2.4:1.35)*scale;
+          const distance=pos.length();
+          const altitude=distance-1.004;
+          const rise=camera.position.dot(pos)/distance-distance;
+          if(altitude<radius && altitude+rise>0){
+            factor=(altitude+rise)/(radius+rise);
+          }
+        }
+        root.position.copy(camera.position).lerp(pos,factor);
+        root.scale.setScalar(scale*factor);
+      }
+
+      function drawReturnOrbits(sc,r){
+        const group=threeCtx.dynamicGroup;
+        function segment(result,start,end,color,ref=false){
+          const pts=[];
+          for(let i=0;i<=240;i++)pts.push(eciToThree(result.stateAt(start+(end-start)*i/240).r));
+          const mat=ref?new THREE.LineDashedMaterial({color,dashSize:.04,gapSize:.026,toneMapped:false}):
+            new THREE.LineBasicMaterial({color,toneMapped:false});
+          const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),mat);
+          if(ref)line.computeLineDistances();
+          group.add(line);
+        }
+        segment(r,0,r.entryEvent?.time??r.endTime,0x69cdff);
+        if(r.entryEvent)segment(r,r.entryEvent.time,r.endTime,0xff9354);
+        if(state.showReference)segment(sc.refResult,0,sc.refResult.endTime,0xffdc62,true);
+        for(const [name,time] of [['B1',r.resolvedBurns[0]?.time],['入界 120 km',r.entryEvent?.time],['触地',r.landing?.time]]){
+          if(time==null)continue;
+          const pos=eciToThree(r.stateAt(time).r);
+          const dot=new THREE.Mesh(new THREE.SphereGeometry(.014,16,12),new THREE.MeshBasicMaterial({color:0xffb060}));
+          dot.position.copy(pos);group.add(dot);
+          threeCtx.projectedLabels.push({pos,text:name,color:'#ffd598',border:'#955f39',dy:name==='触地'?28:-26});
+        }
+        updateSatellite3D();
+      }
+
+      // Local tangent frame. The distant sky and cloud layer use kilometres,
+      // independent of the exaggerated orbit scale and the close-up camera.
+      function createReturnSky(field){
+        const uniforms={field:{value:field},heightKm:{value:0},travel:{value:0}};
+        const sky=new THREE.Mesh(new THREE.SphereGeometry(340,48,24),new THREE.ShaderMaterial({
+          side:THREE.BackSide,depthWrite:false,uniforms,
+          vertexShader:`varying vec3 ray;
+            void main(){
+              ray=position;
+              gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+            }`,
+          fragmentShader:`uniform float heightKm,travel;
+            uniform sampler2D field;
+            varying vec3 ray;
+            float noise(vec2 p){return texture2D(field,p).r;}
+            float cloud(vec2 p){
+              float band=noise(p*.41);
+              vec2 q=p+vec2(.09,.16)*band;
+              return .48*noise(q)+.28*noise(q*3.2)+.14*noise(q*11.)+.10*band;
+            }
+            void main(){
+              vec3 d=normalize(ray);
+              float h=heightKm;
+              float dip=sqrt(1.-pow(6378./(6378.+h),2.));
+              float edge=d.y+dip;
+              float daylight=exp(-h*.056);
+              float low=1.-smoothstep(0.,36.,h);
+              float haze=exp(-abs(edge)/(.025+.17*daylight));
+              vec3 air=mix(vec3(.008,.019,.055),vec3(.135,.385,.708),sqrt(daylight));
+              air+=vec3(.13,.28,.47)*exp(-abs(edge)/(.071+.16*low));
+              air+=vec3(.51,.35,.17)*haze;
+              vec3 sun=normalize(vec3(-.76,.33,-.59));
+              air+=vec3(.82,.64,.41)*pow(max(0.,dot(d,sun)),9.)*(.1+.68*daylight);
+              float veil=exp(-abs(edge)*118.)*(1.-low);
+              air+=vec3(.28,.39,.48)*veil;
+              // Ray intersection with the spherical surface. Fade detail in
+              // the long slant path at the horizon.
+              float down=max(-d.y,dip);
+              float range=(6378.+h)*(down-sqrt(max(0.,down*down-dip*dip)));
+              vec2 ground=vec2(travel,0.)+range*d.xz;
+              vec2 p=ground/170.;
+              float ridge=noise(p*.74+noise(p*1.91)*.16);
+              float detail=noise(p*4.6)+.43*noise(p*15.);
+              vec2 farm=ground*mat2(.89,.46,-.46,.89)*vec2(1.1,1.9);
+              vec2 grid=smoothstep(.46,.5,abs(fract(farm)-.5));
+              float plots=noise(floor(farm)*.094);
+              detail+=low*(.52*(plots-.5)+.12*max(grid.x,grid.y))*(1.-smoothstep(8.,28.,range));
+              vec3 land=mix(vec3(.21,.31,.18),vec3(.65,.55,.32),smoothstep(.27,.79,ridge));
+              land*=.56+.53*detail;
+              vec3 base=mix(land,vec3(.11,.27,.46),.15+.48*(1.-low));
+              vec2 uv=(ground-d.xz*min(range,3./max(.02,down)))/vec2(242.,138.);
+              float mass=cloud(uv);
+              float slope=mass-cloud(uv+vec2(-.004,.003));
+              float cover=smoothstep(.44,.69,mass)*smoothstep(2.,5.,h);
+              vec3 clouds=mix(vec3(.30,.43,.59),vec3(1.,.978,.934),clamp(.4+4.*slope+2.8*(mass-.5),0.,1.));
+              vec3 earth=mix(base,clouds,cover);
+              earth=mix(earth,vec3(.46,.65,.83),1.-exp(-range*.0032));
+              earth*=.62+.38*low;
+              vec3 col=mix(earth,air,smoothstep(-.125-.16*low,.007,edge));
+              // High cirrus seen from below the cloud deck.
+              vec2 cirrus=d.xz/max(.04,d.y+.035)*.065+vec2(travel*.003,.4);
+              float mist=smoothstep(.48,.72,cloud(cirrus))*smoothstep(.0,.16,d.y)*(1.-smoothstep(2.,8.,h));
+              col=mix(col,vec3(.98,.966,.94),mist*.74);
+              gl_FragColor=vec4(col,1.);
+            }`
+        }));
+        sky.renderOrder=-10;
+        return sky;
+      }
+
+      function createLandingScene(){
+        const scene=new THREE.Scene(),field=threeCtx.capsule.noise;
+        const sky=createReturnSky(field);
+        const sun=new THREE.DirectionalLight(0xffead1,1.82);
+        sun.position.set(-8,10,4);
+        const fill=new THREE.HemisphereLight(0xcfe6ff,0xb89874,1.22);
+        const bounce=new THREE.PointLight(0xff661d,0,4);
+        scene.add(sky,sun,fill,bounce);
+        const terrain=new THREE.PlaneGeometry(440,440,176,176);
+        terrain.rotateX(-Math.PI/2);
+        const pos=terrain.attributes.position,noise=makeNoise2D(814);
+        for(let i=0;i<pos.count;i++){
+          const x=pos.getX(i),z=pos.getZ(i);
+          const k=easeShot((Math.hypot(x,z)-10)/125);
+          pos.setY(i,k*(21*noise(x*.018,z*.017)+8*noise(x*.042,z*.04)+3*noise(x*.15,z*.14)));
+        }
+        terrain.computeVertexNormals();
+        const ground=new THREE.Mesh(terrain,new THREE.ShaderMaterial({
+          uniforms:{field:{value:field},alt:{value:0}},transparent:true,
+          vertexShader:`varying vec3 p,n;void main(){
+            p=position;n=normal;
+            gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+          }`,
+          fragmentShader:`uniform sampler2D field;uniform float alt;varying vec3 p,n;
+            void main(){
+              float dist=distance(p,cameraPosition);
+              vec3 a=texture2D(field,p.xz*.023).rgb;
+              vec3 b=texture2D(field,p.xz*.22).rgb;
+              vec3 c=texture2D(field,p.xz*1.65).rgb;
+              float f=.47*a.g+.22*a.r+.21*b.r+.1*c.r;
+              vec3 soil=mix(vec3(.24,.253,.146),vec3(.84,.674,.433),smoothstep(.26,.69,f));
+              soil*=.61+.31*b.b+.27*c.r+.28*c.b;
+              soil*=.69+.45*dot(normalize(n),normalize(vec3(-.8,1.,.4)));
+              float shade=length((p.xz-vec2(.66,-.32)*alt)*vec2(.8,1.));
+              soil*=1.-.62*(1.-smoothstep(.72,1.18+alt*.27,shade))*exp(-alt*.16);
+              soil*=1.-.68*exp(-1.35*dot(p.xz,p.xz)-alt);
+              vec3 col=mix(soil,vec3(.81,.855,.89),1.-exp(-dist*.0067));
+              gl_FragColor=vec4(col,(1.-smoothstep(114.,220.,dist))*(1.-smoothstep(48.,118.,alt)));
+            }`
+        }));
+        // Dry tufts break up the contact plane and give a scale cue at touchdown.
+        const blades=[],colors=[],rng=mulberry32(1308);
+        for(let i=0;i<5500;i++){
+          const x=(rng()-.5)*30,z=(rng()-.5)*30;
+          if(x*x+z*z<1.4||noise(x*.31,z*.31)<.41)continue;
+          const h=.043+rng()*.18,c=.18+rng()*.23;
+          for(let j=0;j<4;j++){
+            const dx=(rng()-.5)*.24,dz=(rng()-.5)*.24;
+            blades.push(x+dx,0,z+dz,x+dx+.027,0,z+dz,x+dx*1.6,h*rng(),z+dz*1.6);
+            colors.push(c,c*.75,c*.33,c,c*.75,c*.33,.76,.62,.32);
+          }
+        }
+        const grass=new THREE.BufferGeometry();
+        grass.setAttribute('position',new THREE.Float32BufferAttribute(blades,3));
+        grass.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+        const tufts=new THREE.Mesh(grass,new THREE.MeshBasicMaterial({
+          side:THREE.DoubleSide,vertexColors:true,transparent:true,depthWrite:false}));
+        tufts.renderOrder=1;
+        ground.add(tufts);
+        scene.add(ground);
+        return {scene,sky,ground,fill,bounce,tufts};
+      }
+
+      function localReturnView(){
+        const entry=state.simResult?.entryEvent;
+        return isReturn()&&!!entry&&threeCtx.live.t>=entry.time&&threeCtx.live.elements.alt<=ATM_ALT_KM+1e-6&&
+          (state.cameraMode==='follow'||!!currentShot());
+      }
+
+      function renderLanding(){
+        const {camera,live,capsule:{root}}=threeCtx;
+        const {scene,sky,ground,fill,bounce,tufts}=threeCtx.landingScene??=createLandingScene();
+        if(root.parent!==scene)scene.add(root);
+        const h=live.elements.alt,height=h*1000,low=easeShot(1-h/35);
+        const clearance=32*Math.log1p(height/32);
+        const spread=threeCtx.capsule.chute.scale.y;
+        root.scale.setScalar(1);
+        root.position.set(0,.898+clearance,0);
+        // Resolve air-relative velocity in the local horizontal/vertical plane.
+        const down=-v3Dot(live.rtn.R,live.airVelocity);
+        const forward=v3Dot(live.rtn.T,live.airVelocity);
+        const sway=.055*Math.sin(live.t*.34)*spread*easeShot(height/10);
+        root.rotation.set(.06*spread*Math.cos(live.t*.27)*easeShot(height/10),0,
+          -Math.atan2(forward,down)+sway,'ZXY');
+        root.rotateY(.34+.21*Math.sin(live.t*.019));
+        ground.material.uniforms.alt.value=clearance;
+        ground.visible=clearance<118;
+        tufts.material.opacity=1-easeShot(clearance/25);
+        fill.intensity=.48+low*.88;
+        bounce.position.copy(root.position).add(new THREE.Vector3(-1.15,-.55,1.1));
+        bounce.intensity=Math.min(1,live.heat/5)*2.3;
+        const entry=state.simResult.entryEvent;
+        // Flight is toward local -X, so the ground passes toward +X.
+        const longitude=Math.atan2(live.r[1],live.r[0])-Math.atan2(entry.r[1],entry.r[0]);
+        sky.material.uniforms.heightKm.value=h;
+        sky.material.uniforms.travel.value=-RE*(longitude-EARTH_RATE*(live.t-entry.time));
+        const center=root.position.clone();
+        const hot=easeShot(live.heat/3);
+        center.x+=.85*hot;
+        center.y+=spread*5.34;
+        const zoom=autoCamera()?1:THREE.MathUtils.clamp(threeCtx.camDist/.72,.6,3);
+        const distance=(8.2+spread*17.6+hot*1.4)*Math.max(1,1.12/camera.aspect)*zoom;
+        const azimuth=autoCamera()?-.40+.71*low+.15*Math.sin(live.t*.013):.65;
+        const pitch=.105+.13*easeShot(h/42)+.054*hot+.21*spread*easeShot(height/140);
+        const view=new THREE.Vector3(Math.sin(azimuth),pitch,Math.cos(azimuth));
+        pointCamera(center,view.setLength(distance),new THREE.Vector3(0,1,0),-.11*(1-low),39);
+        sky.position.copy(camera.position);
+        threeCtx.renderer.render(scene,camera);
+        dom.labelsOverlay.innerHTML='';threeCtx.labelHTML='';
+      }
+
+      function paintReturnCanvas(ctx,x,y,local){
+        const {live}=threeCtx;
+        const w=ctx.canvas.width,h=ctx.canvas.height;
+        const spread=threeCtx.capsule.chute.scale.y;
+        const size=local?Math.min(w,h)/(6.4+12*spread):threeCtx.detail?h*.1:14;
+        const heat=Math.min(1,live.heat/5);
+        ctx.save();
+        if(local){
+          const low=easeShot(1-live.elements.alt/42);
+          const sky=ctx.createLinearGradient(0,0,0,h);
+          sky.addColorStop(0,`rgb(${10+54*low},${20+117*low},${44+160*low})`);
+          sky.addColorStop(.37,'#488dc6');sky.addColorStop(.43,'#d5eef7');
+          sky.addColorStop(.53,low>.9?'#9daea6':'#678eb0');
+          sky.addColorStop(1,low>.9?'#9e905e':'#244568');
+          ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
+          x=w/2-size*.8*heat;y=h/2+size*5.3*spread;
+          const floor=y+size*.83+Math.min(h,live.elements.alt*1000*size);
+          ctx.fillStyle='#9c8756';ctx.fillRect(0,floor,w,h);
+        }
+        ctx.translate(x,y);
+        ctx.scale(size,size);
+        if(local)ctx.rotate(Math.atan2(v3Dot(live.rtn.T,live.airVelocity),-v3Dot(live.rtn.R,live.airVelocity)));
+        if(live.inflation){
+          ctx.save();ctx.translate(0,-.72);ctx.scale(live.inflation,spread);
+          ctx.strokeStyle='#423728';ctx.lineWidth=.025;
+          for(let i=-4;i<=4;i++){
+            ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(i,-8);ctx.stroke();
+          }
+          for(let i=0;i<8;i++){
+            ctx.beginPath();ctx.moveTo(0,-8);
+            ctx.ellipse(0,-8,4,2.65,0,Math.PI+i*Math.PI/8,Math.PI+(i+1)*Math.PI/8);
+            ctx.fillStyle=i%2?'#fa5821':'#fff';ctx.fill();
+          }
+          ctx.restore();
+        }
+        if(heat>.01){
+          const flame=ctx.createLinearGradient(0,1,0,-6);
+          flame.addColorStop(0,'#fff4b3');flame.addColorStop(.16,'#ff8023');flame.addColorStop(1,'#f23f0800');
+          ctx.save();ctx.globalAlpha=heat;ctx.fillStyle=flame;
+          ctx.beginPath();ctx.moveTo(-1.9,-6);ctx.lineTo(-1.24,.55);
+          ctx.bezierCurveTo(-1.18,1.23,1.18,1.23,1.24,.55);ctx.lineTo(1.9,-6);ctx.fill();ctx.restore();
+        }
+        ctx.shadowColor='#ff641d';ctx.shadowBlur=heat*38;
+        const skin=ctx.createLinearGradient(-1,0,1,0);
+        skin.addColorStop(0,'#464341');skin.addColorStop(.42,'#eee6da');skin.addColorStop(1,'#66625a');
+        ctx.fillStyle=skin;ctx.beginPath();ctx.moveTo(-1,.62);ctx.lineTo(-.45,-.7);
+        ctx.lineTo(.45,-.7);ctx.lineTo(1,.62);ctx.fill();
+        ctx.fillStyle='#b04a25';ctx.fillRect(-.55,-.51,1.1,.07);
+        ctx.fillStyle='#172332';ctx.beginPath();ctx.arc(0,-.05,.15,0,TWO_PI);ctx.fill();
+        ctx.fillStyle=heat>.2?'#ffb041':'#342825';ctx.beginPath();
+        ctx.ellipse(0,.59,1,.25,0,0,Math.PI);ctx.fill();
+        ctx.restore();
+      }
+
+      // Local rendezvous scene. Along-track points right, radial up.
       function createDockScene(){
         const scene=new THREE.Scene(), sky=threeCtx.sky.clone();
         sky.scale.setScalar(4);
@@ -2979,11 +3609,17 @@ lucide/dist/esm/lucide.js:
         const res = state.simResult;
         const g = threeCtx.dynamicGroup;
 
+        $('legendBar').children[2].lastChild.textContent=isReturn()?'再入段':'点火点';
         dom.legendTargetItem.lastChild.textContent=lunarOverview()?'月球路径':'目标轨道';
         threeCtx.moonMesh.scale.setScalar(lunarOverview()?2.5:1);
+        if(isReturn())threeCtx.capsule??=createReturnVehicle();
+        if(threeCtx.capsule)threeCtx.capsule.root.visible=isReturn();
+        threeCtx.satGroup.visible=!isReturn();
         if(isDock())return rebuildDockScene();
         if(isLunar())return drawLunarOrbits(sc,res);
         threeCtx.moonMesh.position.set(-13.5,4.2,-16);
+
+        if(isReturn())return drawReturnOrbits(sc,res);
 
         // 1. Scenario-specific target visuals
         if (sc.type === 'transfer') {
@@ -3149,6 +3785,8 @@ lucide/dist/esm/lucide.js:
           plume.scale.set(gain,gain,gain*(.93+.065*Math.sin(live.t*1.76)));
         }
 
+        if(isReturn())positionReturn(live,active);
+
         // Live Space Debris Position
         if (sc.type === 'debris') {
           const debSt = propagateTwoBody3D(sc.debrisR0, sc.debrisV0, state.simTime);
@@ -3228,7 +3866,17 @@ lucide/dist/esm/lucide.js:
         const add=(kind,start,stop,rate,burn=null)=>{
           if(start<end&&stop>0)shots.push({kind,start:Math.max(0,start),stop,rate,burn});
         };
-        if(result.entryEvent)add('entry',end-480,end+1,120);
+        if(result.isReturn&&result.entryEvent){
+          const t=result.entryEvent.time,open=result.openAttempt?.time;
+          if(result.landing)add('touch',end-12,end+1,3);
+          if(open!=null)add('chute',open-6,open+18,5);
+          if(open!=null)add('descent',open+18,end+1,60);
+          if(result.peakHeat>1){
+            const approach=result.heatTime-95;
+            add('plasma',approach,open!=null?open-6:result.peakTime+85,26);
+            add('entry',t-85,approach,Math.max(55,(approach-t+85)/5));
+          }else add('entry',t-85,t+75,55);
+        }else if(result.entryEvent)add('entry',end-480,end+1,120);
         if(result.debrisProfile){
           const t=result.debrisProfile.tcaSec;
           const span=Math.max(14,Math.min(90,result.debrisProfile.dcaKm*.65));
@@ -3474,6 +4122,13 @@ lucide/dist/esm/lucide.js:
             state.rafId=requestAnimationFrame(frame);
             return;
           }
+          const local=localReturnView();
+          dom.viewport3d.classList.toggle('landing',local);
+          if(local){
+            renderLanding();
+            state.rafId=requestAnimationFrame(frame);
+            return;
+          }
           if(shot){
             orbitShot(shot);
           }else if (state.cameraMode === 'follow' && state.simResult) {
@@ -3500,6 +4155,7 @@ lucide/dist/esm/lucide.js:
           threeCtx.roll+=((!isLunar()&&(state.cameraMode==='3d'||autoCamera()&&state.scenario.type!=='plane')?-.36:0)-threeCtx.roll)*lerpK;
           if(!shot&&state.cameraMode!=='follow')threeCtx.camera.rotateZ(threeCtx.roll);
           if (threeCtx.renderer) {
+            if(isReturn())frameReturnVehicle();
             threeCtx.renderer.render(threeCtx.scene, threeCtx.camera);
             updateProjectedLabels();
           }
@@ -3567,7 +4223,10 @@ lucide/dist/esm/lucide.js:
         state.simStatus = 'planning';
         state.simTime = 0;
 
-        if(type==='docking'){
+        if(type==='reentry'){
+          const ref=next.refBurns[0];
+          state.burns=[difficulty==='easy'?{...ref}:{...ref,openKm:9,dvT:difficulty==='hard'?-165:ref.dvT}];
+        } else if(type==='docking'){
           const ref=next.refBurns[0];
           state.burns=[difficulty==='easy'?{...ref}:{...ref,trim:0,angle:0,minutes:difficulty==='hard'?18:28}];
         } else if(type==='lunar'){
@@ -3606,7 +4265,7 @@ lucide/dist/esm/lucide.js:
         state.simResult = resolveAndSimulate(state.scenario, state.burns);
         threeCtx.shots=isDock()?[]:makeShotList(state.simResult,isLunar(),playbackEnd());
         dom.timeScrubber.max=String(playbackEnd());
-        dom.timeMaxLabel.textContent=(state.simResult.entryEvent?'入界 ':'')+formatTimeMMSS(playbackEnd(),isLunar());
+        dom.timeMaxLabel.textContent=(isReturn()?(state.simResult.landing?'触地 ':'时限 '):state.simResult.entryEvent?'入界 ':'')+formatTimeMMSS(playbackEnd(),isLunar());
         renderTimelineTicks();
         if(isDock())renderDockSteps();
         renderDebrisChart();
@@ -3631,6 +4290,9 @@ lucide/dist/esm/lucide.js:
         if (state.scenario.type === 'deorbit' && state.simResult.entryEvent) {
           const ePct = Math.max(0, Math.min(100, (state.simResult.entryEvent.time / maxT) * 100));
           html += `<div class="absolute top-0 bottom-0 w-1 rounded-full bg-orange-400" style="left:${ePct.toFixed(2)}%" title="穿越120km T+${formatTimeMMSS(state.simResult.entryEvent.time)}"></div>`;
+        }
+        if(isReturn())for(const [label,t] of returnEvents(state.simResult)){
+          html+=`<div class="absolute top-0 bottom-0 rounded-full" style="background:#ff945c;left:${100*t/maxT}%" title="${label} T+${formatTimeMMSS(t)}"></div>`;
         }
         dom.timelineBurnTicks.innerHTML = html;
       }
@@ -3687,6 +4349,69 @@ lucide/dist/esm/lucide.js:
           </div>
         `;
         if (window.lucide) window.lucide.createIcons();
+      }
+
+      function returnEvents(r){
+        return [
+          ['入界',r.entryEvent?.time],['热峰',r.peakHeat>1?r.heatTime:null],
+          ['过载峰',r.peakTime],[r.openAttempt&&r.openTime===null?'锁止':'开伞',r.openAttempt?.time],
+          ['触地',r.landing?.time]
+        ].filter(([,t])=>t!=null).sort((a,b)=>a[1]-b[1]);
+      }
+
+      function renderReturnEditor(){
+        const sc=state.scenario,plan=state.burns[0];
+        dom.burnTabsRow.parentElement.hidden=true;
+        dom.activeBurnEditor.innerHTML=`
+          <div class="between"><h3>飞船返回再入</h3><button id="returnNominal">载入参考方案</button></div>
+          <div class="dockControl"><label for="returnBrake">制动量 −T</label>
+            <input id="returnBrake" type="range" min="0" max="190" step="1" value="${-plan.dvT}"><output for="returnBrake"></output></div>
+          <div class="dockControl"><label for="returnOpen">开伞高度</label>
+            <input id="returnOpen" type="range" min="0.1" max="12" step="0.1" value="${plan.openKm}"><output for="returnOpen"></output></div>`;
+        for(const input of [$('returnBrake'),$('returnOpen')]){
+          const paint=()=>{
+            paintRange(input);
+            input.nextElementSibling.value=input.id==='returnBrake'?input.value+' m/s':(+input.value).toFixed(1)+' km';
+          };
+          paint();
+          input.oninput=()=>{
+            beginEdit();
+            plan.dvT=-$('returnBrake').value;
+            plan.openKm=+$('returnOpen').value;
+            paint();recomputeAll();updateHUD();
+          };
+        }
+        $('returnNominal').onclick=()=>{
+          Object.assign(plan,sc.refBurns[0]);
+          resetToPlanning();
+        };
+      }
+
+      function refreshReturnPlan(sc,r){
+        const tip=r.fuelFailure?'燃料不足，减小制动量。':
+          !r.entryEvent?'制动不足，未下降穿越 120 km。':
+          r.peakG>sc.maxG?'过载超限，试着减小制动量。':
+          !r.openAttempt?'未能及时降至开伞高度，尝试增加制动量。':
+          r.openTime===null?'开伞时超速，降低开伞高度。':
+          !r.landing?'伞降超时，尝试降低开伞高度。':
+          !r.passed?'触地过快，提高开伞高度。':'方案达标。点击下方事件可查看关键时刻。';
+        dom.teachingHintText.innerHTML=`从 <strong>${sc.initHp} km</strong> 圆轨道返回，过载 ≤ ${sc.maxG} g，开伞速率 ≤ ${sc.maxOpenSpeed} m/s，触地 ≤ ${sc.maxTouchSpeed} m/s。${tip}`;
+        const profile=$('profile');
+        profile.hidden=false;
+        profile.onclick=null;
+        profile.innerHTML=`<div class="between"><h3>返回过程</h3><span>预测 · T+ 分:秒</span></div>
+          <div id="returnEvents">${returnEvents(r).map(([name,t])=>`<button data-time="${t}">${name}<b>${formatTimeMMSS(t)}</b></button>`).join('')}</div>
+          <div class="lunarStats">
+            <div>入界速率<b>${r.entryEvent?(r.stateAt(r.entryEvent.time).speed/1000).toFixed(2)+' km/s':'—'}</b></div>
+            <div>开伞速率<b>${r.openAttempt?r.openAttempt.speed.toFixed(1)+' m/s':'—'}</b></div>
+            <div>主伞状态<b>${!r.openAttempt?'未到达':r.openTime===null?'超速锁止':r.endTime-r.openTime<12?'未全开':'已展开'}</b></div>
+          </div>`;
+        for(const button of profile.querySelectorAll('button'))button.onclick=()=>{
+          state.simTime=+button.dataset.time;
+          if(state.simTime>=r.endTime)return finishSimulation();
+          if(innerWidth<=900)dom.viewport3d.scrollIntoView({block:'start'});
+          pauseSimulation();updateSatellite3D();
+        };
       }
 
       function renderDockEditor(){
@@ -3911,7 +4636,7 @@ lucide/dist/esm/lucide.js:
         dom.speedButtons.querySelectorAll('button').forEach((b,i)=>{
           b.dataset.speed=speeds[i]; b.textContent=speeds[i]?speeds[i]+'×':'自动';
         });
-        dom.legendTargetItem.classList.toggle('hidden', t === 'deorbit' || t === 'debris');
+        dom.legendTargetItem.classList.toggle('hidden', isReturn() || t === 'deorbit' || t === 'debris');
         dom.legendDebrisItem.classList.toggle('hidden', t !== 'debris');
         dom.legendNodesItem.classList.toggle('hidden', t !== 'plane');
 
@@ -4002,7 +4727,9 @@ lucide/dist/esm/lucide.js:
         if(sc.type==='lunar')dom.missionDesc.textContent+=` 初始地月连线与出发半径夹角 ${(sc.phase*RAD2DEG).toFixed(4)}°，比冲 ${sc.isp} s。`;
 
         let targetBox = '';
-        if(isDock()){
+        if(isReturn()){
+          targetBox=`<div class="text-xs text-emerald-300">过载 / 开伞 / 触地上限</div><div class="font-mono-num font-bold text-emerald-300">${sc.maxG} g · ${sc.maxOpenSpeed} / ${sc.maxTouchSpeed} m/s</div>`;
+        } else if(isDock()){
           targetBox=`<div class="text-xs text-emerald-300">对接允许范围</div><div class="font-mono-num font-bold text-emerald-300">±${sc.maxCm} cm · ±${sc.maxDeg}°<br>3–${sc.maxSpeed} cm/s</div>`;
         } else if(sc.type==='lunar'){
           targetBox=`<div class="text-xs text-emerald-300">目标环月圆轨道</div><div class="font-mono-num font-bold text-emerald-300">${sc.lunarAlt} ± ${sc.tolKm} km</div>`;
@@ -4034,6 +4761,7 @@ lucide/dist/esm/lucide.js:
       }
 
       function renderBurnWorkspace() {
+        if(isReturn())return renderReturnEditor();
         if(isDock())return renderDockEditor();
         const sc = state.scenario;
         const isLessonMode = state.mode === 'lesson';
@@ -4180,6 +4908,7 @@ lucide/dist/esm/lucide.js:
       function refreshPlan(){
         const sc=state.scenario,res=state.simResult,el=res.finalElements;
         const rb=res.resolvedBurns.find(r=>r.id===state.selectedBurnId);
+        if(isReturn())return refreshReturnPlan(sc,res);
         if(!$('activeBurnFuelText'))return;
         if(sc.type==='lunar'){
           $('activeBurnTimeText').textContent=rb?'T+'+formatTimeMMSS(rb.time,true):'未执行';
@@ -4293,7 +5022,7 @@ lucide/dist/esm/lucide.js:
           ${isLesson1Complete ? `
             <div class="rounded-xl bg-amber-500/15 border border-amber-400/45 p-3.5 mb-3 text-sm text-amber-100 leading-relaxed">
               <div class="font-bold text-amber-300 mb-1 flex items-center gap-1.5"><i data-lucide="award" class="w-4 h-4"></i><span>原理揭晓：霍曼转移</span></div>
-              你刚刚亲手完成的双脉冲变轨，正是航天工程中最经典的<strong>霍曼转移（Hohmann Transfer）</strong>！现在可以进入自由实训挑战离轨、改倾角、碎片规避、地月转移与交会对接。
+              你刚刚亲手完成的双脉冲变轨，正是航天工程中最经典的<strong>霍曼转移（Hohmann Transfer）</strong>！现在可以进入自由实训挑战离轨、改倾角、碎片规避、地月转移、交会对接与返回再入。
             </div>
           ` : ''}
 
@@ -4330,7 +5059,7 @@ lucide/dist/esm/lucide.js:
         if(state.showReference){
           const times={now:'立即',an:'相对升交点',dn:'相对降交点',perigee:'近地点',apogee:'远地点',perilune:'近月点'};
           const plan=sc.refBurns[0];
-          const list=isDock()?`<li>交会 ${plan.minutes} min · 靠拢 ${plan.speed} cm/s</li><li>修正 ${plan.trim} cm / ${plan.angle}°</li>`:sc.refBurns.map((b,i)=>`<li>B${i+1} · ${times[b.timingMode]}　T ${b.dvT.toFixed(1)}${b.dvN?'　N '+b.dvN.toFixed(1):''} m/s</li>`).join('');
+          const list=isReturn()?`<li>逆向制动 ${-plan.dvT} m/s · ${plan.openKm} km 开伞</li>`:isDock()?`<li>交会 ${plan.minutes} min · 靠拢 ${plan.speed} cm/s</li><li>修正 ${plan.trim} cm / ${plan.angle}°</li>`:sc.refBurns.map((b,i)=>`<li>B${i+1} · ${times[b.timingMode]}　T ${b.dvT.toFixed(1)}${b.dvN?'　N '+b.dvN.toFixed(1):''} m/s</li>`).join('');
           panel.insertAdjacentHTML('afterbegin',`<div class="refData">${isDock()?'参考对接指令':'参考点火方案'}<ul>${list}</ul></div>`);
         }
         const btnRef = document.getElementById('btnDebriefToggleRef');
@@ -4382,7 +5111,16 @@ lucide/dist/esm/lucide.js:
         };
 
         // Scenario-adaptive HUD Card 1 & 2 and Footer Preview 1 & 2
-        if(sc.type==='lunar'){
+        if(isReturn()){
+          dom.hudCard1Label.textContent='距地高度';
+          dom.hudCard1Val.textContent=live.elements.alt<1?(live.elements.alt*1000).toFixed(0)+' m':live.elements.alt.toFixed(1)+' km';
+          dom.hudCard2Label.textContent='实时过载';
+          dom.hudCard2Val.textContent=live.loadG.toFixed(2)+' g';
+          dom.prevLabel1.textContent='峰值过载';
+          dom.prevVal1.textContent=res.entryEvent?res.peakG.toFixed(2)+' g':'—';
+          dom.prevLabel2.textContent='触地速率';
+          dom.prevVal2.textContent=res.landing?res.landing.speed.toFixed(2)+' m/s':'未触地';
+        } else if(sc.type==='lunar'){
           const rel=moonRelative(sc,live);
           dom.hudCard1Label.textContent='距月面高度';
           dom.hudCard1Val.textContent=Math.max(0,rel.altitude).toFixed(rel.altitude<10000?1:0)+' km';
@@ -4450,6 +5188,14 @@ lucide/dist/esm/lucide.js:
         dom.hudFuelUsed.className = dispFuel > sc.fuelBudgetKg ? 'text-rose-400' : 'text-white';
         dom.hudDvTotal.textContent = `Δv ${dispDv.toFixed(1)} m/s`;
         $('altLive').textContent=`${isLunar()?'距地表':'高度'} ${live.elements.alt.toFixed(1)} km`;
+        if(isReturn()){
+          dom.hudCard3Label.textContent='对地速率';
+          dom.hudCard3Val.innerHTML=live.speed>=1000?(live.speed/1000).toFixed(2)+' <small>km/s</small>':live.speed.toFixed(1)+' <small>m/s</small>';
+          $('altLive').textContent=live.stage;
+          const buttons=Array.from(document.querySelectorAll('#returnEvents button'));
+          const active=buttons.findLast(b=>+b.dataset.time<=live.t);
+          for(const b of buttons)b.setAttribute('aria-current',b===active);
+        }
         document.body.dataset.playback=state.simStatus;
 
         dom.timeScrubber.value = String(Math.round(state.simTime));
@@ -4490,7 +5236,7 @@ lucide/dist/esm/lucide.js:
       dom.btnResetSim.addEventListener('click', resetToPlanning);
 
       dom.btnAddBurn.addEventListener('click', () => {
-        if (isDock() || isLunar() || state.burns.length >= 4) return;
+        if (isDock() || isLunar() || isReturn() || state.burns.length >= 4) return;
         beginEdit();
         const newId = `b-${Date.now()}`;
         const defMode = state.scenario.type === 'plane' ? 'dn' : 'apogee';
