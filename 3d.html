@@ -288,8 +288,8 @@ body[data-playback=planning] #altLive,body:not([data-playback=planning]) .mouse{
 #chooseMission b{font-size:16px;font-weight:600}
 #chooseMission span{margin-left:auto;color:var(--a);font-size:13px}
 #chooseMission svg{color:var(--a)}
-#chooseMission:hover,#missionPicker .missionItem:hover{border-color:var(--a);background:#16303b}
-#missionPicker{margin:auto;width:min(1110px,95vw);max-width:none;max-height:92dvh;overflow:hidden;border:1px solid #32475c;border-radius:18px;background:#0b1421;color:#e7f1ff;box-shadow:0 28px 90px #0009;padding:0}
+#chooseMission:hover{border-color:var(--a);background:#16303b}
+#missionPicker{margin:auto;width:min(1290px,95vw);max-width:none;max-height:92dvh;overflow:hidden;border:1px solid #32475c;border-radius:18px;background:#0b1421;color:#e7f1ff;box-shadow:0 28px 90px #0009;padding:0}
 #missionPicker[open]{display:flex;flex-direction:column}
 #missionPicker::backdrop{background:#010710c9;backdrop-filter:blur(7px)}
 body:has(#missionPicker[open]){overflow:hidden}
@@ -300,31 +300,39 @@ body:has(#missionPicker[open]){overflow:hidden}
 #missionFilters{display:flex;gap:6px;margin-top:13px;flex-wrap:wrap}
 #missionFilters button{padding:6px 13px;color:#acc1d8;background:#142335;font-size:13px}
 #missionFilters [aria-pressed=true]{color:#072528;background:var(--a);font-weight:650}
-#missionGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));overflow:auto;gap:10px;padding:17px 24px 23px;overscroll-behavior:contain}
-#missionGrid h3{grid-column:1/-1;font-size:12px;letter-spacing:.12em;color:#8daac4;margin:3px 0 0;gap:12px}
-#missionGrid h3:after{content:'';height:1px;background:#213548;flex:1}
-#missionGrid button.missionItem{display:flex;align-items:center;text-align:left;justify-content:flex-start;gap:13px;padding:12px;background:#101e30;border:1px solid #253a50;border-radius:11px;position:relative}
+#missionGrid{display:grid;grid-auto-rows:max-content;align-content:start;grid-template-columns:repeat(4,minmax(0,1fr));overflow:auto;gap:15px;padding:16px 24px 25px;overscroll-behavior:contain;scroll-padding-block:12px}
+#missionGrid h3{grid-column:1/-1;display:flex;align-items:center;font-size:14px;letter-spacing:.09em;color:#c1d5e9;gap:12px}
+#missionGrid h3:not(:first-child){margin-top:10px}
+#missionGrid h3:after{content:'';height:1px;background:#25394d;flex:1}
+#missionGrid button.missionItem{display:flex;flex-direction:column;align-items:stretch;text-align:left;justify-content:flex-start;gap:0;white-space:normal;overflow:hidden;background:#101e30;border:1px solid #293e54;border-radius:13px;position:relative;line-height:1.6;color:#b9cbde}
 #missionGrid button[aria-current=true]{background:#102c33;border-color:#51cebb}
-#missionGrid svg,#chooseMission svg.orbitMark{width:64px;height:48px;flex:none;background:radial-gradient(#193653,#0a1625);border-radius:8px}
-#chooseMission svg.orbitMark{width:44px;height:33px}
-#missionGrid b{display:block;font-size:15px;font-weight:600}
-#missionGrid small{display:block;font-size:12px;color:#9eb4ca;margin-top:4px}
-#missionGrid em{font-size:10px;font-style:normal;color:var(--a);margin-left:7px}
+#missionGrid button.missionItem:hover{border-color:var(--a);background:#142c39}
+#missionGrid .sceneArt{width:100%;height:auto;aspect-ratio:5/2;display:block;stroke-width:1;border-bottom:1px solid #ffffff12}
+#missionGrid .sceneCopy{padding:13px 16px 16px;display:flex;flex-direction:column;flex:1;gap:8px;font-size:14px}
+#missionGrid b{display:flex;align-items:center;justify-content:space-between;color:#f3f9ff;font-size:18px;line-height:1.4;font-weight:650}
+#missionGrid b:after{content:'→';font:20px var(--mono);color:var(--a)}
+#missionGrid .training{display:block;border-top:1px solid #ffffff14;padding-top:10px;margin-top:0}
+#missionGrid .training strong{color:var(--a);font-size:12px;letter-spacing:.09em;display:block;margin-bottom:4px}
+#missionGrid em{position:absolute;top:9px;left:10px;font-size:12px;font-weight:600;font-style:normal;color:#a4fff0;background:#042025ed;border:1px solid #54ebce96;border-radius:5px;padding:2px 8px}
+#missionGrid em:empty{display:none}
+#chooseMission svg.orbitMark{width:44px;height:33px;flex:none;background:radial-gradient(#193653,#0a1625);border-radius:8px}
 #missionPicker button:focus-visible{outline:2px solid #abe9ff;outline-offset:2px}
 #missionEditor .cmdRow{margin-top:8px;font-size:14px}
 #missionEditor input[type=range]{width:100%;margin:8px 0}
 #missionEditor .num input{width:106px}
 .missionStats{font:13px/1.6 var(--mono);padding:8px 12px;background:#101f30;border-radius:8px;color:#cce4fa}
 .missionStats strong{color:var(--a)}
+body:is([data-scenario=l1],[data-scenario=asteroid]) :is(#axes,#scale,#axisKey,.mouse){display:none}
+body:is([data-scenario=l1],[data-scenario=asteroid]) .telemetry strong{font-size:clamp(12px,1.32vw,21px);white-space:normal}
 body[data-scenario=landing] :is(#axes,#scale,#axisKey,.mouse),body[data-scenario=geo] :is(#scale,.mouse){display:none}
 body[data-scenario=landing] #legendBar span:nth-child(3){display:none}
 body:is([data-scenario=geo],[data-scenario=constellation],[data-scenario=freeReturn],[data-scenario=landing]) .telemetry strong{font-size:clamp(13px,1.4vw,21px)}
-@media(min-width:961px) and (max-width:1140px){
- #missionGrid button.missionItem{padding:10px 7px;gap:8px}
- #missionGrid svg{width:44px;height:36px}
- #missionGrid small{font-size:11px}
+@media(min-width:1101px){
+ #missionGrid[data-count="3"]{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #missionGrid[data-count="2"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #missionGrid[data-count="2"] .sceneCopy{font-size:16px;gap:14px;padding:20px 24px}
 }
-@media(max-width:960px){
+@media(max-width:1100px){
  #missionGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:600px){
@@ -333,8 +341,8 @@ body:is([data-scenario=geo],[data-scenario=constellation],[data-scenario=freeRet
  #missionFilters{gap:4px;margin-top:9px}
  #missionFilters button{font-size:12px;padding:7px}
  #missionGrid{grid-template-columns:1fr;padding:10px 12px 16px;gap:7px}
- #missionGrid button.missionItem{padding:8px 10px}
- #missionGrid svg{height:40px;width:54px}
+ #missionGrid h3{margin:6px 0}
+ #missionGrid .sceneCopy{padding:12px 14px 15px}
 }
 #returnNominal{color:var(--a);font-size:12px;padding-block:4px}
 #returnEvents{display:flex;gap:5px;margin-top:10px}
@@ -382,8 +390,8 @@ body[data-scenario=lunar] .burnTitle{flex-wrap:wrap}
 body[data-scenario=lunar] .telemetry strong{font-size:clamp(13px,1.35vw,22px)}
 body[data-scenario=lunar] .mouse{display:none}
 @media(max-width:620px){
- body:is([data-scenario=lunar],[data-scenario=freeReturn],[data-scenario=geo],[data-scenario=constellation]) #speedButtons button{padding-inline:3px;font-size:11px}
- body:is([data-scenario=lunar],[data-scenario=freeReturn],[data-scenario=geo],[data-scenario=constellation]) .controls{gap:2px}
+ body:is([data-scenario=l1],[data-scenario=lunar],[data-scenario=freeReturn],[data-scenario=geo],[data-scenario=constellation]) #speedButtons button{padding-inline:3px;font-size:11px}
+ body:is([data-scenario=l1],[data-scenario=lunar],[data-scenario=freeReturn],[data-scenario=geo],[data-scenario=constellation]) .controls{gap:2px}
  .lunarStats b{font-size:12px}
 }
 
@@ -1949,9 +1957,67 @@ lucide/dist/esm/lucide.js:
 */
 </script></head>
 <body>
+<!-- Reusable vector artwork for the offline mission gallery. -->
+<svg width="0" height="0" aria-hidden="true" style="position:absolute;pointer-events:none">
+ <defs>
+  <radialGradient id="mcSea" cx=".28" cy=".16" r=".82">
+   <stop stop-color="#aff5ff"/><stop offset=".22" stop-color="#298ed3"/><stop offset=".62" stop-color="#114279"/><stop offset="1" stop-color="#07142d"/>
+  </radialGradient>
+  <radialGradient id="mcNight" cx=".16" cy=".15" r=".9">
+   <stop offset=".26" stop-color="#061332" stop-opacity="0"/><stop offset=".68" stop-color="#020b21" stop-opacity=".6"/><stop offset="1" stop-color="#030819" stop-opacity=".98"/>
+  </radialGradient>
+  <radialGradient id="mcMoon" cx=".24" cy=".16" r=".85">
+   <stop stop-color="#fff7e7"/><stop offset=".65" stop-color="#9a9ca9"/><stop offset="1" stop-color="#20223a"/>
+  </radialGradient>
+  <radialGradient id="mcSun">
+   <stop stop-color="#fffcd4"/><stop offset=".47" stop-color="#ffb240"/><stop offset=".5" stop-color="#fff5bc"/><stop offset=".52" stop-color="#ff9533" stop-opacity=".74"/><stop offset="1" stop-color="#ff662b" stop-opacity="0"/>
+  </radialGradient>
+  <linearGradient id="mcGold" x2="0" y2="1">
+   <stop stop-color="#fff3b1"/><stop offset=".55" stop-color="#eeaf54"/><stop offset="1" stop-color="#8e501a"/>
+  </linearGradient>
+  <linearGradient id="mcSteel" x2="0" y2="1">
+   <stop stop-color="#fff"/><stop offset=".5" stop-color="#c0d3e4"/><stop offset="1" stop-color="#475979"/>
+  </linearGradient>
+  <linearGradient id="mcFlame">
+   <stop stop-color="#ff5c13" stop-opacity="0"/><stop offset=".7" stop-color="#ff842e"/><stop offset="1" stop-color="#fff9b8"/>
+  </linearGradient>
+  <clipPath id="mcDisc"><circle r="50"/></clipPath>
+  <g id="mcEarth">
+   <circle r="51.8" fill="#2b9bff" opacity=".4"/>
+   <circle r="50" fill="url(#mcSea)" stroke="#88ecff" stroke-width="1.6"/>
+   <g clip-path="url(#mcDisc)">
+    <path fill="#65bea9" d="M-55-40L-14-54 1-43-8-36-3-33-12-30-13-23-6-26 3-35 18-35 26-29 31-32 50-17 37-12 29-18 32-8 20-4 15-9 9 0 1-10-6-9-13-15-16-10-10-5 2-4 9 5 16 4 10 12 7 21 1 25-5 36-12 30-13 19-19 10-32 11-41 4-38-9-29-16-20-15-20-21-29-24-23-31-41-24ZM17 26l8-8 20 6-7 17-13-5-8 1Z"/>
+    <path d="M-57-9Q-37-28-10-15T38-16M-43 24Q-33 11-10 16T45 8M-29-41Q-14-38 0-41T36-34M-20 38Q20 47 42 25" fill="none" stroke="#e4f8ff" stroke-width="4" opacity=".46"/>
+    <path d="M-51 8Q-38-8-20-5T24-5M-44 20Q-25 9-10 11T27 5M-36-26Q-12-17 19-22M-37 39Q8 29 31 37" fill="none" stroke="#e4f8ff" stroke-width="1.8" opacity=".78"/>
+    <circle r="50" fill="url(#mcNight)"/>
+   </g>
+  </g>
+  <g id="mcLuna">
+   <circle r="50" fill="url(#mcMoon)"/>
+   <path fill="#4c5264" opacity=".34" d="M-35-14l15-15 12 6 7-10 20 6 8 15-7 18-20-1-12 10-11-9-7 1Z"/>
+   <g fill="#495069" stroke="#fff1d9" stroke-width="1.6" opacity=".35">
+    <circle cx="-34" cy="-13" r="9"/><circle cx="-12" cy="24" r="13"/><circle cx="12" cy="-28" r="8"/><circle cx="19" cy="14" r="6"/><circle cx="-6" cy="-13" r="5"/><circle cx="-23" cy="-32" r="4"/><circle cx="-27" cy="6" r="3"/>
+   </g>
+   <circle r="50" fill="url(#mcNight)"/>
+  </g>
+  <g id="mcPanel" stroke="#9ed7ff">
+   <rect x="15" y="-10" width="43" height="20" rx="1" fill="#26549f"/>
+   <path d="M15 0h43M15-5h43M15 5h43M22-10v20m7-20v20m7-20v20m7-20v20m7-20v20" fill="none" stroke-width=".65" opacity=".73"/>
+  </g>
+  <g id="mcSat">
+   <path d="M-22 0H22M0 0V-21" stroke="#d5e9ff" stroke-width="3"/>
+   <use href="#mcPanel"/><use href="#mcPanel" transform="scale(-1 1)"/>
+   <rect x="-11" y="-13" width="22" height="27" rx="3" fill="url(#mcGold)" stroke="#ffe2a0"/>
+   <path d="M-10-12 10 13M10-12-10 13" stroke="#fcdd8a" opacity=".8"/>
+   <path d="M-12-22Q0-8 12-22Z" fill="url(#mcSteel)"/>
+   <circle r="6" fill="#11304b" stroke="#ebf6ff" stroke-width="2"/>
+   <path d="M-5 14h10l2 6H-7Z" fill="url(#mcSteel)"/>
+  </g>
+ </defs>
+</svg>
 <dialog id="missionPicker" aria-labelledby="pickerTitle">
   <div class="pickerTop">
-    <div class="between"><h2 id="pickerTitle">选择实训场景<small id="missionCount"></small></h2><button id="dismissPicker" aria-label="关闭场景库">×</button></div>
+    <div class="between"><h2 id="pickerTitle">选择实训场景<small id="missionCount" aria-live="polite"></small></h2><button id="dismissPicker" aria-label="关闭场景库">×</button></div>
     <div id="missionFilters" role="group" aria-label="按任务分类"></div>
   </div>
   <div id="missionGrid"></div>
@@ -2123,7 +2189,7 @@ lucide/dist/esm/lucide.js:
         <p class="text-sm mb-3 leading-relaxed">引导课程从 400 km 圆轨道出发。调节点火速度，观察预测值，点击开始仿真。可拖动时间轴或直接跳至复盘。点击「自由实训」或「切换场景」打开场景库。当前页面暂存各场景的题号、难度及规划参数，刷新后清除。使用相同场景、难度和题号可复现任务。入门模式提供辅助控制，进阶模式开放精密指令。切换控制模式保留当前方案与进度。切换难度会重新出题。</p>
 <p class="text-sm mb-3 leading-relaxed">按 C 进入沉浸视图，移动鼠标或轻触可显示控件，按 Esc 返回工作台。默认启用导播（5）。播放时根据实际事件自动切换全景与特写，轨道任务在关键时刻临时降低高倍速，左上角显示当前倍率。特写中航天器尺寸、姿态和尾焰为示意，脉冲仍按瞬时计算。按 1–4、拖动或缩放可接管镜头，按 5 恢复导播。拖动旋转视角，滚轮或双指缩放。点击高度倍率切换真实比例，坐标轴按钮可显示 RTN。点击高度曲线可跳至对应时刻。地月转移、绕月自由返回、同步定点和星座组网以时、分、秒显示，其他任务以分、秒显示。速度增量单位为 m/s，正 T 是轨道面内垂直于半径的正横向，只有径向速度为零时才与速度同向。正 R 指向外侧，正 N 沿轨道角动量方向。</p>
 <p>拖动「控制面板」标题或点击「悬浮」可移出面板，点击「归位」恢复原布局。「参考答案」可随时展开或收起，查看时保留当前方案。换题后答案自动收起。</p>
-<p class="text-xs mb-4 text-slate-400">本工具用于教学。轨道机动采用瞬时脉冲。推进剂不足时，该次点火及后续指令不执行。交会对接在无法完整执行的机动段前停止。地月转移采用共面圆型限制性三体模型，交会对接采用目标轨道坐标系下的相对运动模型，返回再入在 120 km 处从二体飞行切换为含阻力的弹道飞行。绕月自由返回沿用地月模型，止于 120 km 入界。月球软着陆模拟恒重力下的末段动力下降。同步定点和星座组网采用二体调相模型。其余地球轨道任务采用二体模型，在下降穿越 120 km 时结束。卫星尺寸、地球光照与星空为示意。</p>
+<p class="text-xs mb-4 text-slate-400">本工具用于教学。轨道机动采用瞬时脉冲。推进剂不足时，该次点火及后续指令不执行。交会对接在无法完整执行的机动段前停止。地月转移采用共面圆型限制性三体模型，交会对接采用目标轨道坐标系下的相对运动模型，返回再入在 120 km 处从二体飞行切换为含阻力的弹道飞行。绕月自由返回沿用地月模型，止于 120 km 入界。月球软着陆模拟恒重力下的末段动力下降。同步定点和星座组网采用二体调相模型。日地 L1 点轨道维持采用平面线性化三体模型。小行星飞越采用相对匀速直线近似，按球形表面计算高度，拍摄仅考核时机。其余地球轨道任务采用二体模型，在下降穿越 120 km 时结束。卫星尺寸、地球光照与星空为示意。</p>
 <div class="rounded-xl bg-slate-900/80 border border-slate-800 p-3.5">
           <h4 class="font-semibold text-sky-300 mb-2">工作台快捷键</h4>
           <div class="grid grid-cols-2 gap-2 text-sm">
@@ -2189,6 +2255,8 @@ lucide/dist/esm/lucide.js:
       const SCENE_SCALE = 1 / RE;
 
       const SCENARIO_META = {
+        l1:{id:'l1',name:'日地 L1 点轨道维持',short:'L1 轨道维持'},
+        asteroid:{id:'asteroid',name:'小行星飞越探测',short:'小行星飞越'},
         landing:{id:'landing',name:'月球软着陆',short:'软着陆'},
         geo:{id:'geo',name:'同步卫星定点',short:'同步定点'},
         constellation:{id:'constellation',name:'星座组网部署',short:'星座组网'},
@@ -3060,11 +3128,115 @@ lucide/dist/esm/lucide.js:
           fuelFailure,totalFuelUsed,totalDvMs,resolvedBurns,stateAt,constraints,passed,...(plan.model?{grade:'—',score:null}:scoreFuel(sc,passed,totalFuelUsed))};
       }
 
-      // The four mission editors use one command record. Each descriptor also
+      // One optional impulse. Reject the entire command if propellant is insufficient.
+      function correction(sc,time,dv){
+        const dm=(sc.dryMassKg+sc.fuelBudgetKg)*(-Math.expm1(-dv/(sc.isp*G0)));
+        const fuelFailure=dm>sc.fuelBudgetKg+1e-9;
+        const totalFuelUsed=fuelFailure?0:dm,totalDvMs=fuelFailure?0:dv;
+        return {fuelFailure,totalFuelUsed,totalDvMs,
+          resolvedBurns:totalDvMs?[{time,dm,dvMagMs:dv}]:[],
+          usage:t=>({fuelSoFar:t>=time?totalFuelUsed:0,dvSoFar:t>=time?totalDvMs:0})};
+      }
+
+      // Planar linearized Sun–Earth CR3BP at L1, rotating +x toward Earth.
+      // Solve for the Earth-to-L1 distance in AU, then the oscillatory mode.
+      const l1Model=(()=>{
+        const mu=3.00348e-6, n=TWO_PI/(365.256*86400);
+        let lo=.005,hi=.015;
+        for(let i=0;i<48;i++){
+          const d=(lo+hi)/2;
+          if(1-mu-d-(1-mu)/(1-d)**2+mu/d**2>0)lo=d;
+          else hi=d;
+        }
+        const c=(1-mu)/(1-lo)**3+mu/lo**3;
+        const w=Math.sqrt((2-c+Math.sqrt(9*c*c-8*c))/2);
+        const ratio=(w*w+1+2*c)/(2*w);
+        const orbit=angle=>({x:3000*Math.cos(angle),y:-3000*ratio*Math.sin(angle)});
+        // Deviation from the nominal orbit in km and km/s.
+        const rate=([x,y,u,v])=>[u,v,2*n*v+n*n*(1+2*c)*x,-2*n*u+n*n*(1-c)*y];
+        const move=(s,k,h)=>s.map((x,i)=>x+h*k[i]);
+        function step(s,h){
+          const a=rate(s),b=rate(move(s,a,h/2)),c=rate(move(s,b,h/2)),d=rate(move(s,c,h));
+          return s.map((x,i)=>x+h*(a[i]+2*b[i]+2*c[i]+d[i])/6);
+        }
+        return {omega:w*n,orbit,step};
+      })();
+      function simulateL1(sc,b){
+        const burn=b.waitHours*3600,endTime=sc.deadlineSec;
+        const impulse=correction(sc,burn,Math.hypot(b.dx,b.dy));
+        const history=[];
+        let s=[0,0,sc.biasX/1000,sc.biasY/1000],peak=0;
+        // Waiting times are whole hours. Store post-impulse states at the
+        // hourly grid and integrate the remaining fraction for scrubbing.
+        for(let t=0;t<=endTime;t+=3600){
+          if(t===burn&&!impulse.fuelFailure){s[2]+=b.dx/1000;s[3]+=b.dy/1000}
+          history.push(s);
+          peak=Math.max(peak,Math.hypot(s[0],s[1]));
+          s=l1Model.step(s,3600);
+        }
+        function stateAt(time){
+          const t=Math.max(0,Math.min(endTime,time)),i=Math.floor(t/3600);
+          const [x,y,u,v]=l1Model.step(history[i],t-i*3600);
+          const nominal=l1Model.orbit(sc.phase+t*l1Model.omega);
+          return {t,x:nominal.x+x,y:nominal.y+y,nominal,error:Math.hypot(x,y),
+            drift:1000*Math.hypot(u,v),...impulse.usage(t)};
+        }
+        const final=stateAt(endTime);
+        const constraints=[
+          missionCheck('peak','最大位置偏差','≤ '+sc.tol+' km',peak.toFixed(1)+' km',peak<=sc.tol,'提前修正或调整分量'),
+          missionCheck('drift','末端速度偏差','≤ '+sc.driftTol+' m/s',final.drift.toFixed(3)+' m/s',
+            final.drift<=sc.driftTol,'检查两个方向的残差')
+        ];
+        return gradeMission(sc,{...impulse,stateAt,peak,final,endTime,constraints,events:[]});
+      }
+
+      // Short encounter in an asteroid-centred frame. Straight-line legs
+      // allow exact closest approach and first sphere contact between frames.
+      function simulateAsteroid(sc,b){
+        const burn=b.delay,impulse=correction(sc,burn,Math.abs(b.dvY));
+        const vx=sc.speed,vy=impulse.totalDvMs?b.dvY/1000:0;
+        const photoTime=sc.crossTime+b.shutter;
+        const x0=vx*(burn-sc.crossTime);
+        const speed2=vx*vx+vy*vy;
+        const dt=-(x0*vx+sc.offset*vy)/speed2;
+        const dca=Math.hypot(x0+vx*dt,sc.offset+vy*dt);
+        const crashed=dca<=sc.radius;
+        const closest=burn+dt-(crashed?Math.sqrt((sc.radius**2-dca**2)/speed2):0);
+        const endTime=crashed?closest:sc.deadlineSec;
+        function stateAt(time){
+          const t=Math.max(0,Math.min(endTime,time));
+          const x=vx*(t-sc.crossTime),y=sc.offset+vy*Math.max(0,t-burn);
+          return {t,x,y,alt:Math.max(0,Math.hypot(x,y)-sc.radius),
+            speed:Math.hypot(vx,t>=burn?vy:0),...impulse.usage(t)};
+        }
+        const encounter=stateAt(closest),photo=photoTime<=endTime?stateAt(photoTime):null;
+        const miss=encounter.alt-sc.targetAlt,lag=photoTime-closest;
+        const constraints=[
+          missionCheck('safe','安全净空','≥ 20 km',crashed?'撞击':encounter.alt.toFixed(2)+' km',
+            encounter.alt>=20,'增大掠过距离'),
+          missionCheck('altitude','最近点高度',sc.targetAlt+' ± '+sc.tol+' km',encounter.alt.toFixed(2)+' km',
+            Math.abs(miss)<=sc.tol,miss>0?'距表面过远':'距表面过近'),
+          missionCheck('photo','拍摄相对最近点','±'+sc.windowSec+' s',photo?signedValue(lag,2)+' s':'未拍摄',
+            !!photo&&Math.abs(lag)<=sc.windowSec,photo?(lag>0?'提前拍摄':'推迟拍摄'):'先避开撞击')
+        ];
+        const events=[[crashed?'撞击':'最近点',closest]];
+        if(photo)events.push(['拍摄',photoTime]);
+        return gradeMission(sc,{...impulse,stateAt,encounter,photo,lag,crashed,events,endTime,constraints,final:stateAt(endTime)});
+      }
+
+      // Extended mission editors use one command record. Each descriptor also
       // supplies the units and precision used by the reference answer.
-      const extendedTypes=['landing','constellation','geo','freeReturn'];
+      const extendedTypes=['l1','asteroid','landing','constellation','geo','freeReturn'];
       function missionFields(sc){
         switch(sc.type){
+          case 'l1':return [
+            ['dx','X 向修正',-2,2,.01,'m/s'],
+            ['dy','Y 向修正',-2,2,.01,'m/s'],
+            ['waitHours','修正前等待',0,240,1,'h',true]];
+          case 'asteroid':return [
+            ['dvY','横向修正',-60,80,.1,'m/s'],
+            ['shutter','拍摄偏移',-120,120,1,'s'],
+            ['delay','修正前等待',0,300,1,'s',true]];
           case 'landing':return [
             ['ignite','点火高度',5,sc.height,1,'m'],
             ['sink','末段下降速度',.5,6,.1,'m/s'],
@@ -3093,7 +3265,29 @@ lucide/dist/esm/lucide.js:
         const pick=(n)=>Math.floor(rng()*n);
         const sc={type,seed,difficulty,dryMassKg:400,isp:320};
         const plan={id:'mission'};
-        if(type==='landing'){
+        if(type==='l1'){
+          const bias=base=>(rng()<.5?-1:1)*(base+pick(41))/100;
+          Object.assign(sc,{phase:rng()*TWO_PI,biasX:bias(65),biasY:bias(20),
+            deadlineSec:30*86400,tol:[450,200,80][level],driftTol:[.25,.12,.05][level],fuelBudgetKg:.3});
+          Object.assign(plan,{dx:-sc.biasX,dy:-sc.biasY,waitHours:0});
+          sc.goal=`30 天内偏差 ≤ ${sc.tol} km · 末速差 ≤ ${sc.driftTol} m/s`;
+          sc.hint='X 正向指向地球，Y 正向沿地球公转方向。反向抵消速度偏差，观察延迟点火如何增大位置误差。';
+          sc.description=`探测器沿日地 L1 点附近的平面周期轨道飞行。初始速度偏差 X ${signedValue(sc.biasX,2)}、Y ${signedValue(sc.biasY,2)} m/s。用一次修正维持轨道，${sc.goal}。采用日地圆型限制性三体问题的局部线性模型，旋转系 X 正向指向地球，Y 正向沿地球公转方向，每小时检查位置。`;
+        }else if(type==='asteroid'){
+          Object.assign(sc,{radius:10,speed:.5,offset:30+pick(11),crossTime:1200,deadlineSec:2400,
+            targetAlt:60+pick(31),tol:[6,2,.5][level],windowSec:[15,5,1][level],fuelBudgetKg:8});
+          // The outgoing line is tangent to the desired closest-approach circle.
+          const run=sc.speed*sc.crossTime;
+          const angle=Math.asin((sc.radius+sc.targetAlt)/Math.hypot(run,sc.offset))-Math.atan2(sc.offset,run);
+          plan.dvY=+(sc.speed*1000*Math.tan(angle)).toFixed(1);
+          plan.delay=0;
+          const vy=plan.dvY/1000;
+          const tca=(run*sc.speed-sc.offset*vy)/(sc.speed**2+vy**2);
+          plan.shutter=Math.round(tca-sc.crossTime);
+          sc.goal=`飞越高度 ${sc.targetAlt} ± ${sc.tol} km · 拍摄 ±${sc.windowSec} s`;
+          sc.hint='正向横推会增大飞越高度。先调整高度，再把拍摄偏移设为预计最近点时刻减去 1200 秒。';
+          sc.description=`以 0.5 km/s 沿 X 方向飞越半径 10 km 的模拟小行星。初始坐标（−600，${sc.offset}）km。沿 Y 方向修正，距表面至少 20 km，在最近点附近拍摄。${sc.goal}。拍摄偏移以 T+1200 s 为零。采用局部匀速直线近似，忽略引力和自转，按球面判定撞击。`;
+        }else if(type==='landing'){
           Object.assign(sc,{height:450+pick(21)*10,down:22+pick(13),cross:4+pick(4),
             speedLimit:[3,2,1.5][level],radius:[22,12,5][level],deadlineSec:90,fuelBudgetKg:[21,18,15][level]});
           // Pick the brake point leaving ~5 m of constant-speed descent.
@@ -3305,6 +3499,8 @@ lucide/dist/esm/lucide.js:
       }
 
       function resolveAndSimulate(scenario, rawBurns) {
+        if(scenario.type==='l1')return simulateL1(scenario,rawBurns[0]);
+        if(scenario.type==='asteroid')return simulateAsteroid(scenario,rawBurns[0]);
         if(scenario.type==='landing')return simulateDescent(scenario,rawBurns[0]);
         if(scenario.type==='freeReturn')return simulateFlyby(scenario,rawBurns[0]);
         if(scenario.type==='geo'||scenario.type==='constellation')return simulatePhasing(scenario,rawBurns[0]);
@@ -3793,6 +3989,8 @@ lucide/dist/esm/lucide.js:
       function initialPlan(sc){
         const ref=sc.refBurns[0],hard=sc.difficulty==='hard';
         switch(sc.type){
+          case 'l1':return [{...ref,dx:0,dy:0}];
+          case 'asteroid':return [{...ref,dvY:0,shutter:30}];
           case 'landing':return [{...ref,ignite:ref.ignite-30,sink:3.5}];
           case 'geo':case 'constellation':return [{...ref,dvT:+(ref.dvT*.75).toFixed(2)}];
           case 'freeReturn':return [{...ref,dvT:+(ref.dvT+.025).toFixed(3)}];
@@ -4007,12 +4205,13 @@ lucide/dist/esm/lucide.js:
       const isGeo=()=>state.scenario?.type==='geo';
       const isPhasing=()=>isGeo()||state.scenario?.type==='constellation';
       const isMission=()=>extendedTypes.includes(state.scenario?.type);
-      const longClock=()=>isLunar()||isPhasing();
+      const isDeep=()=>['l1','asteroid'].includes(state.scenario?.type);
+      const longClock=()=>isLunar()||isPhasing()||isDeep();
       let exaggerated=true;
       const lunarOverview=()=>isLunar()&&!state.moonView;
       const zoomLimit=()=>isGeo()?50:isDock()?3:lunarOverview()?300:state.moonView?150:10;
       const zoomMin=()=>isDock() ? .35 : state.cameraMode==='follow'||state.moonView ? .4 : 1.3;
-      const heightFactor=()=>!isGeo()&&!isLanding()&&!isLunar()&&exaggerated?Math.min(6,Math.max(2,Math.floor(4000/Math.max(state.scenario.initHa,state.scenario.targetAltKm||0)))):1;
+      const heightFactor=()=>!isDeep()&&!isGeo()&&!isLanding()&&!isLunar()&&exaggerated?Math.min(6,Math.max(2,Math.floor(4000/Math.max(state.scenario.initHa,state.scenario.targetAltKm||0)))):1;
       const displayRadius=h=>1+h*heightFactor()/RE;
       function eciToThree(v){
         const r=v3Norm(v);
@@ -4383,6 +4582,7 @@ lucide/dist/esm/lucide.js:
             };
             ctx.fillStyle='#020711';ctx.fillRect(0,0,w,h);
             for(const [x,y,z] of points)dot([w*x,h*y,0],z*.9,'#859bb9');
+            if(isDeep())return paintDeep(ctx,project,dot);
             if(isLanding())return paintDescent(ctx,project);
             if(isDock())return paintDockCanvas(ctx,project);
             if(isReturn()&&scene===threeCtx.landingScene?.scene)return paintReturnCanvas(ctx,0,0,true);
@@ -5517,6 +5717,109 @@ lucide/dist/esm/lucide.js:
         group.add(line);
         return line;
       }
+      // Local coordinates keep the markers and camera independent of Earth radii.
+      function createDeepView(){
+        const scene=new THREE.Scene(),tracks=new THREE.Group();
+        const sun=new THREE.DirectionalLight(0xffedcd,3);
+        sun.position.set(-5,4,2);
+        const craft=threeCtx.satGroup.clone();
+        craft.visible=true;craft.children.at(-1).visible=false;
+        const rock=new THREE.Mesh(new THREE.IcosahedronGeometry(1,6),threeCtx.moonMesh.material.clone());
+        const vertices=rock.geometry.attributes.position;
+        for(let i=0;i<vertices.count;i++){
+          const p=new THREE.Vector3().fromBufferAttribute(vertices,i);
+          p.multiplyScalar(.96+.04*Math.sin(8*p.x+3*p.z)*Math.cos(7*p.y));
+          vertices.setXYZ(i,p.x,p.y,p.z);
+        }
+        rock.geometry.computeVertexNormals();
+        rock.material.color.setHex(0xe6c9b4);rock.material.flatShading=true;
+        scene.add(threeCtx.sky.children[0].clone(),threeCtx.sky.children[1].clone(),sun,
+          new THREE.HemisphereLight(0xddeeff,0x406090,.65),tracks,craft,rock);
+        return {scene,tracks,craft,rock};
+      }
+      function drawDeep(sc,r){
+        const d=threeCtx.deep??=createDeepView(),l1=sc.type==='l1';
+        clearGroup(d.tracks);
+        d.rock.visible=!l1;
+        d.unit=l1?Math.max(10000,Math.hypot(r.final.x,r.final.y)):600;
+        d.rock.scale.setScalar(l1?1:sc.radius/d.unit);
+        const pos=d.pos=({x,y})=>new THREE.Vector3(x/d.unit,0,-y/d.unit);
+        const mark=(p,color,text,dy)=>{
+          const m=new THREE.Mesh(new THREE.SphereGeometry(.012,16,12),new THREE.MeshBasicMaterial({color,toneMapped:false}));
+          m.position.copy(p);d.tracks.add(m);
+          threeCtx.projectedLabels.push({pos:p,text,color:'#e2f3ff',border:'#46647e',dy});
+        };
+        dom.legendTargetItem.lastChild.textContent=l1?'标称轨道':'目标高度';
+        $('legendBar').children[0].lastChild.textContent='规划轨迹';
+        const circle=Array.from({length:241},(_,i)=>{
+          const a=TWO_PI*i/240,rad=sc.radius+sc.targetAlt;
+          return pos(l1?l1Model.orbit(a):{x:rad*Math.cos(a),y:rad*Math.sin(a)});
+        });
+        missionLine(d.tracks,circle,0x57f6c1,l1 ? .03 : .012);
+        if(l1){
+          mark(new THREE.Vector3(),0xffe299,'日地 L1',22);
+          missionLine(d.tracks,[pos(r.final),pos(r.final.nominal)],0xff937c,.012);
+          mark(pos(r.final),0x85cfff,'第 30 天',-26);
+        }else{
+          threeCtx.projectedLabels.push({pos:new THREE.Vector3(),text:'小行星',color:'#ffdead',border:'#935c40',dy:30});
+          if(r.photo){
+            missionLine(d.tracks,[pos(r.photo),new THREE.Vector3()],0xffb786,.009);
+            mark(pos(r.photo),0xffb786,'拍摄',-26);
+          }
+        }
+        function plot(result,color,dash){
+          const points=Array.from({length:181},(_,i)=>pos(result.stateAt(result.endTime*i/180)));
+          missionLine(d.tracks,points,color,dash);
+        }
+        plot(r,0x59c5ff,0);
+        if(state.showReference)plot(sc.refResult,0xffdb68,.016);
+        for(const b of r.resolvedBurns)mark(pos(r.stateAt(b.time)),0xffb447,'B1',-28);
+        updateSatellite3D();
+      }
+      function renderDeep(){
+        const {deep:d,live:s,camYaw,camPitch,camDist,camera}=threeCtx;
+        const follow=state.cameraMode==='follow',l1=state.scenario.type==='l1';
+        const p=d.pos(s),center=new THREE.Vector3();
+        let dist=camDist;
+        if(follow){center.copy(p);dist*=.48}
+        else if(autoCamera()&&!l1&&state.simStatus!=='planning'){
+          // Keep the encounter and the camera exposure in the same frame.
+          dist*=.16+.84*Math.min(1,p.length());
+          center.copy(p).multiplyScalar(.4*(1-Math.min(1,p.length())));
+        }
+        const dir=new THREE.Vector3(Math.sin(camYaw)*Math.cos(camPitch),Math.sin(camPitch),Math.cos(camYaw)*Math.cos(camPitch));
+        pointCamera(center,dir.multiplyScalar(dist),new THREE.Vector3(0,1,0),0,42);
+        // Keep event markers small during the automatic close-up.
+        for(const marker of d.tracks.children)if(marker.isMesh)marker.scale.setScalar(Math.min(1,dist*.23));
+        d.craft.position.copy(p);
+        d.craft.scale.setScalar(follow ? .55 : dist*.23);
+        d.craft.up.set(0,1,0);
+        if(l1)d.craft.lookAt(-3,0,p.z);
+        else d.craft.lookAt(0,0,0);
+        threeCtx.renderer.render(d.scene,camera);
+        updateProjectedLabels();
+      }
+      function paintDeep(ctx,project,dot){
+        const d=threeCtx.deep,p=new THREE.Vector3();
+        for(const obj of d.tracks.children){
+          const color=obj.material.color.getStyle();
+          if(!obj.isLine){dot(project(obj.position),3,color);continue}
+          const a=obj.geometry.attributes.position;
+          ctx.beginPath();ctx.strokeStyle=color;ctx.setLineDash(obj.material.isLineDashedMaterial?[5,4]:[]);
+          for(let i=0;i<a.count;i++){
+            const [x,y,z]=project(p.fromBufferAttribute(a,i));
+            if(Math.abs(z)<=1)ctx.lineTo(x,y);else ctx.moveTo(x,y);
+          }
+          ctx.stroke();ctx.setLineDash([]);
+        }
+        if(d.rock.visible){
+          const radius=d.rock.scale.x*ctx.canvas.height/(2*threeCtx.camera.position.length()*Math.tan(21*DEG2RAD));
+          dot(project(d.rock.position),Math.max(3,radius),'#c8af99');
+        }
+        const craft=project(d.craft.position);
+        dot(craft,6,'#5bc8ff');dot(craft,3,'#fff');
+      }
+
       function drawPhasing(sc,res){
         const g=threeCtx.dynamicGroup,geo=isGeo(),scale=geo?5:1;
         const marker=(size,color,label)=>{
@@ -5737,6 +6040,7 @@ lucide/dist/esm/lucide.js:
           dom.legendTargetItem.lastChild.textContent='着陆区';
           return drawDescent(sc,res);
         }
+        if(isDeep())return drawDeep(sc,res);
         if(isGeo())dom.legendTargetItem.lastChild.textContent='目标经度';
         if(sc.type==='freeReturn'&&state.moonView)dom.legendTargetItem.lastChild.textContent='近月点';
         if(isDock())return rebuildDockScene();
@@ -5867,7 +6171,7 @@ lucide/dist/esm/lucide.js:
         const res = state.simResult;
         const live = res.stateAt(state.simTime);
         threeCtx.live=live;
-        if(isLanding())return;
+        if(isLanding()||isDeep())return;
         if(isPhasing())positionPhasing(sc,live);
         if(isDock())return positionDockScene(live);
         const shot=currentShot();
@@ -5951,7 +6255,7 @@ lucide/dist/esm/lucide.js:
         if (w <= 0 || h <= 0) return;
 
         const all = threeCtx.detail?[]:[...threeCtx.projectedLabels].reverse();
-        if (!isDock()&&state.simResult&&!$('axisKey').hidden) {
+        if (!isDock()&&!isDeep()&&state.simResult&&!$('axisKey').hidden) {
           const live = state.simResult.stateAt(state.simTime);
           const pos = threeCtx.satGroup.position;
           const tip = 0.29*threeCtx.rtnArrows.R.scale.x;
@@ -6186,6 +6490,10 @@ lucide/dist/esm/lucide.js:
           threeCtx.targetPitch=mode==='top'?1.52:mode==='side'?0:.20;
           if(threeCtx.camDist>3)threeCtx.camDist=1;
         }
+        if(isDeep()&&mode!=='follow'){
+          threeCtx.targetDist=Math.max(3.8,3.5/aspect);
+          if(mode==='3d'){threeCtx.targetPitch=1.02;threeCtx.targetYaw=state.scenario.type==='l1'?1.15:.18}
+        }
         if(isLanding()&&mode!=='follow'){
           threeCtx.targetDist=3.83;
           if(mode==='3d')threeCtx.targetPitch=.34;
@@ -6264,9 +6572,9 @@ lucide/dist/esm/lucide.js:
             state.rafId=requestAnimationFrame(frame);
             return;
           }
-          if(isLanding()){
+          if(isLanding()||isDeep()){
             dom.viewport3d.classList.remove('landing');
-            renderDescent();
+            if(isDeep())renderDeep();else renderDescent();
             state.rafId=requestAnimationFrame(frame);
             return;
           }
@@ -6396,8 +6704,8 @@ lucide/dist/esm/lucide.js:
           if(isLunar())state.playbackSpeed=15000;
         }
         state.simResult = resolveAndSimulate(state.scenario, state.burns);
-        threeCtx.shots=isDock()||isLanding()||isPhasing()?[]:makeShotList(state.simResult,isLunar(),playbackEnd());
-        dom.timeScrubber.step=isLanding()?'any':'1';
+        threeCtx.shots=isDeep()||isDock()||isLanding()||isPhasing()?[]:makeShotList(state.simResult,isLunar(),playbackEnd());
+        dom.timeScrubber.step=isLanding()||state.scenario.type==='asteroid'?'any':'1';
         dom.timeScrubber.max=String(playbackEnd());
         dom.timeMaxLabel.textContent=(isReturn()?(state.simResult.landing?'触地 ':'时限 '):state.simResult.entryEvent?'入界 ':'')+formatTimeMMSS(playbackEnd(),longClock());
         renderTimelineTicks();
@@ -6739,7 +7047,15 @@ lucide/dist/esm/lucide.js:
       function analyzeMission(sc,r,add,section){
         const plan=state.burns[0];
         let summary='';
-        if(isLanding()){
+        if(sc.type==='l1'){
+          summary='初始速度偏差 · X '+signedValue(sc.biasX,2)+' / Y '+signedValue(sc.biasY,2)+' m/s';
+          add('末端位置偏差',r.final.error.toFixed(1)+' km');
+          add('参考系','日地旋转系 · L1 为原点');
+        }else if(sc.type==='asteroid'){
+          summary=(r.crashed?'撞击':'最近点')+' T+'+r.encounter.t.toFixed(2)+' s · 拍摄 '+(r.photo?'T+'+r.photo.t+' s':'未执行');
+          add('预计最近点',r.crashed?'撞击':'T+'+r.encounter.t.toFixed(2)+' s');
+          add('拍摄高度',r.photo?r.photo.alt.toFixed(2)+' km':'未拍摄');
+        }else if(isLanding()){
           summary=`起始高度 ${sc.height} m · 下沉 ${sc.down} m/s<br>目标在前方 ${sc.targetX} m · 初始水平速度 ${sc.cross} m/s`;
           add('预计触地',r.landed?r.endTime.toFixed(2)+' s':'超时');
           add('制动后水平速度',signedValue(r.final.vx,2)+' m/s');
@@ -6759,7 +7075,7 @@ lucide/dist/esm/lucide.js:
           if(geo)add('目标经度',(sc.startLon+sc.shift)+'° E');
         }
         const info=$('missionStats');
-        if(info)info.innerHTML=summary;
+        if(info)info.innerHTML=summary+(isDeep()&&r.fuelFailure?' · 预算不足，修正未执行':'');
         if(isPro()||dom.activeBurnEditor.inert){
           for(const [key,label,,,,unit] of missionFields(sc))add(label,plan[key]+' '+unit);
           add('干质量 / 比冲',sc.dryMassKg+' kg / '+sc.isp+' s');
@@ -6774,7 +7090,15 @@ lucide/dist/esm/lucide.js:
         const sc=state.scenario,r=state.simResult,planning=state.simStatus==='planning';
         const deg=x=>signedValue(x,2)+'°';
         let cards,preview,stage;
-        if(isLanding()){
+        if(sc.type==='l1'){
+          cards=[['距 L1 点',Math.hypot(s.x,s.y).toFixed(0)+' km'],['位置偏差',s.error.toFixed(1)+' km'],['速度偏差',s.drift.toFixed(3)+' m/s']];
+          preview=[['最大位置偏差',r.peak.toFixed(1)+' km'],['末端速度偏差',r.final.drift.toFixed(3)+' m/s']];
+          stage='轨道维持 · '+(s.t/86400).toFixed(1)+' 天';
+        }else if(sc.type==='asteroid'){
+          cards=[['距小行星表面',s.alt.toFixed(2)+' km'],['相对速率',s.speed.toFixed(3)+' km/s'],['拍摄状态',!r.photo?'无法拍摄':s.t>=r.photo.t?'已拍摄':'待拍摄']];
+          preview=[['最近点高度',r.crashed?'撞击':r.encounter.alt.toFixed(2)+' km'],['拍摄时差',r.photo?signedValue(r.lag,2)+' s':'—']];
+          stage=s.t<r.encounter.t?'接近小行星':r.crashed?'撞击':'飞离小行星';
+        }else if(isLanding()){
           cards=[['月面高度',s.h.toFixed(1)+' m'],['下降速度',s.down.toFixed(2)+' m/s'],['水平速度',s.vx.toFixed(1)+' m/s']];
           preview=[['落点偏差',r.landed?signedValue(r.miss)+' m':'—'],['触地垂速',r.landed?r.final.down.toFixed(2)+' m/s':'超时']];
           stage=s.h===0?(r.crashed?'硬着陆':'已触地'):s.stage+' · 距目标 '+(sc.targetX-s.x).toFixed(1)+' m';
@@ -6804,7 +7128,7 @@ lucide/dist/esm/lucide.js:
         dom.prevFuel.textContent=r.totalFuelUsed.toFixed(2)+' kg';
         dom.prevFuel.style.color=r.fuelFailure?'#ff897c':'';
         dom.previewPassChip.dataset.good=r.passed;
-        dom.previewPassChip.textContent=r.passed?'满足目标':r.fuelFailure?'推进剂不足':r.crashed?(isLanding()?'硬着陆':'撞月'):'待调整';
+        dom.previewPassChip.textContent=r.passed?'满足目标':r.fuelFailure?'推进剂不足':r.crashed?(isLanding()?'硬着陆':sc.type==='asteroid'?'撞击':'撞月'):'待调整';
         document.body.dataset.playback=state.simStatus;
         dom.timeScrubber.value=String(s.t);
         dom.timeCurrentLabel.textContent='T+'+formatTimeMMSS(s.t,!isLanding());
@@ -7272,7 +7596,7 @@ lucide/dist/esm/lucide.js:
         const t = state.scenario.type;
         const lunar=isLunar();
         document.body.dataset.scenario=t;
-        const speeds=isLanding()?[1,2,4,8]:isGeo()||lunar?[100,1000,5000,15000]:
+        const speeds=t==='l1'?[1000,5000,30000,90000]:t==='asteroid'?[1,5,20,60]:isLanding()?[1,2,4,8]:isGeo()||lunar?[100,1000,5000,15000]:
           isPhasing()?[100,500,2000,5000]:isDock()?[1,10,100,0]:[10,100,300,1000];
         const timing=isMission()?t:isDock()?'dock':lunar?'lunar':'earth';
         if(state.playbackGroup!==timing)state.playbackSpeed=isLanding()?1:speeds[isMission()||isDock()||lunar?3:2];
@@ -7388,8 +7712,8 @@ lucide/dist/esm/lucide.js:
 
         dom.missionTargetGrid.innerHTML = `
           <div class="rounded-lg bg-slate-900/75 border border-slate-800 p-2.5">
-            <div class="text-xs text-slate-400">${isLanding()?'末段初始高度':'初始轨道 (h_p × h_a)'}</div>
-            <div class="font-mono-num font-bold text-white mt-0.5">${isLanding()?sc.height+' m':sc.initHp+' × '+sc.initHa+' km'}</div>
+            <div class="text-xs text-slate-400">${sc.type==='l1'?'初始速度偏差 X / Y':sc.type==='asteroid'?'初始位置 X / Y':isLanding()?'末段初始高度':'初始轨道 (h_p × h_a)'}</div>
+            <div class="font-mono-num font-bold text-white mt-0.5">${sc.type==='l1'?sc.biasX+' / '+sc.biasY+' m/s':sc.type==='asteroid'?'−600 / '+sc.offset+' km':isLanding()?sc.height+' m':sc.initHp+' × '+sc.initHa+' km'}</div>
           </div>
           <div class="rounded-lg bg-emerald-500/10 border border-emerald-500/35 p-2.5">${targetBox}</div>
           <div class="rounded-lg bg-slate-900/75 border border-slate-800 p-2.5">
@@ -7411,6 +7735,7 @@ lucide/dist/esm/lucide.js:
         if(state.mode==='lesson'&&state.activeTab==='analysis')setActiveTab('planner');
         if($('consoleDeck'))$('consoleDeck').dataset.locked=limited?'true':'false';
         const stationNames={
+          l1:'L1 · 轨道维持控制席',asteroid:'FLYBY · 小行星探测席',
           landing:'LGC · 月面着陆制导席',docking:'RVD · 交会对接操控席',reentry:'ENTRY · 返回再入控制席',
           lunar:'TLI · 地月转移操控席',freeReturn:'TLI · 绕月返航操控席',geo:'GEO · 同步定点调相席',
           constellation:'CONST · 星座部署调相席',debris:'COL · 碎片规避控制席',plane:'PLANE · 轨道面控制席',
@@ -7568,29 +7893,89 @@ lucide/dist/esm/lucide.js:
       const missionGroups=[
         ['地球轨道',['transfer','plane','geo','constellation']],
         ['在轨与返回',['debris','docking','deorbit','reentry']],
-        ['地月探索',['lunar','freeReturn','landing']]
+        ['地月探索',['lunar','freeReturn','landing']],
+        ['深空探测',['l1','asteroid']]
       ];
+      // The overview and the exercise are separate so learners can compare
+      // objectives and controls before loading a new problem.
+      const missionGuide={
+        transfer:['将卫星从初始轨道送入指定高度的圆轨道，兼顾时间和燃料预算。','先改变轨道另一端的高度，再在到达目标高度时点火圆化。检查近、远地点是否都在容差内。'],
+        plane:['卫星需要改变轨道倾角，同时保持原有的圆轨道高度。','在轨道交点调整倾角。进阶时配合法向与切向变速，比较轨道面夹角和高度变化。'],
+        geo:['把赤道上空的静止卫星移到指定经度，并在定点后跟踪一圈。','通过加速或减速选择向西或向东漂移，调整漂移圈数，检查自动圆化后的经度偏差。'],
+        constellation:['在同一条圆轨道上分批部署多颗卫星，形成等角间隔的星座。','调整调相轨道的切向速度和释放间隔，观察每颗星入列，检查包含首尾在内的最大间隔误差。'],
+        debris:['高速碎片即将经过卫星附近。整个预警时段都要保持安全间距。','提前变速错开交会时刻，查看距离曲线的最低点，再检查卫星是否仍在允许的高度范围内。'],
+        docking:['从较低轨道追赶目标飞船，经分段停泊和对准，完成接触与锁紧。','设置追赶用时和接触速度，在 5 米处检查位置和角度偏差，练习判断继续靠拢或撤离。'],
+        deorbit:['寿命到期的卫星需要离轨，在截止前向下穿越 120 km 大气层界面。','调整逆向制动量，观察近地点下降。用时间轴确认实际穿越时刻，尝试减少燃料消耗。'],
+        reentry:['飞船从圆轨道返回地面，经历离轨制动、大气减速和降落伞着陆。','配合调整制动量和开伞高度，检查峰值过载、开伞速度与触地速度是否满足限制。'],
+        lunar:['从地球圆轨道出发，在首次近月时制动，让探测器进入环月圆轨道。','设定近月高度并反算注入速度，再调整近月点制动量，检查捕获后的近月点和远月点。'],
+        freeReturn:['从 400 km 圆轨道一次点火飞向月球，借月球引力转向后无动力返回地球。','微调注入速度，观察近月高度和返航路径。确保 9 天内穿越 120 km 界面，且入界角合格。'],
+        landing:['着陆器已到达月面上方数百米，需要在燃料耗尽前平稳落入指定区域。','选择点火高度和末段下降速度，进阶时调整推力及水平制动，兼顾落点和两个方向的触地速度。'],
+        l1:['探测器在距地球约 150 万公里的日地 L1 点附近运行，微小速度误差会使它逐渐偏离标称轨道。','沿日地连线及其垂直方向修正速度，比较不同点火时机下 30 天内的最大位置偏差和末端速度偏差。'],
+        asteroid:['探测器将飞越一颗半径 10 km 的模拟小行星，需要留出安全距离并在最近点附近拍摄。','先用横向变速调整飞越高度，再根据预计最近点时刻提前或推迟拍摄，检查高度与拍摄时差。']
+      };
+      function missionIllustration(type){
+        const rng=mulberry32(hashSeedString(type));
+        const stars=Array.from({length:64},()=>`<circle cx="${Math.floor(rng()*320)}" cy="${Math.floor(rng()*128)}" r="${rng()>.92?1.2:.55}" opacity="${(.25+rng()*.7).toFixed(2)}"/>`).join('');
+        const use=(id,x,y,k=1,a=0)=>`<use href="#mc${id}" transform="translate(${x} ${y}) rotate(${a}) scale(${k})"/>`;
+        const earth=(...args)=>use('Earth',...args),sat=(...args)=>use('Sat',...args),moon=(...args)=>use('Luna',...args);
+        const arc=(d,c='#76eaff',dash=0)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="1.6" stroke-linecap="round" ${dash?'stroke-dasharray="5 5"':''}/>`;
+        const orbit=(x,y,rx,ry,a,c)=>`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" transform="rotate(${a} ${x} ${y})" fill="none" stroke="${c}" stroke-width="1.4"/>`;
+        const glow=(x,y)=>`<circle cx="${x}" cy="${y}" r="8" fill="#ffb450" opacity=".25"/><circle cx="${x}" cy="${y}" r="3.6" fill="#fff1b2"/>`;
+        const gold='#ffca75',ice='#72edff';
+        const art={
+          transfer:()=>orbit(160,66,129,45,-8,ice)+orbit(132,67,83,33,-8,'#548abb')+earth(131,66,.89)+
+            arc('M50 78C64 108 260 99 288 48',gold)+arc('M32 83C54 136 291 102 288 48')+glow(50,78)+glow(288,48)+sat(222,80,.55,-13),
+          plane:()=>orbit(160,64,121,28,21,gold)+orbit(160,64,121,28,-21,ice)+earth(160,64,.9)+
+            arc('M47 21C21 55 242 147 273 107',gold)+arc('M47 107C78 147 299 55 273 21')+sat(224,68,.49,-32),
+          geo:()=>earth(151,218,3.48)+arc('M0 68Q154-28 320 62')+
+            '<path d="M182 19L138 66L202 61Z" fill="#56eddb" opacity=".2"/>'+arc('M182 19L170 63',gold,1)+glow(170,63)+sat(182,22,.73,5),
+          constellation:()=>orbit(160,64,125,48,-5,ice)+earth(160,64,.79)+
+            [[36,75],[89,30],[210,15],[284,53],[231,98],[110,113]].map(([x,y])=>sat(x,y,.37,(x-160)*.19)).join(''),
+          debris:()=>earth(36,166,2.2)+arc('M12 115Q116 14 314 29')+arc('M9 126Q120 53 315 90',gold,1)+
+            arc('M161-5L260 132','#ff806e',1)+sat(118,53,.72,-15)+
+            '<path fill="url(#mcSteel)" d="M193 62l12-7 11 12-5 12-14 3-6-12ZM230 78l8 5-6 6-7-5ZM188 45l5 4-8 5Z"/>'+glow(205,68),
+          docking:()=>earth(210,307,4.2)+arc('M119 60H194',ice,1)+
+            '<g fill="url(#mcSteel)"><path d="M46 42h49l22 13v12L95 78H46Z"/><rect x="177" y="46" width="89" height="28" rx="6"/><rect x="207" y="17" width="22" height="86" rx="3"/><path d="M46 52L27 48v24l19-5Z"/></g>'+
+            '<path d="M73 42v36M179 49v22M246 46v28" stroke="#d09740" stroke-width="7"/><path d="M88 52h10v9H88Z" fill="#163673"/>'+use('Panel',218,22,1.08)+use('Panel',218,22,-1.08)+use('Panel',218,98,1.08)+use('Panel',218,98,-1.08),
+          deorbit:()=>earth(207,259,3.83)+arc('M0 42Q136 3 320 21','#7bc6ee',1)+
+            arc('M0 42Q152-1 282 81',gold)+glow(282,81)+sat(105,27,.65,10)+
+            '<path d="M185 46l-21-10 23-1M154 34l43 9" stroke="#ff975e" fill="none" stroke-width="3"/>',
+          reentry:()=>earth(54,333,5.2)+
+            '<g transform="translate(214 74) rotate(19)"><path d="M-220-13L0-19V19L-220 16Z" fill="url(#mcFlame)"/><path d="M-164-5L0-10V10Z" fill="url(#mcFlame)"/><path d="M-16-9L9-20Q18 0 9 20L-16 9Z" fill="url(#mcSteel)"/><path d="M10-20Q23 0 10 20" stroke="#ffb361" stroke-width="6" fill="none"/><circle r="4" fill="#132942"/></g>',
+          lunar:()=>earth(39,93,1.04)+moon(255,50,.55)+arc('M102 93C109 4 262-15 290 31',gold)+orbit(255,50,43,34,-33,ice)+sat(157,25,.53,-20),
+          freeReturn:()=>earth(54,78,.79)+moon(259,50,.49)+arc('M95 92C164 94 209 17 256 12A40 37 0 1 1 260 86C203 89 143 4 82 43',gold)+glow(82,43)+sat(181,59,.46,31),
+          landing:()=>earth(64,29,.32)+
+            '<path d="M0 109L44 86L81 99L123 93L219 97L275 75L320 90V128H0Z" fill="#64697b"/><path d="M0 114Q145 88 320 106V128H0Z" fill="#b9b3ad"/><ellipse cx="174" cy="110" rx="41" ry="5" fill="#575969"/><path d="M145 56l-18 27h-8m78-27 18 27h8M170 36V10" stroke="#e6e4df" stroke-width="3" fill="none"/><path d="M161 64h20l-10 45Z" fill="url(#mcFlame)"/><path d="M143 46h55v18h-55z" fill="url(#mcGold)"/><path d="M151 46V30l12-10h16l11 10v16Z" fill="url(#mcSteel)"/><path d="M159 31h22l-6 7h-10Z" fill="#0d243f"/>',
+          l1:()=>'<circle cx="9" cy="64" r="117" fill="url(#mcSun)"/>'+earth(284,64,.54)+arc('M72 64H256','#ffca75',1)+
+            orbit(188,64,22,53,18,ice)+glow(188,64)+sat(213,34,.52,18),
+          asteroid:()=>arc('M0 97Q150 8 327 21',ice,1)+
+            '<path fill="#73ffe5" opacity=".22" d="M124 41L157 93L203 62Z"/><path fill="url(#mcMoon)" d="M153 91L174 67L205 51L239 52L269 72L258 106L223 122L185 115Z"/><path fill="#535367" d="M153 91L192 94L205 75L239 52L225 82L258 106L223 122L185 115Z"/><path fill="#252635" d="M185 115L210 92L231 98L258 106L223 122Z"/><path fill="#857f80" d="M174 67L183 87L204 66L187 74Z"/>'+sat(124,41,.76,-17)
+        };
+        return `<svg class="sceneArt" aria-hidden="true" viewBox="0 0 320 128"><rect width="320" height="128" fill="#060f20"/><g fill="#e8f5ff">${stars}</g>${art[type]()}</svg>`;
+      }
       // Small trajectory diagrams make related missions distinguishable even
       // without the icon font or a network connection.
       const missionArtwork={
-        transfer:['两次点火改变轨道高度','M9 26a23 14 0 1 1 46 0M17 26a15 9 0 1 0 30 0M17 26Q30 4 55 26'],
-        plane:['在交点旋转轨道面','M7 14C20 0 68 32 56 36S-4 23 7 14ZM7 36C20 50 68 18 56 14S-4 27 7 36Z'],
-        geo:['漂移至指定经度并圆化','M7 24a25 11 0 1 0 50 0a25 11 0 1 0-50 0M32 24L51 17M51 10v14m-6-7h12'],
-        constellation:['逐星部署，均匀分布','M9 24a23 15 0 1 1 46 0a23 15 0 1 1-46 0M9 21v6M55 21v6M20 8v6M44 8v6M20 34v6M44 34v6'],
-        debris:['保持安全间距并恢复轨道','M5 34Q24 7 59 18M11 8l10 10m8 8l15 15M19 25l8-8m-8 0l8 8'],
-        docking:['追赶、停泊与锁紧','M5 19h12v10H5zM20 24h16m-5-5 5 5-5 5M41 15h11v18H41zM46 5v10m0 18v10m-8-36h17M38 40h17'],
-        deorbit:['降低近地点进入大气层','M5 29C3 1 58 5 56 23Q54 33 40 30l5-4m-5 4 3 5'],
-        reentry:['控制再入负荷和开伞时机','M13 21a19 15 0 0 1 38 0ZM13 21l16 15h6l16-15m-26 0 6 15m8-15-6 15m-6 4h10'],
-        lunar:['从地球出发，在近月点制动','M10 30C14 6 57 0 56 18a9 9 0 1 1-18 0a9 9 0 1 1 18 0'],
-        freeReturn:['一次注入，绕月后自然返回','M11 30C17 5 57 4 56 18S17 29 11 30M19 25l-6 5 7 3'],
-        landing:['控制末段制动与落点','M27 8h10l4 12H23zM26 20l-6 9m18-9 6 9M32 23v9m-4-4 4 4 4-4M6 41q26-8 52 0']
+        l1:'M5 24h54M30 7a7 17 0 1 0 1 0M8 19v10M56 19v10',
+        asteroid:'M5 19Q29 4 60 12M26 33l-4-9 9-6 10 6-2 9-6 4Z',
+        transfer:'M9 26a23 14 0 1 1 46 0M17 26a15 9 0 1 0 30 0M17 26Q30 4 55 26',
+        plane:'M7 14C20 0 68 32 56 36S-4 23 7 14ZM7 36C20 50 68 18 56 14S-4 27 7 36Z',
+        geo:'M7 24a25 11 0 1 0 50 0a25 11 0 1 0-50 0M32 24L51 17M51 10v14m-6-7h12',
+        constellation:'M9 24a23 15 0 1 1 46 0a23 15 0 1 1-46 0M9 21v6M55 21v6M20 8v6M44 8v6M20 34v6M44 34v6',
+        debris:'M5 34Q24 7 59 18M11 8l10 10m8 8l15 15M19 25l8-8m-8 0l8 8',
+        docking:'M5 19h12v10H5zM20 24h16m-5-5 5 5-5 5M41 15h11v18H41zM46 5v10m0 18v10m-8-36h17M38 40h17',
+        deorbit:'M5 29C3 1 58 5 56 23Q54 33 40 30l5-4m-5 4 3 5',
+        reentry:'M13 21a19 15 0 0 1 38 0ZM13 21l16 15h6l16-15m-26 0 6 15m8-15-6 15m-6 4h10',
+        lunar:'M10 30C14 6 57 0 56 18a9 9 0 1 1-18 0a9 9 0 1 1 18 0',
+        freeReturn:'M11 30C17 5 57 4 56 18S17 29 11 30M19 25l-6 5 7 3',
+        landing:'M27 8h10l4 12H23zM26 20l-6 9m18-9 6 9M32 23v9m-4-4 4 4 4-4M6 41q26-8 52 0'
       };
       function orbitMark(type){
         const moon=['lunar','freeReturn'].includes(type);
         const planet=(x,y,r,color)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${color}" opacity=".72"/>`;
         const planetArt=moon?planet(11,30,8,'#429aed')+planet(47,18,5,'#c2ccdb'):
-          ['landing','reentry','docking'].includes(type)?'':planet(32,24,9,'#377fc0');
-        return `<svg class="orbitMark" aria-hidden="true" viewBox="0 0 64 48">${planetArt}<path d="${missionArtwork[type][1]}" stroke="${moon||type==='landing'?'#ffd18b':'#76e7df'}" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+          ['l1','asteroid','landing','reentry','docking'].includes(type)?'':planet(32,24,9,'#377fc0');
+        return `<svg class="orbitMark" aria-hidden="true" viewBox="0 0 64 48">${planetArt}<path d="${missionArtwork[type]}" stroke="${moon||type==='landing'?'#ffd18b':'#76e7df'}" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
       }
       const picker=$('missionPicker'),drafts=new Map();
       function drawLibrary(filter){
@@ -7599,10 +7984,16 @@ lucide/dist/esm/lucide.js:
         $('missionGrid').innerHTML=missionGroups.map(([label,types],i)=>filter!==-1&&i!==filter?'':`
           <h3>${label}</h3>${types.map(type=>`
             <button class="missionItem" data-sc-type="${type}" aria-current="${current===type}">
-              ${orbitMark(type)}<span><b>${SCENARIO_META[type].name}<em>${current===type?(state.mode==='practice'?'当前':'继续'):drafts.has(type)?'已暂存':''}</em></b>
-              <small>${missionArtwork[type][0]}</small></span>
+              ${missionIllustration(type)}
+              <em>${current===type?(state.mode==='practice'?'当前':'继续'):drafts.has(type)?'已暂存':''}</em>
+              <span class="sceneCopy"><b>${SCENARIO_META[type].name}</b>
+                <span>${missionGuide[type][0]}</span>
+                <span class="training"><strong>训练方式</strong>${missionGuide[type][1]}</span>
+              </span>
             </button>`).join('')}`).join('');
-        $('missionCount').textContent=$('missionGrid').querySelectorAll('button').length+' 项任务';
+        const count=$('missionGrid').querySelectorAll('button').length;
+        $('missionGrid').dataset.count=count;
+        $('missionCount').textContent=count+' 项任务';
         $('missionGrid').scrollTop=0;
       }
       function openLibrary(){
@@ -8184,7 +8575,7 @@ lucide/dist/esm/lucide.js:
         if(state.simStatus==='running')pauseSimulation();
         state.simTime=t;
         if(state.moonView&&t<state.simResult.encounter.t-1800)setMoonView(false);
-        if(t>=(isLanding()?playbackEnd()-.00001:Math.floor(playbackEnd()))){finishSimulation();return}
+        if(t>=(isLanding()||state.scenario.type==='asteroid'?playbackEnd()-.00001:Math.floor(playbackEnd()))){finishSimulation();return}
         if (state.simStatus === 'finished'||state.simStatus === 'planning') { state.simStatus = 'paused'; updatePlaybackButtons(); }
         updateSatellite3D(); updateHUD();
       });

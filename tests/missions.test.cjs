@@ -3,6 +3,8 @@ const assert = require('node:assert/strict');
 const { generateVerifiedScenario, resolveAndSimulate, referenceAnswer, initialPlan, canSimplify, v3Norm } = require('./solver.cjs');
 
 const fields = {
+  l1: ['dx', 'dy', 'waitHours'],
+  asteroid: ['dvY', 'shutter', 'delay'],
   landing: ['ignite', 'sink', 'power', 'trim'],
   constellation: ['dvT', 'loops'],
   geo: ['dvT', 'loops'],
@@ -105,4 +107,56 @@ test('free return needs one injection, a flyby and a downward 120 km entry in th
   assert.ok(miss.arrived&&!miss.entryEvent&&!miss.passed);
   const steep=fly(sc,{dvT:3100});
   assert.ok(steep.entryEvent&&steep.angle<-7&&!steep.passed);
+});
+
+test('L1 holds a moving nominal orbit and accounts for accumulated error before a delayed correction',()=>{
+  const sc=generateVerifiedScenario('l1','hard','L1-HOLD');
+  const good=fly(sc);
+  assert.equal(good.endTime,30*86400);
+  assert.equal(good.peak,0);
+  assert.equal(good.final.drift,0);
+  assert.ok(Math.hypot(good.final.x-good.stateAt(0).x,good.final.y-good.stateAt(0).y)>1000);
+  const delayed=fly(sc,{waitHours:120});
+  const t=120*3600;
+  assert.equal(delayed.stateAt(t-1).fuelSoFar,0);
+  assert.equal(delayed.stateAt(t).fuelSoFar,good.totalFuelUsed);
+  assert.ok(delayed.stateAt(t).error>sc.tol);
+  assert.ok(!delayed.passed);
+  const coast=fly(sc,{dx:0,dy:0});
+  assert.equal(delayed.stateAt(t).error,coast.stateAt(t).error);
+  assert.ok(delayed.stateAt(t).drift<coast.stateAt(t).drift);
+  assert.ok(coast.final.error>sc.tol);
+  assert.ok(Math.abs(coast.stateAt(1).error-Math.hypot(sc.biasX,sc.biasY)/1000)<1e-8);
+});
+
+test('asteroid flyby separates altitude, safety, exposure timing and first surface contact',()=>{
+  const sc=generateVerifiedScenario('asteroid','hard','AST-3');
+  const r=fly(sc),s=r.encounter;
+  assert.ok(Math.abs(s.x*sc.speed+s.y*sc.refBurns[0].dvY/1000)<1e-9);
+  assert.ok(r.stateAt(s.t-.1).alt>s.alt&&r.stateAt(s.t+.1).alt>s.alt);
+  const late=fly(sc,{shutter:100});
+  assert.equal(late.encounter.alt,s.alt);
+  assert.deepEqual(Array.from(late.constraints.filter(c=>!c.passed),c=>c.key),['photo']);
+  const delayed=fly(sc,{delay:300});
+  assert.equal(delayed.stateAt(299).y,sc.offset);
+  assert.ok(delayed.encounter.alt<s.alt&&!delayed.passed);
+  const unsafe=fly(sc,{dvY:(25-sc.offset)*1000/sc.crossTime});
+  assert.ok(!unsafe.crashed&&!unsafe.constraints.find(c=>c.key==='safe').passed);
+  const crash=fly(sc,{dvY:-sc.offset*1000/sc.crossTime,shutter:10});
+  assert.ok(crash.crashed&&!crash.passed&&!crash.photo);
+  assert.ok(crash.endTime<sc.crossTime);
+  assert.ok(Math.abs(Math.hypot(crash.final.x,crash.final.y)-sc.radius)<1e-8);
+  assert.ok(crash.stateAt(crash.endTime-.01).alt>0);
+  assert.deepEqual(crash.stateAt(sc.deadlineSec),crash.final);
+});
+
+test('insufficient propellant rejects a deep-space correction without changing the trajectory',()=>{
+  for(const type of ['l1','asteroid']){
+    const sc=generateVerifiedScenario(type,'hard','NO-FUEL');
+    const empty=fly({...sc,fuelBudgetKg:0});
+    assert.ok(empty.fuelFailure&&!empty.passed);
+    assert.equal(empty.resolvedBurns.length,0);
+    assert.equal(empty.totalFuelUsed,0);
+    assert.deepEqual(empty.final,resolveAndSimulate(sc,initialPlan(sc)).final);
+  }
 });
