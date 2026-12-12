@@ -540,8 +540,8 @@ lucide/dist/esm/lucide.js:
       </div>
       <div class="p-5 overflow-y-auto space-y-4 text-sm sm:text-base text-slate-200 leading-relaxed">
         <p class="text-sm mb-3 leading-relaxed">引导课程从 400 km 圆轨道出发。调节点火速度，观察预测值，点击开始仿真。可拖动时间轴或直接跳至复盘。自由实训中可选场景和难度，用同一题号复现任务。</p>
-<p class="text-sm mb-3 leading-relaxed">按 C 进入沉浸视图，移动鼠标或轻触可显示控件，按 Esc 返回工作台。默认启用导播（5）。播放时根据实际事件自动切换全景与特写，轨道任务在关键时刻临时降低高倍速，左上角显示当前倍率。特写中航天器尺寸、姿态和尾焰为示意，脉冲仍按瞬时计算。按 1–4、拖动或缩放可接管镜头，按 5 恢复导播。拖动旋转视角，滚轮或双指缩放。点击高度倍率切换真实比例，坐标轴按钮可显示 RTN。点击高度曲线可跳至对应时刻。地月转移时间以时、分、秒显示，其他任务以分、秒显示。速度增量单位为 m/s，正 T 沿横向，正 R 指向外侧，正 N 沿轨道角动量方向。</p>
-<p class="text-xs mb-4 text-slate-400">本工具用于教学。点火采用瞬时脉冲。地月转移采用共面圆型限制性三体模型，交会对接采用目标轨道坐标系下的相对运动模型，其他任务采用地球二体模型。忽略太阳摄动、阻力和再入过程。120 km 是本题采用的再入界限。卫星尺寸、地球光照与星空为示意。</p>
+<p class="text-sm mb-3 leading-relaxed">按 C 进入沉浸视图，移动鼠标或轻触可显示控件，按 Esc 返回工作台。默认启用导播（5）。播放时根据实际事件自动切换全景与特写，轨道任务在关键时刻临时降低高倍速，左上角显示当前倍率。特写中航天器尺寸、姿态和尾焰为示意，脉冲仍按瞬时计算。按 1–4、拖动或缩放可接管镜头，按 5 恢复导播。拖动旋转视角，滚轮或双指缩放。点击高度倍率切换真实比例，坐标轴按钮可显示 RTN。点击高度曲线可跳至对应时刻。地月转移时间以时、分、秒显示，其他任务以分、秒显示。速度增量单位为 m/s，正 T 是轨道面内垂直于半径的正横向，只有径向速度为零时才与速度同向。正 R 指向外侧，正 N 沿轨道角动量方向。</p>
+<p class="text-xs mb-4 text-slate-400">本工具用于教学。点火采用瞬时脉冲。推进剂不足时，该次点火及后续指令不执行。交会对接在无法完整执行的机动段前停止。地月转移采用共面圆型限制性三体模型，交会对接采用目标轨道坐标系下的相对运动模型，其他任务采用地球二体模型。忽略太阳摄动、阻力和再入过程。120 km 是本题采用的再入界限。卫星尺寸、地球光照与星空为示意。</p>
 <div class="rounded-xl bg-slate-900/80 border border-slate-800 p-3.5">
           <h4 class="font-semibold text-sky-300 mb-2">工作台快捷键</h4>
           <div class="grid grid-cols-2 gap-2 text-sm">
@@ -553,7 +553,7 @@ lucide/dist/esm/lucide.js:
         </div>
         <div>
           <h4 class="font-semibold text-sky-300 mb-1">1. 轨道升降（霍曼转移）</h4>
-          <p>在近地点施加正向 <strong>+T</strong> 脉冲抬高远地点，滑行半圈至远地点后再施加 <strong>+T</strong> 脉冲圆化轨道；降轨则相反使用逆向 <strong>-T</strong> 脉冲。</p>
+          <p>圆轨道上没有唯一的近、远地点，可立即点火或按半圈、一圈安排等待时间。椭圆轨道上，在近地点施加正向 <strong>+T</strong> 脉冲抬高远地点，滑行半圈至远地点后再施加 <strong>+T</strong> 脉冲圆化轨道；降轨则相反使用逆向 <strong>-T</strong> 脉冲。</p>
         </div>
         <div>
           <h4 class="font-semibold text-sky-300 mb-1">2. 降低近地点（受控离轨）</h4>
@@ -561,7 +561,7 @@ lucide/dist/esm/lucide.js:
         </div>
         <div>
           <h4 class="font-semibold text-sky-300 mb-1">3. 轨道面调整（倾角变更）</h4>
-          <p>若要用一次瞬时点火转入目标面，应在初始轨道面与目标轨道面的<strong>交线（升交点 AN / 降交点 DN）</strong>处施加法向 <strong>N</strong> 脉冲改变倾角。注意：若只加纯法向 Δv<sub>N</sub>，合成速度大小会增大并把圆轨道拉成椭圆；保持圆轨道需同时配合微小的逆向 <strong>Δv<sub>T</sub> = v·(cos Δi − 1)</strong>，使速度矢量纯旋转而不改变速率！</p>
+          <p>升降交点以目标轨道面为基准，从其负法向一侧穿到正法向一侧为升交点，反向为降交点。两面重合时无唯一交点。若要用一次瞬时点火转入目标面，应在初始轨道面与目标轨道面的<strong>交线（升交点 AN / 降交点 DN）</strong>处施加法向 <strong>N</strong> 脉冲改变倾角。注意：若只加纯法向 Δv<sub>N</sub>，合成速度大小会增大并把圆轨道拉成椭圆；保持圆轨道需同时配合微小的逆向 <strong>Δv<sub>T</sub> = v·(cos Δi − 1)</strong>，使速度矢量纯旋转而不改变速率！</p>
         </div>
         <div>
           <h4 class="font-semibold text-sky-300 mb-1">4. 空间碎片规避（DCA / TCA）</h4>
@@ -569,7 +569,7 @@ lucide/dist/esm/lucide.js:
         </div>
         <div>
           <h4 class="font-semibold text-sky-300 mb-1">5. 地月空间转移</h4>
-          <p>月球在距地心 384400 km 的圆轨道上运行。B1 从近地圆轨道沿 +T 加速，调节到达时间和近月高度。首次在月面上方 60000 km 内经过近月点时，B2 自动沿月心 −T 制动。制动量可按到达速率与当地圆轨道速率之差估算。制动过弱可能飞离月球，过强可能撞月。全景显示地心轨迹，月球直径放大至 2.5 倍。点击「近月特写」跳至交会段，按真实月球半径显示月心轨迹。题号对应模拟初相位，不关联真实日期。</p>
+          <p>月球在距地心 384400 km 的圆轨道上运行。B1 从近地圆轨道沿 +T 加速，调节到达时间和近月高度。首次在月面上方 60000 km 内经过近月点时，B2 自动沿月心 −T 制动。制动量可按到达速率与当地圆轨道速率之差估算。制动过弱可能飞离月球，过强可能撞月。月心比机械能为负仅表示瞬时束缚。制动后跟踪至覆盖目标周期、预估环月周期及下一近月点，最长 5 天，结论只适用于已跟踪时段。全景显示地心轨迹，月球直径放大至 2.5 倍。点击「近月特写」跳至交会段，按真实月球半径显示月心轨迹。题号对应模拟初相位，不关联真实日期。</p>
         </div>
         <div>
           <h4 class="font-semibold text-sky-300 mb-1">6. 交会对接全过程</h4>
@@ -792,7 +792,7 @@ lucide/dist/esm/lucide.js:
       function timeToTrueAnomaly3D(r, v, targetNu, minDt = 5) {
         const el = stateToElements3D(r, v);
         if (!el.isElliptical) return null;
-        if (el.e < 1e-5) {
+        if (el.e <= 1e-7) {
           let dNu = (targetNu - el.nu) % TWO_PI;
           if (dNu < 0) dNu += TWO_PI;
           let dt = (dNu / TWO_PI) * el.period;
@@ -816,20 +816,16 @@ lucide/dist/esm/lucide.js:
         return dt;
       }
 
-      // Compute exact time to Ascending Node ('an') or Descending Node ('dn') along Line of Nodes
+      // At the ascending crossing, velocity projects positively on targetH.
+      function ascendingDirection(h, targetH) {
+        const line=v3Cross(targetH,h);
+        return v3Norm(line)<1e-10 ? null : v3Unit(line);
+      }
       function timeToNode3D(r, v, nodeType, targetH = [0, 0, 1], minDt = 5) {
         const el = stateToElements3D(r, v);
-        if (!el.isElliptical) return null;
-        // Line of nodes vector between current plane and target plane (or X-axis if coplanar)
-        let nVec = v3Cross(el.hHat, targetH);
-        if(nVec[0]<0)nVec=v3Scale(nVec,-1);
-        if (v3Norm(nVec) < 1e-5) {
-          nVec = [1, 0, 0];
-        } else {
-          nVec = v3Unit(nVec);
-        }
-        // For 'an', align with +nVec (or +X); for 'dn', -nVec
-        const dir = nodeType === 'an' ? nVec : v3Scale(nVec, -1);
+        const ascending=ascendingDirection(el.hHat,targetH);
+        if (!el.isElliptical || !ascending) return null;
+        const dir = nodeType === 'an' ? ascending : v3Scale(ascending,-1);
         const targetNu = (Math.atan2(v3Dot(dir, el.qHat), v3Dot(dir, el.pHat)) + TWO_PI) % TWO_PI;
         return timeToTrueAnomaly3D(r, v, targetNu, minDt);
       }
@@ -841,31 +837,32 @@ lucide/dist/esm/lucide.js:
         return { R, T, N };
       }
 
-      function applyImpulseRTN3D(r, v, massKg, dvR_ms, dvT_ms, dvN_ms, isp) {
+      function applyImpulseRTN3D(r, v, massKg, dvR_ms, dvT_ms, dvN_ms, isp, dryMassKg) {
         const { R, T, N } = computeRTN3D(r, v);
         const dvMagMs = Math.hypot(dvR_ms, dvT_ms, dvN_ms);
-        const dm = dvMagMs > 0 ? massKg * (1 - Math.exp(-dvMagMs / (isp * G0))) : 0;
-        const newMass = Math.max(1, massKg - dm);
-        const dR = dvR_ms / 1000, dT = dvT_ms / 1000, dN = dvN_ms / 1000;
-        const newV = [
-          v[0] + dR*R[0] + dT*T[0] + dN*N[0],
-          v[1] + dR*R[1] + dT*T[1] + dN*N[1],
-          v[2] + dR*R[2] + dT*T[2] + dN*N[2]
-        ];
-        return { v: newV, massKg: newMass, dm, dvMagMs };
+        const requiredKg = -massKg*Math.expm1(-dvMagMs/(isp*G0));
+        const available = Math.max(0,massKg-dryMassKg);
+        if (requiredKg > available + 1e-10) return {blocked:true,requiredKg};
+        const dm = Math.min(available,requiredKg);
+        // Keep the inertial vector from the pre-impulse frame for every camera.
+        const deltaV = R.map((x,i)=>x*dvR_ms+T[i]*dvT_ms+N[i]*dvN_ms);
+        return {v:v.map((x,i)=>x+deltaV[i]/1000), massKg:massKg-dm, dm, dvMagMs, deltaV};
       }
 
-      function segmentMinAltitude3D(r0, v0, dt) {
-        const el = stateToElements3D(r0, v0);
-        const endState = propagateTwoBody3D(r0, v0, dt);
-        let minAlt = Math.min(v3Norm(r0) - RE, v3Norm(endState.r) - RE);
-        if (el.isElliptical) {
-          const dtP = timeToTrueAnomaly3D(r0, v0, 0, 0);
-          if (dtP !== null && dtP <= dt) minAlt = Math.min(minAlt, el.hp);
-        } else if (v3Dot(r0, v0) < 0 && v3Dot(endState.r, endState.v) > 0) {
-          minAlt = Math.min(minAlt, el.hp);
-        }
-        return minAlt;
+      function fuelFailureText(f) {
+        return 'B'+(f.index+1)+' 需 '+f.requiredKg.toFixed(2)+' kg，余 '+f.availableKg.toFixed(2)+' kg，未执行';
+      }
+
+      function segmentAltitudeRange(r0,v0,dt) {
+        const el=stateToElements3D(r0,v0);
+        const end=propagateTwoBody3D(r0,v0,dt);
+        const h=v3Norm(end.r)-RE;
+        let minAlt=Math.min(el.alt,h), maxAlt=Math.max(el.alt,h);
+        if(el.isElliptical){
+          if(timeToTrueAnomaly3D(r0,v0,0,0)<=dt)minAlt=Math.min(minAlt,el.hp);
+          if(timeToTrueAnomaly3D(r0,v0,Math.PI,0)<=dt)maxAlt=Math.max(maxAlt,el.ha);
+        }else if(v3Dot(r0,v0)<0&&v3Dot(end.r,end.v)>0)minAlt=Math.min(minAlt,el.hp);
+        return {minAlt,maxAlt};
       }
 
       // Exact downward crossing of threshold altitude (e.g. 120 km) within segment [t0, t1]
@@ -993,12 +990,12 @@ lucide/dist/esm/lucide.js:
 
       // Stop at first close periapsis, surface contact or time limit. Refine
       // events inside the integration step so a grazing impact cannot pass.
-      function coastLunar(sc, path, end, inbound) {
+      function coastLunar(sc, path, end, inbound, tracking=null) {
         let s = path.at(-1), rel = moonRelative(sc,s);
         while (s.t < end) {
           const dt = Math.min(end-s.t, 300, 0.0125*Math.sqrt(v3Norm(s.r)**3/MU),
                               0.0125*Math.sqrt((rel.altitude+MOON_R)**3/MOON_MU));
-          let next = lunarStep(sc,s,dt);
+          let next = lunarStep(sc,s,tracking && s.t<tracking.until ? Math.min(dt,tracking.until-s.t) : dt);
           const locate = test => {
             let lo=0, hi=next.t-s.t;
             for(let i=0;i<32;i++){
@@ -1009,7 +1006,7 @@ lucide/dist/esm/lucide.js:
           };
           const nr = moonRelative(sc,next);
           const peri = rel.radial < 0 && nr.radial >= 0;
-          if(peri && (inbound || nr.altitude<5)) next=locate(p=>moonRelative(sc,p).radial>=0);
+          if(peri) next=locate(p=>moonRelative(sc,p).radial>=0);
           if(moonRelative(sc,next).altitude<=0){
             path.push(locate(p=>moonRelative(sc,p).altitude<=0));
             return 'impact';
@@ -1019,7 +1016,10 @@ lucide/dist/esm/lucide.js:
             return 'entry';
           }
           path.push(next);
-          if(inbound && peri && nr.altitude < 60000) return 'arrival';
+          if(inbound && peri && moonRelative(sc,next).altitude < 60000) return 'arrival';
+          // Ignore the radial zero at the braking impulse itself.
+          if(tracking && peri && next.t>tracking.start+1)tracking.periTime??=next.t;
+          if(tracking?.periTime && next.t>=tracking.until)return 'tracked';
           s=next;
           rel=peri?moonRelative(sc,s):nr;
         }
@@ -1039,7 +1039,7 @@ lucide/dist/esm/lucide.js:
           type:'lunar', seed, difficulty, initHp:h, initHa:h, initNu:0, initOmega:0,
           initialOffset:(5+Math.floor(rng()*26))/10,
           lunarAlt:target, tolKm:tol, dryMassKg:500, isp:450, deadlineSec:5*86400,
-          description:`从 ${h} km 地球圆轨道立即加速，在首次近月点沿月心横向减速。5 天内完成捕获，制动后的月心瞬时近、远月点均须落在 ${target} ± ${tol} km 内。再跟踪一个目标周期，检查撞月风险。采用共面圆型限制性三体模型，忽略太阳摄动。`
+          description:`从 ${h} km 地球圆轨道立即加速，在首次近月点沿月心横向减速。5 天内完成捕获，制动后的月心瞬时近、远月点均须落在 ${target} ± ${tol} km 内。制动后至少跟踪一个目标周期及一个预估环月周期，检查下一次近月和碰撞，最多跟踪 5 天。采用共面圆型限制性三体模型，忽略太阳摄动。`
         };
         // Choose an executable injection first, then shoot for the starting
         // phase that yields the requested perilune on this encounter branch.
@@ -1066,23 +1066,35 @@ lucide/dist/esm/lucide.js:
       }
 
       function simulateLunar(sc,burns) {
-        const path=[lunarDeparture(sc,burns[0].dvT)];
-        let event=coastLunar(sc,path,sc.deadlineSec,true);
+        const initialMass=sc.dryMassKg+sc.fuelBudgetKg;
+        const start=lunarDeparture(sc,0);
+        const first=applyImpulseRTN3D(start.r,start.v,initialMass,0,burns[0].dvT,0,sc.isp,sc.dryMassKg);
+        const path=[first.blocked?start:{...start,v:first.v}];
+        const resolvedBurns=[];
+        let fuelFailure=null, orbit=null, tracking=null;
+        if(first.blocked)fuelFailure={index:0,requiredKg:first.requiredKg,availableKg:sc.fuelBudgetKg};
+        else resolvedBurns.push({...burns[0],time:0,r:start.r,...first});
+
+        let event=first.blocked?'blocked':coastLunar(sc,path,sc.deadlineSec,true);
         const encounter=path.at(-1), relative=moonRelative(sc,encounter);
         const arrived=event==='arrival';
-        const initialMass=sc.dryMassKg+sc.fuelBudgetKg;
-        const first=applyImpulseRTN3D(path[0].r,path[0].v,initialMass,0,burns[0].dvT,0,sc.isp);
-        const resolvedBurns=[{...burns[0],time:0,r:path[0].r,dm:first.dm,dvMagMs:first.dvMagMs}];
-        let orbit=null;
         if(arrived){
-          const second=applyImpulseRTN3D(relative.r,relative.v,first.massKg,0,burns[1].dvT,0,sc.isp);
-          orbit=stateToElements3D(relative.r,second.v,MOON_MU,MOON_R);
-          const m=moonAt(sc,encounter.t);
-          const after={...encounter,v:second.v.map((v,i)=>v+m.v[i])};
-          resolvedBurns.push({...burns[1],time:after.t,r:after.r,dm:second.dm,dvMagMs:second.dvMagMs});
-          path.push(after);
-          const period=TWO_PI*Math.sqrt((MOON_R+sc.lunarAlt)**3/MOON_MU);
-          event=coastLunar(sc,path,after.t+period,false);
+          const second=applyImpulseRTN3D(relative.r,relative.v,first.massKg,0,burns[1].dvT,0,sc.isp,sc.dryMassKg);
+          const targetPeriod=TWO_PI*Math.sqrt((MOON_R+sc.lunarAlt)**3/MOON_MU);
+          if(second.blocked){
+            fuelFailure={index:1,requiredKg:second.requiredKg,availableKg:first.massKg-sc.dryMassKg};
+          }else{
+            orbit=stateToElements3D(relative.r,second.v,MOON_MU,MOON_R);
+            const m=moonAt(sc,encounter.t);
+            const after={...encounter,v:second.v.map((v,i)=>v+m.v[i])};
+            resolvedBurns.push({...burns[1],time:after.t,r:after.r,...second});
+            path.push(after);
+            if(orbit.isElliptical){
+              tracking={start:after.t,until:after.t+Math.max(targetPeriod,orbit.period)};
+            }
+          }
+          const limit=encounter.t+(tracking ? 5*86400 : targetPeriod);
+          event=coastLunar(sc,path,limit,false,tracking);
         }
         const end=path.at(-1);
         const totalFuelUsed=resolvedBurns.reduce((sum,b)=>sum+b.dm,0);
@@ -1101,7 +1113,11 @@ lucide/dist/esm/lucide.js:
         }
 
         const impact=event==='impact', crashed=impact||event==='entry';
-        const status=impact?'撞月':crashed?'进入大气层':!arrived?'错过月球':!orbit.isElliptical?'未捕获':'已捕获';
+        const finalRelative=moonRelative(sc,end);
+        const verified=event==='tracked' && orbit.hp>0 &&
+          stateToElements3D(finalRelative.r,finalRelative.v,MOON_MU,MOON_R).isElliptical;
+        const status=impact?'撞月':crashed?'进入大气层':fuelFailure?'推进剂不足':!arrived?'错过月球':
+          !orbit.isElliptical?'未捕获':verified?'已捕获':'安全未确认';
         const targetText=`${sc.lunarAlt} ± ${sc.tolKm} km`;
         const altitudeCheck=(key,label,alt)=>{
           const valid=Number.isFinite(alt);
@@ -1109,19 +1125,22 @@ lucide/dist/esm/lucide.js:
           return {key,label,targetText,passed,actualText:valid?alt.toFixed(1)+' km':status,
             diffText:passed?'达标':!valid?'检查注入与制动':alt<sc.lunarAlt?'偏低':'偏高'};
         };
-        const fuelOk=totalFuelUsed<=sc.fuelBudgetKg;
+        const fuelOk=!fuelFailure;
         const constraints=[
-          {key:'arrival',label:'近月制动',targetText:'5 天内',passed:arrived,
+          {key:'arrival',label:'到达近月点',targetText:'5 天内',passed:arrived,
             actualText:arrived?'T+'+formatTimeMMSS(encounter.t,true):status,diffText:arrived?'已到达近月点':'B2 未执行'},
           altitudeCheck('hp','制动后近月点',orbit?.hp),
           altitudeCheck('ha','制动后远月点',orbit?.ha),
-          {key:'safe',label:'环月安全',targetText:'捕获且无碰撞',passed:!!orbit?.isElliptical&&!crashed,
-            actualText:status,diffText:crashed?'仿真已终止':arrived?'跟踪一个目标周期':'未进入环月段'},
+          {key:'safe',label:'环月检查',targetText:'跟踪期无碰撞且末态束缚',passed:verified,
+            actualText:status,diffText:!orbit?'未执行制动':('制动后跟踪 '+formatTimeMMSS(end.t-encounter.t,true)+
+              (event==='timeout'&&tracking?'，达到上限，后续未验证':verified?'，已过下一近月点':''))},
           {key:'fuel',label:'推进剂消耗',targetText:'≤ '+sc.fuelBudgetKg+' kg',passed:fuelOk,
-            actualText:totalFuelUsed.toFixed(2)+' kg',diffText:fuelOk?'预算内':'超支'}
+            actualText:totalFuelUsed.toFixed(2)+' kg',diffText:fuelOk?'预算内':fuelFailureText(fuelFailure)},
+          {key:'bound',label:'制动后月心比机械能',targetText:'瞬时束缚',passed:!!orbit?.isElliptical,
+            actualText:orbit?orbit.energy.toFixed(4)+' km²/s²':'未制动',diffText:orbit?.isElliptical?'瞬时束缚，仍需检查撞月':'未确认束缚'}
         ];
         const passed=constraints.every(c=>c.passed);
-        return {path, resolvedBurns, stateAt, endTime:end.t, encounter, arrived, orbit, status, crashed,
+        return {path, resolvedBurns, fuelFailure, tracking, stateAt, endTime:end.t, encounter, arrived, orbit, status, crashed,
           approachAlt:relative.altitude, approachSpeed:v3Norm(relative.v), finalElements:stateToElements3D(end.r,end.v),
           totalFuelUsed,totalDvMs,constraints,passed,...scoreFuel(sc,passed,totalFuelUsed)};
       }
@@ -1164,9 +1183,12 @@ lucide/dist/esm/lucide.js:
         sc.refBurns=[ref];
         const nominal=simulateDock(sc,ref);
         sc.deadlineSec=Math.ceil(nominal.endTime+[900,480,220][level]);
-        sc.fuelBudgetKg=Math.ceil(sc.dryMassKg*Math.expm1(nominal.totalDvMs*[1.35,1.15,1.06][level]/(sc.isp*G0))*10)/10;
+        // Keep a withdrawal from the nominal approach feasible at every level.
+        const withdrawal=simulateDock(sc,{...ref,retreat:true});
+        const budgetDv=Math.max(nominal.totalDvMs*[1.35,1.15,1.06][level],withdrawal.totalDvMs*1.01);
+        sc.fuelBudgetKg=Math.ceil(sc.dryMassKg*Math.expm1(budgetDv/(sc.isp*G0))*10)/10;
         sc.refResult=simulateDock(sc,ref);
-        if(!sc.refResult.passed)throw new Error('对接参考方案未达标');
+        if(!sc.refResult.passed || simulateDock(sc,{...ref,retreat:true}).fuelFailure)throw new Error('对接或撤离参考方案不可执行');
         return sc;
       }
 
@@ -1177,27 +1199,41 @@ lucide/dist/esm/lucide.js:
         const speed=plan.speed/100;
         const centered=Math.abs(offset)*100<=sc.maxCm+1e-8, aligned=Math.abs(yaw)<=sc.maxDeg;
         const speedOk=plan.speed>=3&&plan.speed<=sc.maxSpeed;
-        const go=centered&&aligned&&speedOk&&!plan.retreat;
+        let go=centered&&aligned&&speedOk&&!plan.retreat;
         const phases=[];
         const resolvedBurns=[];
-        let time=0,dv=0;
+        let time=0,dv=0,fuelFailure=null;
+        const fuel=delta=>(sc.dryMassKg+sc.fuelBudgetKg)*(-Math.expm1(-delta/(G0*sc.isp)));
+        // Never start a commanded leg unless it can be completed.
+        function canExecute(name,nextDv){
+          if(fuelFailure)return false;
+          const requiredKg=fuel(nextDv);
+          if(requiredKg<=sc.fuelBudgetKg)return true;
+          fuelFailure={name,requiredKg};
+          return false;
+        }
         const stationary=(y,x=0,angle=0)=>({x,y,vx:0,vy:0,angle});
-        function impulse(delta) {
+        function impulse(name,delta) {
+          if(!canExecute(name,dv+delta))return;
           dv+=delta;
           resolvedBurns.push({time,dvMagMs:delta});
         }
         // Close approach follows commanded tracks. Integrate the magnitude
         // of control acceleration from the inverse CW equations for fuel use.
         function phase(name,duration,sample,controlled=false) {
+          if(fuelFailure)return;
           const t0=time, dv0=dv, costs=[0];
+          let nextDv=dv;
           if(controlled){
             const dt=duration/80;
             for(let i=0;i<80;i++){
               const p=sample((i+.5)/80);
-              dv+=dt*Math.hypot((p.ax||0)-3*n*n*p.x-2*n*p.vy,(p.ay||0)+2*n*p.vx);
-              costs.push(dv-dv0);
+              nextDv+=dt*Math.hypot((p.ax||0)-3*n*n*p.x-2*n*p.vy,(p.ay||0)+2*n*p.vx);
+              costs.push(nextDv-dv0);
             }
           }
+          if(!canExecute(name,nextDv))return;
+          dv=nextDv;
           time+=duration;
           phases.push({name,t0,t1:time,sample,costs,dv0});
         }
@@ -1206,10 +1242,10 @@ lucide/dist/esm/lucide.js:
         phase('调相追赶',drift,u=>dockCoast(n,start,drift*u));
         const before=dockCoast(n,start,drift), duration=60*plan.minutes;
         const transfer=dockTarget(n,before,duration);
-        impulse(Math.hypot(transfer.vx-before.vx,transfer.vy-before.vy));
+        impulse('交会点火',Math.hypot(transfer.vx-before.vx,transfer.vy-before.vy));
         phase('远程交会',duration,u=>dockCoast(n,transfer,duration*u));
         const arrival=dockCoast(n,transfer,duration);
-        impulse(Math.hypot(arrival.vx,arrival.vy));
+        impulse('400 m 制动',Math.hypot(arrival.vx,arrival.vy));
         phase('400 m 停泊',45,()=>stationary(-400));
 
         const smooth=u=>u*u*(3-2*u);
@@ -1228,7 +1264,7 @@ lucide/dist/esm/lucide.js:
         guided('接口对准',180,outer,gate);
         phase('5 m 确认',20,()=>gate,true);
         if(go){
-          impulse(speed);
+          impulse('靠拢点火',speed);
           phase('末段靠拢',5/speed,u=>({...gate,y:-5+5*u,vy:speed}),true);
           // Compliant capture ring absorbs axial motion before mechanical pull-in.
           const damping=.16/speed;
@@ -1241,7 +1277,11 @@ lucide/dist/esm/lucide.js:
           phase('撤离停泊',30,()=>stationary(-30));
         }
 
-        const fuel=delta=>(sc.dryMassKg+sc.fuelBudgetKg)*(-Math.expm1(-delta/(G0*sc.isp)));
+        if(fuelFailure){
+          go=false;
+          // An impulse starting a rejected guided leg must not appear at its boundary.
+          if(resolvedBurns.at(-1)?.time===time)dv-=resolvedBurns.pop().dvMagMs;
+        }
         function stateAt(t) {
           t=Math.max(0,Math.min(t,time));
           const stage=phases.find(p=>p.t1>t)||phases.at(-1);
@@ -1254,17 +1294,25 @@ lucide/dist/esm/lucide.js:
         }
         const totalFuelUsed=fuel(dv);
         const check=(label,targetText,actualText,passed,advice)=>({label,targetText,actualText,passed,diffText:passed?'达标':advice});
+        const reachedGate=phases.some(p=>p.name==='5 m 确认');
         const constraints=[
-          check('400 m 交会','相对静止',`制动 ${resolvedBurns[1].dvMagMs.toFixed(2)} m/s`,Math.hypot(arrival.x,arrival.y+400)<.01,'未到停泊点'),
+          check('400 m 交会','相对静止',!resolvedBurns[1]?'未完成制动':`制动 ${resolvedBurns[1].dvMagMs.toFixed(2)} m/s`,!!resolvedBurns[1]&&Math.hypot(arrival.x,arrival.y+400)<.01,'未相对静止'),
           check('径向偏差',`±${sc.maxCm} cm`,(100*offset).toFixed(0)+' cm',centered,'修正径向偏差'),
           check('轴线夹角',`±${sc.maxDeg}°`,yaw.toFixed(1)+'°',aligned,'调整姿态'),
           check('指令速度',`3–${sc.maxSpeed} cm/s`,plan.speed+' cm/s',speedOk,'调整靠拢速度'),
-          check('对接机构','捕获并锁紧',go?'已锁紧':plan.retreat?'主动撤离':'超限撤离',go,'退至 30 m'),
+          check('对接机构','捕获并锁紧',fuelFailure?'未锁紧':go?'已锁紧':plan.retreat?'主动撤离':'超限撤离',go,fuelFailure?'任务中止':'退至 30 m'),
           check('任务用时',formatTimeMMSS(sc.deadlineSec),formatTimeMMSS(time),time<=sc.deadlineSec,'缩短交会用时'),
-          check('推进剂',`≤ ${sc.fuelBudgetKg} kg`,totalFuelUsed.toFixed(2)+' kg',totalFuelUsed<=sc.fuelBudgetKg,'调整交会时长')
+          check('推进剂',`≤ ${sc.fuelBudgetKg} kg`,totalFuelUsed.toFixed(2)+' kg',!fuelFailure,fuelFailure?fuelFailure.name+'未执行，累计需 '+fuelFailure.requiredKg.toFixed(2)+' kg':'预算内')
         ];
+        if(!reachedGate){
+          for(const item of constraints.slice(1,4)){
+            item.passed=false;
+            item.actualText='未检查';
+            item.diffText='未到 5 m 确认点';
+          }
+        }
         const passed=constraints.every(c=>c.passed);
-        return {phases,resolvedBurns,stateAt,endTime:time,totalDvMs:dv,totalFuelUsed,go,offset,yaw,
+        return {phases,resolvedBurns,fuelFailure,stateAt,endTime:time,totalDvMs:dv,totalFuelUsed,go,offset,yaw,
           constraints,passed,...scoreFuel(sc,passed,totalFuelUsed)};
       }
 
@@ -1308,59 +1356,71 @@ lucide/dist/esm/lucide.js:
         let totalFuelUsed = 0;
         let totalDvMs = 0;
         let minAltAll = v3Norm(simR) - RE;
-        let entryEvent = null;
+        let maxAltAll=minAltAll;
+        let entryEvent = null, fuelFailure=null, lateBurn=false, nodeError=false;
+        const timingInfo=[];
 
         const segments = [];
         const resolvedBurns = [];
         const activeBurns = rawBurns.filter(b => b.enabled !== false);
 
+        function coastTo(until) {
+          let range=segmentAltitudeRange(simR,simV,until-simT);
+          if(range.minAlt<=ATM_ALT_KM){
+            entryEvent=findDownwardAltitudeCrossing(simR,simV,simT,until,ATM_ALT_KM);
+            if(entryEvent){
+              until=entryEvent.time;
+              range=segmentAltitudeRange(simR,simV,until-simT);
+              range.minAlt=ATM_ALT_KM;
+            }
+          }
+          segments.push({t0:simT,t1:until,r0:simR,v0:simV,elements:stateToElements3D(simR,simV),...range});
+          minAltAll=Math.min(minAltAll,range.minAlt);
+          maxAltAll=Math.max(maxAltAll,range.maxAlt);
+          const end=propagateTwoBody3D(simR,simV,until-simT);
+          simT=until;
+          simR=end.r;
+          simV=end.v;
+        }
+
         for (let i = 0; i < activeBurns.length; i++) {
           const b = activeBurns[i];
+          const el=stateToElements3D(simR,simV);
+          const info={id:b.id,circular:el.e<=1e-7,ascending:ascendingDirection(el.hHat,tgtH)};
+          timingInfo.push(info);
           let burnTime;
           if (b.timingMode === 'now') {
             burnTime = i === 0 ? 0 : simT + 10;
-          } else if (b.timingMode === 'apogee') {
-            const dt = timeToTrueAnomaly3D(simR, simV, Math.PI, 15);
-            burnTime = dt !== null ? simT + dt : simT + 1800;
-          } else if (b.timingMode === 'perigee') {
-            const dt = timeToTrueAnomaly3D(simR, simV, 0, 15);
-            burnTime = dt !== null ? simT + dt : simT + 1800;
-          } else if (b.timingMode === 'an') {
-            const dt = timeToNode3D(simR, simV, 'an', tgtH, 15);
-            burnTime = dt !== null ? simT + dt : simT + 1200;
-          } else if (b.timingMode === 'dn') {
-            const dt = timeToNode3D(simR, simV, 'dn', tgtH, 15);
-            burnTime = dt !== null ? simT + dt : simT + 1200;
+          } else if (['apogee','perigee'].includes(b.timingMode)) {
+            const apo=b.timingMode==='apogee';
+            const dt=info.circular ? el.period*(apo ? .5 : 1) : timeToTrueAnomaly3D(simR,simV,apo?Math.PI:0,15);
+            if(dt===null){timingError=true;break}
+            burnTime=simT+dt;
+          } else if (['an','dn'].includes(b.timingMode)) {
+            const dt=timeToNode3D(simR,simV,b.timingMode,tgtH,15);
+            if(dt===null){nodeError=true;break}
+            burnTime=simT+dt;
           } else {
-            burnTime = Math.max(0, Number(b.customTime) || 0);
+            burnTime=Number(b.customTime);
           }
 
-          if(burnTime<simT-1e-6 || burnTime>scenario.deadlineSec+1e-6)timingError=true;
-          burnTime = Math.min(scenario.deadlineSec, Math.max(simT, burnTime));
-          const dtSeg = burnTime - simT;
-
-          if (dtSeg > 0) {
-            const segMinAlt = segmentMinAltitude3D(simR, simV, dtSeg);
-            if (!entryEvent && segMinAlt <= ATM_ALT_KM) {
-              entryEvent = findDownwardAltitudeCrossing(simR, simV, simT, burnTime, ATM_ALT_KM);
-            }
-            segments.push({
-              t0: simT, t1: burnTime,
-              r0: [...simR], v0: [...simV],
-              elements: stateToElements3D(simR, simV),
-              minAlt: segMinAlt
-            });
-            minAltAll = Math.min(minAltAll, segMinAlt);
-            const arrived = propagateTwoBody3D(simR, simV, dtSeg);
-            simR = arrived.r;
-            simV = arrived.v;
+          info.time=burnTime;
+          if(!Number.isFinite(burnTime)||burnTime<simT-1e-6||burnTime>scenario.deadlineSec+1e-6){
+            timingError=true;
+            break;
           }
+          if(burnTime>simT)coastTo(Math.min(burnTime,scenario.deadlineSec));
+          if(entryEvent){lateBurn=true;break}
 
           const dvR = Number(b.dvR) || 0;
           const dvT = Number(b.dvT) || 0;
           const dvN = Number(b.dvN) || 0;
           const preMass = simMass;
-          const impulse = applyImpulseRTN3D(simR, simV, preMass, dvR, dvT, dvN, scenario.isp);
+          const impulse = applyImpulseRTN3D(simR, simV, preMass, dvR, dvT, dvN, scenario.isp, scenario.dryMassKg);
+          if(impulse.blocked){
+            fuelFailure={index:i,requiredKg:impulse.requiredKg,availableKg:preMass-scenario.dryMassKg};
+            break;
+          }
 
           simV = impulse.v;
           simMass = impulse.massKg;
@@ -1368,33 +1428,22 @@ lucide/dist/esm/lucide.js:
           totalDvMs += impulse.dvMagMs;
 
           resolvedBurns.push({
-            id: b.id, index: i, timingMode: b.timingMode, time: burnTime,
-            r: [...simR], vPost: [...simV], rtn: computeRTN3D(simR, simV),
+            id: b.id, index: i, timingMode: b.timingMode, time: simT,
+            r: [...simR], vPost: [...simV], deltaV:impulse.deltaV,
             dvR, dvT, dvN, dvMagMs: impulse.dvMagMs, dm: impulse.dm,
             preMass, postMass: simMass, postElements: stateToElements3D(simR, simV)
           });
 
-          simT = burnTime;
         }
 
-        const remainingDt = Math.max(0, scenario.deadlineSec - simT);
         const finalEl = stateToElements3D(simR, simV);
-        const finalSegMinAlt = segmentMinAltitude3D(simR, simV, remainingDt);
-        if (!entryEvent && finalSegMinAlt <= ATM_ALT_KM) {
-          entryEvent = findDownwardAltitudeCrossing(simR, simV, simT, scenario.deadlineSec, ATM_ALT_KM);
-        }
-        minAltAll = Math.min(minAltAll, finalSegMinAlt);
-
-        segments.push({
-          t0: simT, t1: scenario.deadlineSec,
-          r0: [...simR], v0: [...simV],
-          elements: finalEl, minAlt: finalSegMinAlt
-        });
+        if(!entryEvent)coastTo(scenario.deadlineSec);
+        const endTime=simT;
 
         const lastBurnTime = resolvedBurns.length > 0 ? resolvedBurns[resolvedBurns.length - 1].time : 0;
 
         function stateAt(t) {
-          const clampedT = Math.max(0, Math.min(scenario.deadlineSec, t));
+          const clampedT = Math.max(0, Math.min(endTime, t));
           let seg = segments[segments.length - 1];
           for (let i = 0; i < segments.length; i++) {
             if (clampedT < segments[i].t1 - 1e-6) { seg = segments[i]; break; }
@@ -1411,9 +1460,9 @@ lucide/dist/esm/lucide.js:
         }
 
         // Scenario-Specific Evaluation (Layer 1: Hard Constraints)
-        const fuelOk = totalFuelUsed <= scenario.fuelBudgetKg + 1e-6;
+        const fuelOk = !fuelFailure;
         const timeOk = lastBurnTime <= scenario.deadlineSec + 1e-6;
-        const safeOk = minAltAll >= ATM_ALT_KM;
+        const safeOk = !entryEvent && minAltAll >= ATM_ALT_KM;
         let crashed = scenario.type !== 'deorbit' && !safeOk;
         const constraints = [];
         let planeAngleDeg = 0;
@@ -1442,7 +1491,7 @@ lucide/dist/esm/lucide.js:
           const hpOk = finalEl.isElliptical && finalEl.hp < ATM_ALT_KM;
           const entryOk = entryEvent !== null && entryEvent.time <= scenario.deadlineSec + 1e-6;
           constraints.push(
-            { key: 'hp', label: '近地点高度 h_p', targetText: `< ${ATM_ALT_KM} km`, actualText: Number.isFinite(finalEl.hp) ? `${finalEl.hp.toFixed(1)} km` : '逃逸', diffText: hpOk ? `低于阈值 ${(ATM_ALT_KM - finalEl.hp).toFixed(1)} km` : `还需压低 ${(finalEl.hp - ATM_ALT_KM).toFixed(1)} km`, passed: hpOk },
+            { key: 'hp', label: '理论近地点高度 h_p', targetText: `< ${ATM_ALT_KM} km`, actualText: Number.isFinite(finalEl.hp) ? `${finalEl.hp.toFixed(1)} km` : '逃逸', diffText: hpOk ? `低于阈值 ${(ATM_ALT_KM - finalEl.hp).toFixed(1)} km` : `还需压低 ${(finalEl.hp - ATM_ALT_KM).toFixed(1)} km`, passed: hpOk },
             { key: 'entry', label: '穿越 120 km 时刻', targetText: `≤ ${formatTimeMMSS(scenario.deadlineSec)}`, actualText: entryEvent ? `T+${formatTimeMMSS(entryEvent.time)}` : '未穿越', diffText: entryOk ? `提前 ${formatTimeMMSS(scenario.deadlineSec - entryEvent.time)} 穿越` : '截止前未降至 120 km', passed: entryOk },
             { key: 'fuel', label: '推进剂消耗', targetText: `≤ ${scenario.fuelBudgetKg.toFixed(1)} kg`, actualText: `${totalFuelUsed.toFixed(2)} kg`, diffText: fuelOk ? `余量 ${(scenario.fuelBudgetKg - totalFuelUsed).toFixed(2)} kg` : `超支 +${(totalFuelUsed - scenario.fuelBudgetKg).toFixed(2)} kg`, passed: fuelOk }
           );
@@ -1461,26 +1510,34 @@ lucide/dist/esm/lucide.js:
             { key: 'fuel', label: '推进剂消耗', targetText: `≤ ${scenario.fuelBudgetKg.toFixed(1)} kg`, actualText: `${totalFuelUsed.toFixed(2)} kg`, diffText: fuelOk ? `余量 ${(scenario.fuelBudgetKg - totalFuelUsed).toFixed(2)} kg` : `超支 +${(totalFuelUsed - scenario.fuelBudgetKg).toFixed(2)} kg`, passed: fuelOk }
           );
         } else if (scenario.type === 'debris') {
-          debrisProfile = computeDebrisProfile(stateAt, scenario.debrisR0, scenario.debrisV0, scenario.deadlineSec);
-          const dcaOk = debrisProfile.dcaKm >= scenario.safeDistKm;
+          debrisProfile = computeDebrisProfile(stateAt, scenario.debrisR0, scenario.debrisV0, endTime);
+          const dcaOk = !entryEvent && debrisProfile.dcaKm >= scenario.safeDistKm;
           const low = scenario.keepAltKm - scenario.keepTolKm;
           const high = scenario.keepAltKm + scenario.keepTolKm;
-          const keepOk = finalEl.isElliptical && finalEl.hp >= low && finalEl.ha <= high;
+          const inBand=minAltAll>=low-1e-8 && maxAltAll<=high+1e-8;
+          const keepOk=inBand && finalEl.isElliptical && finalEl.hp>=low-1e-8 && finalEl.ha<=high+1e-8;
           constraints.push(
-            { key: 'dca', label: '最小交会距离 DCA', targetText: `≥ ${scenario.safeDistKm.toFixed(0)} km`, actualText: `${debrisProfile.dcaKm.toFixed(1)} km`, diffText: dcaOk ? `安全裕度 +${(debrisProfile.dcaKm - scenario.safeDistKm).toFixed(1)} km` : `危险！还差 ${(scenario.safeDistKm - debrisProfile.dcaKm).toFixed(1)} km`, passed: dcaOk },
-            { key: 'keep', label: '保轨高度范围', targetText: `${low.toFixed(0)} ~ ${high.toFixed(0)} km`, actualText: `${finalEl.hp.toFixed(0)} × ${finalEl.ha.toFixed(0)} km`, diffText: keepOk ? '未偏离任务轨带' : '机动过大偏离原轨', passed: keepOk },
+            { key: 'dca', label: '最小交会距离 DCA', targetText: `≥ ${scenario.safeDistKm.toFixed(0)} km`, actualText: `${debrisProfile.dcaKm.toFixed(1)} km`, diffText: entryEvent?'提前入界，未覆盖全窗口':dcaOk ? `安全裕度 +${(debrisProfile.dcaKm - scenario.safeDistKm).toFixed(1)} km` : `危险！还差 ${(scenario.safeDistKm - debrisProfile.dcaKm).toFixed(1)} km`, passed: dcaOk },
+            { key:'keep',label:'全程高度及末轨',targetText:low+' ~ '+high+' km',
+              actualText:minAltAll.toFixed(2)+' ~ '+maxAltAll.toFixed(2)+' km',
+              diffText:!inBand?'途中超出轨带':keepOk?'全程及末轨达标':'末轨近远地点超界',passed:keepOk },
             { key: 'fuel', label: '推进剂消耗', targetText: `≤ ${scenario.fuelBudgetKg.toFixed(1)} kg`, actualText: `${totalFuelUsed.toFixed(2)} kg`, diffText: fuelOk ? `余量 ${(scenario.fuelBudgetKg - totalFuelUsed).toFixed(2)} kg` : `超支 +${(totalFuelUsed - scenario.fuelBudgetKg).toFixed(2)} kg`, passed: fuelOk },
             { key: 'safe', label: '大气层安全', targetText: `最低 ≥ ${ATM_ALT_KM} km`, actualText: `${minAltAll.toFixed(1)} km`, diffText: safeOk ? '全程安全' : '已穿越再入界限', passed: safeOk }
           );
         }
 
-        if(timingError)constraints.push({key:'timing',label:'点火时间',targetText:'依次在截止前执行',actualText:'顺序或时限错误',diffText:'已按边界预览，请调整',passed:false});
+        if(timingError)constraints.push({key:'timing',label:'点火时间',targetText:'依次在截止前执行',actualText:'顺序或时限错误',diffText:'无效及后续指令未执行',passed:false});
         if(scenario.type==='plane'&&!safeOk)constraints.push({key:'safe',label:'最低高度',targetText:'≥ 120 km',actualText:minAltAll.toFixed(1)+' km',diffText:'已进入大气层',passed:false});
-        if(entryEvent&&lastBurnTime>entryEvent.time)constraints.push({key:'late',label:'点火时刻',targetText:'穿越前完成',actualText:'穿越后仍有点火',diffText:'请提前点火',passed:false});
+        if(fuelFailure){
+          const check=constraints.find(c=>c.key==='fuel');
+          check.diffText=fuelFailureText(fuelFailure);
+        }
+        if(nodeError)constraints.push({key:'node',label:'相对交点',targetText:'两轨道面相交',actualText:'无唯一交点',diffText:'请改用定时点火',passed:false});
+        if(lateBurn)constraints.push({key:'late',label:'点火时刻',targetText:'穿越前完成',actualText:'入界后指令未执行',diffText:'请提前点火或删除指令',passed:false});
         const passed = constraints.every(c => c.passed) && timeOk;
 
         return {
-          timingError, segments, resolvedBurns, finalElements: finalEl,
+          timingError, timingInfo, nodeError, lateBurn, fuelFailure, endTime, maxAltAll, segments, resolvedBurns, finalElements: finalEl,
           totalFuelUsed, totalDvMs, minAltAll, crashed, lastBurnTime,
           entryEvent, planeAngleDeg, debrisProfile,
           constraints, passed, ...scoreFuel(scenario,passed,totalFuelUsed), stateAt
@@ -1622,12 +1679,12 @@ lucide/dist/esm/lucide.js:
             const keepTolKm = { easy: 25, medium: 16, hard: 10 }[difficulty];
             const angleTolDeg = { easy: 0.6, medium: 0.4, hard: 0.25 }[difficulty];
 
-            // Exact pure-rotation reference burn at Ascending Node ('an'):
+            // Use the +X crossing. Relative to a steeper target this is descending.
             // Preserves circular speed |v| by setting dvT = v*(cos(di)-1), dvN = v*sin(di)
             const vCircMs = Math.sqrt(MU / (RE + altKm)) * 1000;
             const dvT_ref = vCircMs * (Math.cos(actualDeltaIncRad) - 1);
             const dvN_ref = vCircMs * Math.sin(actualDeltaIncRad);
-            const refBurns = [{ id: 'ref-1', timingMode: 'an', customTime: 0, dvT: dvT_ref, dvR: 0, dvN: dvN_ref, enabled: true }];
+            const refBurns = [{ id: 'ref-1', timingMode: actualDeltaIncRad>0?'dn':'an', customTime: 0, dvT: dvT_ref, dvR: 0, dvN: dvN_ref, enabled: true }];
 
             const draft = {
               id: seedStr, seed: seedStr, mode: 'practice', type: 'plane', difficulty,
@@ -1689,6 +1746,7 @@ lucide/dist/esm/lucide.js:
             const zeroRes = resolveAndSimulate(draft, []);
             if (zeroRes.passed || zeroRes.debrisProfile.dcaKm > 3.5) continue;
             draft.debrisBaseline = zeroRes.debrisProfile;
+            draft.noBurnStateAt = zeroRes.stateAt;
 
             // Find minimal early +T burn at t=0 that achieves safeDistKm * 1.15 cleanly
             let refBurns = null, refSim = null;
@@ -2535,10 +2593,13 @@ lucide/dist/esm/lucide.js:
         }
       }
 
-      function buildOrbitLine3D(r0, v0, colorHex, opacity = 1.0, dashed = false) {
+      function buildOrbitLine3D(r0, v0, colorHex, opacity = 1.0, dashed = false, duration = null) {
         const el = stateToElements3D(r0, v0);
         const pts = [];
-        if (el.isElliptical && el.e < 0.96) {
+        if(duration!==null){
+          // A reentry arc ends at the interface. Never draw the underground continuation.
+          for(let i=0;i<=180;i++)pts.push(eciToThree(propagateTwoBody3D(r0,v0,duration*i/180).r));
+        }else if (el.isElliptical && el.e < 0.96) {
           const steps = 180;
           const p = el.a * (1 - el.e * el.e);
           for (let i = 0; i <= steps; i++) {
@@ -2941,12 +3002,19 @@ lucide/dist/esm/lucide.js:
           const tgtSt = elementsToState3D(sc.keepAltKm, sc.keepAltKm, 0, 0, sc.targetIncDeg, sc.targetRaanDeg || 0);
           g.add(buildOrbitLine3D(tgtSt.r, tgtSt.v, 0x10b981, 0.9, false));
           const rBand = displayRadius(sc.keepAltKm);
-          // Line of Nodes along X-axis (intersection of initial and target planes with RAAN=0)
-          const nodePts = [new THREE.Vector3(-rBand * 1.18, 0, 0), new THREE.Vector3(rBand * 1.18, 0, 0)];
-          const nodeLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints(nodePts), new THREE.LineDashedMaterial({ color: 0xa78bfa, dashSize: 0.04, gapSize: 0.03, transparent: true, opacity: 0.85 }));
-          nodeLine.computeLineDistances(); g.add(nodeLine);
-          threeCtx.projectedLabels.push({ pos: new THREE.Vector3(rBand * 1.08, 0.04, 0), text: '升交点 AN', color: '#c4b5fd', border: 'rgba(167,139,250,0.6)' });
-          threeCtx.projectedLabels.push({ pos: new THREE.Vector3(-rBand * 1.08, 0.04, 0), text: '降交点 DN', color: '#c4b5fd', border: 'rgba(167,139,250,0.6)' });
+          // Use the selected leg's pre-burn plane, including after a previous plane change.
+          const node=res.timingInfo.find(b=>b.id===state.selectedBurnId)?.ascending;
+          if(node){
+            const along=k=>eciDirToThree(node).multiplyScalar(rBand*k);
+            const nodeLine=new THREE.Line(
+              new THREE.BufferGeometry().setFromPoints([along(-1.18),along(1.18)]),
+              new THREE.LineDashedMaterial({color:0xa78bfa,dashSize:.04,gapSize:.03,transparent:true,opacity:.85}));
+            nodeLine.computeLineDistances();
+            g.add(nodeLine);
+            for(const [k,text] of [[1.08,'相对升交点 AN'],[-1.08,'相对降交点 DN']]){
+              threeCtx.projectedLabels.push({pos:along(k),text,color:'#c4b5fd',border:'rgba(167,139,250,0.6)'});
+            }
+          }
         } else if (sc.type === 'debris') {
           // Draw Red Debris Orbit + Predicted Collision Zone Sphere
           g.add(buildOrbitLine3D(sc.debrisR0, sc.debrisV0, 0xf43f5e, 0.72, true));
@@ -2987,7 +3055,7 @@ lucide/dist/esm/lucide.js:
         if (state.showReference && sc.refResult) {
           sc.refResult.segments.forEach((seg, idx) => {
             if (idx === 0 && seg.t1 - seg.t0 < 1) return;
-            g.add(buildOrbitLine3D(seg.r0, seg.v0, 0xfde047, 0.88, true));
+            g.add(buildOrbitLine3D(seg.r0, seg.v0, 0xfde047, 0.88, true, seg.elements.hp<=ATM_ALT_KM ? seg.t1-seg.t0 : null));
           });
         }
 
@@ -2996,14 +3064,14 @@ lucide/dist/esm/lucide.js:
           const isFinal = idx === res.segments.length - 1;
           if (idx === 0 && seg.t1 - seg.t0 < 1 && res.segments.length > 1) return;
           const color = isFinal ? (res.crashed ? 0xf43f5e : 0x59c5ff) : 0x59c5ff;
-          g.add(buildOrbitLine3D(seg.r0, seg.v0, color, isFinal ? 0.98 : 0.45, !isFinal));
+          g.add(buildOrbitLine3D(seg.r0, seg.v0, color, isFinal ? 0.98 : 0.45, !isFinal, seg.elements.hp<=ATM_ALT_KM ? seg.t1-seg.t0 : null));
         });
 
         // 6. Apsis Markers
         const lastSeg = res.segments[res.segments.length - 1];
         if (lastSeg) {
           const el = stateToElements3D(lastSeg.r0, lastSeg.v0);
-          if (el.isElliptical && el.e >= 0.002) {
+          if (el.isElliptical && el.e >= 0.002 && el.hp>ATM_ALT_KM) {
             const pPos = eciToThree(v3Scale(el.pHat, el.rp));
             const aPos = eciToThree(v3Scale(el.pHat, -el.ra));
             const mGeo = new THREE.SphereGeometry(0.02, 16, 16);
@@ -3062,13 +3130,9 @@ lucide/dist/esm/lucide.js:
         threeCtx.frame={...frame,rtn};
         const vDir=eciDirToThree(frame.v),rDir=eciDirToThree(rtn.R);
         const firingTime=b=>isLunar()&&b.time>0?330:140;
-        const active=res.resolvedBurns.find(b=>b.dvMagMs>.01&&live.t>=b.time&&live.t-b.time<firingTime(b));
-        const burn=shot?.burn;
-        if(burn){
-          const axis=eciDirToThree(rtn.T).multiplyScalar(burn.dvT||0)
-            .addScaledVector(rDir,burn.dvR||0).addScaledVector(eciDirToThree(rtn.N),burn.dvN||0);
-          if(axis.lengthSq()>0)vDir.copy(axis.normalize());
-        }
+        const active=res.resolvedBurns.findLast(b=>b.dvMagMs>.01&&live.t>=b.time&&live.t-b.time<firingTime(b));
+        const burn=active || shot?.burn;
+        if(burn?.dvMagMs>0)vDir.copy(eciDirToThree(burn.deltaV));
         threeCtx.satGroup.up.copy(Math.abs(rDir.dot(vDir))>.99?eciDirToThree(rtn.N):rDir);
         threeCtx.satGroup.lookAt(pos.clone().add(vDir));
 
@@ -3170,7 +3234,7 @@ lucide/dist/esm/lucide.js:
           const span=Math.max(14,Math.min(90,result.debrisProfile.dcaKm*.65));
           add('pass',t-span,t+span,span/2.5);
         }
-        if(lunar&&(result.arrived||result.status==='撞月')){
+        if(lunar&&(result.resolvedBurns[1]||result.status==='撞月')){
           const t=result.encounter.t;
           add('brake',t-1300,Math.min(t+670,end+1),350,result.resolvedBurns[1]);
           add('moon',t+670,end+1,1100);
@@ -3519,7 +3583,7 @@ lucide/dist/esm/lucide.js:
           const isCirc = Math.abs(state.scenario.initHa - state.scenario.initHp) < 5;
           state.burns = [{ id: 'b-1', timingMode: isCirc ? 'now' : 'apogee', customTime: 0, dvT: 0, dvR: 0, dvN: 0, enabled: true }];
         } else if (type === 'plane') {
-          state.burns = [{ id: 'b-1', timingMode: 'an', customTime: 0, dvT: 0, dvR: 0, dvN: 0, enabled: true }];
+          state.burns = [{ id: 'b-1', timingMode: next.refBurns[0].timingMode, customTime: 0, dvT: 0, dvR: 0, dvN: 0, enabled: true }];
         } else if (type === 'debris') {
           state.burns = [{ id: 'b-1', timingMode: 'now', customTime: 0, dvT: 0, dvR: 0, dvN: 0, enabled: true }];
         }
@@ -3580,10 +3644,12 @@ lucide/dist/esm/lucide.js:
         }
         dom.debrisChartBox.classList.remove('hidden');
 
-        const base = sc.debrisBaseline;
+        const base = res.entryEvent
+          ? computeDebrisProfile(sc.noBurnStateAt,sc.debrisR0,sc.debrisV0,res.endTime)
+          : sc.debrisBaseline;
         const cur = res.debrisProfile;
         const W = 380, H = 128, padL = 36, padR = 10, padT = 12, padB = 22;
-        const maxT = sc.deadlineSec;
+        const maxT = res.endTime;
         // Focus Y-axis on the meaningful close-approach band [0, max(safe*3, cur.dca*2, 120)]
         const yMax = Math.max(sc.safeDistKm * 3.2, cur.dcaKm * 1.6, 120);
 
@@ -3688,11 +3754,11 @@ lucide/dist/esm/lucide.js:
         if(!$('dockDecision'))return;
         const signed=(x,d=0)=>(x>0?'+':'')+x.toFixed(d);
         const issue=r.constraints.find(c=>!c.passed);
-        const tip=plan.retreat?'已安排撤离演练，飞船将在 30 m 处重新停泊。':
+        const tip=r.fuelFailure?r.fuelFailure.name+'所需推进剂不足，仿真将在该段前中止。请延长交会用时。':plan.retreat?'已安排撤离演练，飞船将在 30 m 处重新停泊。':
           !issue?'检查通过。开始仿真或点击视图下方的阶段查看过程。':
           !r.go?'修正偏差并检查接触速度，超限将自动撤离。':issue.diffText+'，使方案满足预算和时限。';
         dom.teachingHintText.innerHTML=`低轨追赶 <strong>${sc.lead/1000} km</strong>，依次停泊于 400、30 和 5 m。初始对准偏差 ${signed(sc.biasCm)} cm / ${signed(sc.biasDeg,1)}°。${tip}`;
-        $('dockDecision').textContent=r.go?'允许靠拢':plan.retreat?'主动撤离':'超限撤离';
+        $('dockDecision').textContent=r.fuelFailure?'推进剂不足':r.go?'允许靠拢':plan.retreat?'主动撤离':'超限撤离';
         $('dockDecision').className=r.go?'dockOk':'dockWarn';
         $('dockReadings').innerHTML=r.constraints.slice(1,4).map((c,i)=>`
           <div>${['径向余差','轴线夹角','接触速度'][i]}<b class="${c.passed?'dockOk':'dockWarn'}">${c.actualText}</b>${c.targetText}</div>`).join('');
@@ -3720,8 +3786,8 @@ lucide/dist/esm/lucide.js:
           btn.setAttribute('aria-pressed',i===j);
           btn.classList.toggle('complete',j<i);
         });
-        $('dockStatus').textContent=live.lock===1?'机械锁紧 · 组合体飞行':live.lock>0?'锁紧进度 '+Math.round(live.lock*100)+'%':
-          i===8&&r.go?'捕获环缓冲':i>=6&&!r.go?'停止对接 · 返回 30 m':
+        $('dockStatus').textContent=r.fuelFailure&&live.t>=r.endTime?'推进剂不足 · '+r.fuelFailure.name+'未执行':live.lock===1?'机械锁紧 · 组合体飞行':live.lock>0?'锁紧进度 '+Math.round(live.lock*100)+'%':
+          i===8&&r.go?'捕获环缓冲':i>=6&&!r.go&&!r.fuelFailure?'停止对接 · 返回 30 m':
           i>=4?`径向 ${(live.x*100).toFixed(1)} cm  ·  夹角 ${live.angle.toFixed(1)}°`:
           `径向 ${live.x.toFixed(0)} m  ·  沿轨 ${live.y.toFixed(0)} m`;
         dom.hudCard1Label.textContent='接口距离';
@@ -3736,11 +3802,11 @@ lucide/dist/esm/lucide.js:
         dom.prevLabel1.textContent='任务用时';
         dom.prevVal1.textContent=formatTimeMMSS(r.endTime);
         dom.prevLabel2.textContent='最终状态';
-        dom.prevVal2.textContent=r.go?'机械锁紧':'撤离停泊';
+        dom.prevVal2.textContent=r.fuelFailure?'推进剂不足，中止':r.go?'机械锁紧':'撤离停泊';
         dom.prevFuel.textContent=r.totalFuelUsed.toFixed(2)+' kg';
         dom.prevFuel.style.color=r.totalFuelUsed>sc.fuelBudgetKg?'#ff897c':'';
         dom.previewPassChip.dataset.good=r.passed;
-        dom.previewPassChip.textContent=r.passed?'满足目标':!r.go?'执行撤离':r.endTime>sc.deadlineSec?'任务超时':'燃料超支';
+        dom.previewPassChip.textContent=r.passed?'满足目标':r.fuelFailure?'推进剂不足':!r.go?'执行撤离':r.endTime>sc.deadlineSec?'任务超时':'燃料超支';
         document.body.dataset.playback=state.simStatus;
         dom.timeScrubber.value=String(live.t);
         dom.timeCurrentLabel.textContent='T+'+formatTimeMMSS(live.t);
@@ -3832,7 +3898,7 @@ lucide/dist/esm/lucide.js:
         const idleCls = 'px-3.5 py-1.5 text-sm font-medium rounded-lg transition-all flex items-center gap-1.5 text-slate-300 hover:text-white';
         dom.btnModeLesson.className = state.mode === 'lesson' ? activeCls : idleCls;
         dom.btnModePractice.className = state.mode === 'practice' ? activeCls : idleCls;
-        dom.rtnTLabel.textContent = (state.mode === 'lesson' && state.lessonStage < 3) ? 'T 沿飞行方向' : 'T 横向';
+        dom.rtnTLabel.textContent = 'T 横向';
 
         // Legend toggles per scenario
         const t = state.scenario.type;
@@ -3986,7 +4052,10 @@ lucide/dist/esm/lucide.js:
         const dvMax=lunar?(idx?0:center+60):isLessonMode?120:debris?60:450;
         const dvMin=lunar?(idx?-1200:center-60):isLessonMode?0:-dvMax;
         const fine=lunar&&idx===0;
-        const opts=plane?[['an','升交点'],['dn','降交点']]:[['apogee','远地点'],['perigee','近地点']];
+        const timing=state.simResult.timingInfo?.find(info=>info.id===b.id);
+        const opts=plane?[['an','相对升交点'],['dn','相对降交点']]:
+          [['apogee',!timing?'远点/半圈':timing.circular?'半圈后':'远地点'],
+           ['perigee',!timing?'近点/一圈':timing.circular?'一圈后':'近地点']];
         opts.unshift(['now',idx?'上次后 10 s':'立即']);
         opts.push(['custom','自定义']);
         const channel=(key,name,min,max,steps)=>{
@@ -3999,7 +4068,7 @@ lucide/dist/esm/lucide.js:
            ${steps?`<div class="nudge">${steps.map(n=>`<button class="btn-nudge-${letter}" data-nudge-${letter}="${n}">${n===0?(fine?'居中':'归零'):n>0?'+'+n:n}</button>`).join('')}</div>`:''}
           </div>`;
         };
-        const tName=lunar?(idx?'月心横向减速':'地心横向加速'):isLessonMode?'沿飞行方向加速':'横向速度增量';
+        const tName=lunar?(idx?'月心横向减速':'地心横向加速'):isLessonMode?'沿横向加速':'横向速度增量';
         const tSteps=fine?[-1,-0.1,-0.01,0,0.01,0.1,1]:debris?[-5,-1,-0.2,0,0.2,1,5]:[-10,-1,-0.1,0,0.1,1,10];
         dom.activeBurnEditor.innerHTML=`
           <div class="between burnTitle">
@@ -4052,7 +4121,10 @@ lucide/dist/esm/lucide.js:
           });
         }
         dom.activeBurnEditor.querySelectorAll('[data-mode]').forEach(btn=>btn.onclick=()=>{
-          if(btn.dataset.mode==='custom')burn.customTime=Math.round(state.simResult.resolvedBurns.find(x=>x.id===burn.id).time);
+          if(btn.dataset.mode==='custom'){
+            const t=state.simResult.timingInfo.find(x=>x.id===burn.id)?.time;
+            burn.customTime=Math.min(state.scenario.deadlineSec,Math.round(t??state.simResult.lastBurnTime));
+          }
           edit('timingMode',btn.dataset.mode,true);
         });
         if($('btnDeleteActiveBurn'))$('btnDeleteActiveBurn').onclick=()=>{
@@ -4063,7 +4135,7 @@ lucide/dist/esm/lucide.js:
       }
       const $=id=>document.getElementById(id);
       const firstStep=()=>state.mode==='lesson'&&state.lessonStage===1;
-      const stepReady=()=>firstStep()&&state.simResult.constraints.find(c=>c.key==='ha').passed;
+      const stepReady=()=>firstStep()&&!state.simResult.fuelFailure&&state.simResult.constraints.find(c=>c.key==='ha').passed;
       const storedModes={};
       function switchMode(mode){
         if(state.mode===mode)return;
@@ -4091,8 +4163,8 @@ lucide/dist/esm/lucide.js:
         const circular=Math.sqrt(MOON_MU/(MOON_R+near));
         let hint;
         if(res.passed)hint='近、远月点均达标。开始仿真，观察月球如何运动到交会位置。';
+        else if(res.fuelFailure)hint=fuelFailureText(res.fuelFailure)+'。请减小速度增量。';
         else if(!aligned)hint='调节 B1 让近月高度进入目标范围。'+(res.arrived?'可用 ±0.01 m/s 精调。':'未到达有效近月点，B2 不会执行。');
-        else if(res.totalFuelUsed>sc.fuelBudgetKg)hint='燃料超支，减小 B2 的制动幅度。';
         else hint='选择 B2，在近月点减速。用月心到达速率减去当地圆轨速率，估算制动量。';
         dom.teachingHintText.innerHTML=`从 ${sc.initHp} km 近地轨道转入 ${target} 环月圆轨道。${hint}`;
         const profile=$('profile');
@@ -4117,10 +4189,12 @@ lucide/dist/esm/lucide.js:
           renderLunarPlan(sc,res);
           return;
         }
-        if(!rb)return;
-        $('activeBurnTimeText').textContent='T+'+formatTimeMMSS(rb.time);
-        $('activeBurnFuelText').textContent=rb.dm.toFixed(2)+' kg';
-        dom.burnTabsRow.querySelectorAll('span').forEach((s,i)=>s.textContent=res.resolvedBurns[i]?.dvMagMs.toFixed(1)+' m/s');
+        $('activeBurnTimeText').textContent=rb?'T+'+formatTimeMMSS(rb.time):'未执行';
+        $('activeBurnFuelText').textContent=rb?rb.dm.toFixed(2)+' kg':'—';
+        dom.burnTabsRow.querySelectorAll('span').forEach((s,i)=>{
+          const executed=res.resolvedBurns[i];
+          s.textContent=executed?executed.dvMagMs.toFixed(1)+' m/s':'未执行';
+        });
         dom.activeBurnEditor.querySelectorAll('[type=range]').forEach(paintRange);
         const lesson=state.mode==='lesson', stage=state.lessonStage;
         let message='';
@@ -4128,16 +4202,19 @@ lucide/dist/esm/lucide.js:
           const v=el.ha.toFixed(1);
           if(stage===1){
             message=stepReady()?`远地点已到 <strong>${v} km</strong>。开始仿真，观察卫星经过最高点后会回到哪里。`:
-              !rb.dvT?'向右拖动速度滑块，把<strong>远地点</strong>抬到 <strong>600 ± 10 km</strong>。先调到 50 m/s，再用下方按钮微调。':
+              !rb?.dvT?'向右拖动速度滑块，把<strong>远地点</strong>抬到 <strong>600 ± 10 km</strong>。先调到 50 m/s，再用下方按钮微调。':
               `远地点为 <strong>${v} km</strong>，${el.ha>610?'减小':'增大'}加速量，向 <strong>600 km</strong> 靠近。每次可微调 0.1 m/s。`;
           }else if(res.passed)message=stage===3?'已完成霍曼转移。进入自由实训，试试其他五类机动。':'两端高度均已达标，开始仿真，验证规划的圆轨道。';
-          else if(Math.abs(res.resolvedBurns[0].postElements.ha-600)>10)message='先选 B1，将第一次点火后的远地点调至 590–610 km，再调 B2。';
+          else if(!res.resolvedBurns[0]||Math.abs(res.resolvedBurns[0].postElements.ha-600)>10)message='先选 B1，将第一次点火后的远地点调至 590–610 km，再调 B2。';
           else message=el.ha>610?'第二次加速过大，减小 B2 速度增量，让两端都在 590–610 km 内。':'选择 B2，在远地点再次加速，将<strong>近地点</strong>也抬到 <strong>600 ± 10 km</strong>。';
-        }else if(sc.type==='transfer')message=`目标圆轨道 <strong>${sc.targetAltKm} ± ${sc.tolKm} km</strong>。在${sc.targetAltKm>sc.initHp?'低点加速抬高远地点，再在高点加速':'高点减速降低近地点，再在低点减速'}圆化。`;
-        else if(sc.type==='deorbit')message='在远地点沿负 T 方向减速，将近地点降至 <strong>120 km 以下</strong>，并在截止前向下穿越该高度。';
-        else if(sc.type==='plane')message=`倾角 <strong>${sc.initIncDeg}° → ${sc.targetIncDeg}°</strong>，面夹角 ≤ ${sc.angleTolDeg}°。在升交点调${sc.targetIncDeg>sc.initIncDeg?'正':'负'}法向增量，用负横向增量保轨（${sc.keepAltKm} ± ${sc.keepTolKm} km）。`;
+        }else if(sc.type==='transfer')message=`目标圆轨道 <strong>${sc.targetAltKm} ± ${sc.tolKm} km</strong>。${sc.initHp===sc.initHa?'立即':sc.targetAltKm>sc.initHp?'在低点':'在高点'}${sc.targetAltKm>sc.initHp?'加速抬高远地点，再在高点加速':'减速降低近地点，再在低点减速'}圆化。`;
+        else if(sc.type==='deorbit')message='在圆轨道上直接减速，椭圆轨道上在远地点沿负 T 减速，将近地点降至 <strong>120 km 以下</strong>，并在截止前向下穿越该高度。';
+        else if(sc.type==='plane')message=`倾角 <strong>${sc.initIncDeg}° → ${sc.targetIncDeg}°</strong>，面夹角 ≤ ${sc.angleTolDeg}°。相对目标面，升交点用负 N，降交点用正 N，配合负 T 保轨（${sc.keepAltKm} ± ${sc.keepTolKm} km）。`;
         else message=`最小距离需 ≥ <strong>${sc.safeDistKm} km</strong>，保持高度 ${sc.keepAltKm} ± ${sc.keepTolKm} km。尝试尽早点火，微调横向速度。`;
-        if(res.timingError)message='<strong>点火时间无效。</strong>请按顺序将各次点火安排在截止时间内。';
+        if(res.fuelFailure)message=fuelFailureText(res.fuelFailure)+'。请减小速度增量。';
+        else if(res.lateBurn)message='已在向下穿越 120 km 时停止。请提前或删除未执行的点火。';
+        else if(res.nodeError)message='两轨道面重合，无唯一交点。请改用定时点火或删除多余点火。';
+        else if(res.timingError)message='<strong>点火时间无效。</strong>请按顺序将各次点火安排在截止时间内。';
         dom.teachingHintText.innerHTML=message;
         if(!lesson){$('profile').hidden=true;$('profile').replaceChildren();return}
         const profile=$('profile');profile.hidden=false;
@@ -4251,7 +4328,7 @@ lucide/dist/esm/lucide.js:
             </div>
         `;
         if(state.showReference){
-          const times={now:'立即',an:'升交点',dn:'降交点',perigee:'近地点',apogee:'远地点',perilune:'近月点'};
+          const times={now:'立即',an:'相对升交点',dn:'相对降交点',perigee:'近地点',apogee:'远地点',perilune:'近月点'};
           const plan=sc.refBurns[0];
           const list=isDock()?`<li>交会 ${plan.minutes} min · 靠拢 ${plan.speed} cm/s</li><li>修正 ${plan.trim} cm / ${plan.angle}°</li>`:sc.refBurns.map((b,i)=>`<li>B${i+1} · ${times[b.timingMode]}　T ${b.dvT.toFixed(1)}${b.dvN?'　N '+b.dvN.toFixed(1):''} m/s</li>`).join('');
           panel.insertAdjacentHTML('afterbegin',`<div class="refData">${isDock()?'参考对接指令':'参考点火方案'}<ul>${list}</ul></div>`);
@@ -4327,14 +4404,14 @@ lucide/dist/esm/lucide.js:
           dom.prevLabel1.textContent = '近地点'; dom.prevVal1.textContent = Number.isFinite(res.finalElements.hp) ? `${res.finalElements.hp.toFixed(1)} km` : '逃逸';
           dom.prevLabel2.textContent = '远地点'; dom.prevVal2.textContent = Number.isFinite(res.finalElements.ha) ? `${res.finalElements.ha.toFixed(1)} km` : '逃逸';
         } else if (sc.type === 'deorbit') {
-          dom.hudCard1Label.textContent = '近地点高度';
+          dom.hudCard1Label.textContent = '理论近地点高度';
           dom.hudCard1Val.textContent = Number.isFinite(dispEl.hp) ? `${dispEl.hp.toFixed(1)} km` : '逃逸';
           setPill(dom.badgeCard1, dispEl.hp < ATM_ALT_KM, dispEl.hp < ATM_ALT_KM ? '<120km' : `差${(dispEl.hp - ATM_ALT_KM).toFixed(0)}km`);
           dom.hudCard2Label.textContent = '穿越 120 km 时刻';
           dom.hudCard2Val.textContent = res.entryEvent ? `T+${formatTimeMMSS(res.entryEvent.time)}` : '未穿越';
           setPill(dom.badgeCard2, !!res.entryEvent, res.entryEvent ? '按时穿越' : '未达标');
 
-          dom.prevLabel1.textContent = '近地点'; dom.prevVal1.textContent = `${res.finalElements.hp.toFixed(1)} km`;
+          dom.prevLabel1.textContent = '理论近地点'; dom.prevVal1.textContent = `${res.finalElements.hp.toFixed(1)} km`;
           dom.prevLabel2.textContent = '穿越时刻'; dom.prevVal2.textContent = res.entryEvent ? `T+${formatTimeMMSS(res.entryEvent.time)}` : '未穿越';
         } else if (sc.type === 'plane') {
           dom.hudCard1Label.textContent = '轨道倾角';
@@ -4350,9 +4427,9 @@ lucide/dist/esm/lucide.js:
         } else if (sc.type === 'debris') {
           const debSt = propagateTwoBody3D(sc.debrisR0, sc.debrisV0, state.simTime);
           const liveDist = v3Norm(v3Sub(live.r, debSt.r));
-          dom.hudCard1Label.textContent = '最小距离 DCA';
+          dom.hudCard1Label.textContent = res.entryEvent?'入界前 DCA':'最小距离 DCA';
           dom.hudCard1Val.textContent = `${res.debrisProfile.dcaKm.toFixed(1)} km`;
-          setPill(dom.badgeCard1, res.debrisProfile.dcaKm >= sc.safeDistKm, res.debrisProfile.dcaKm >= sc.safeDistKm ? '安全' : '碰撞风险');
+          setPill(dom.badgeCard1, !res.entryEvent && res.debrisProfile.dcaKm >= sc.safeDistKm, res.entryEvent?'窗口未完成':res.debrisProfile.dcaKm >= sc.safeDistKm ? '安全' : '碰撞风险');
           dom.hudCard2Label.textContent = '实时相对距离';
           dom.hudCard2Val.textContent = `${liveDist.toFixed(1)} km`;
           setPill(dom.badgeCard2, true, `TCA ${formatTimeMMSS(res.debrisProfile.tcaSec)}`);
@@ -4381,7 +4458,7 @@ lucide/dist/esm/lucide.js:
         dom.prevFuel.textContent = `${res.totalFuelUsed.toFixed(2)} kg`;
         dom.prevFuel.style.color=res.totalFuelUsed>sc.fuelBudgetKg?'#ff897c':'';
         const ok=stepReady()||res.passed;
-        dom.previewPassChip.textContent=res.timingError?'检查点火时间':isLunar()&&(res.crashed||!res.arrived)?res.status:res.crashed?'进入大气层':res.totalFuelUsed>sc.fuelBudgetKg?'燃料超支':stepReady()?'远地点达标':ok?'满足目标':firstStep()?(res.finalElements.ha>610?'远地点偏高':'待抬升远地点'):'待调整';
+        dom.previewPassChip.textContent=res.fuelFailure?'推进剂不足':res.lateBurn?'入界后未执行':res.nodeError?'无唯一交点':res.timingError?'检查点火时间':isLunar()&&(res.crashed||!res.arrived)?res.status:res.crashed?'进入大气层':res.totalFuelUsed>sc.fuelBudgetKg?'燃料超支':stepReady()?'远地点达标':ok?'满足目标':firstStep()?(res.finalElements.ha>610?'远地点偏高':'待抬升远地点'):'待调整';
         dom.previewPassChip.dataset.good=ok;
         for(const node of [dom.prevVal1,dom.prevVal2,dom.prevFuel]){
           node.innerHTML=node.textContent.replace(/ (kg|km)$/,' <small>$1</small>');

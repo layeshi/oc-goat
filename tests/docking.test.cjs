@@ -57,7 +57,10 @@ test('inclusive release limits and separate fuel and time constraints', () => {
   const limit=simulate(sc,{trim:ref.trim+sc.maxCm,angle:ref.angle-sc.maxDeg,speed:sc.maxSpeed});
   assert.ok(limit.go&&limit.passed);
   const fast=simulate(sc,{minutes:14});
-  assert.ok(!fast.passed&&fast.totalFuelUsed>sc.fuelBudgetKg);
+  assert.ok(!fast.passed && !fast.go && fast.fuelFailure);
+  assert.ok(fast.fuelFailure.requiredKg>sc.fuelBudgetKg);
+  assert.ok(fast.totalFuelUsed<=sc.fuelBudgetKg);
+  assert.equal(fast.stateAt(fast.endTime).lock,0);
   const late=simulate(sc,{minutes:38});
   assert.ok(!late.passed&&late.endTime>sc.deadlineSec);
   assert.deepEqual(scenario('hard').refBurns,sc.refBurns);

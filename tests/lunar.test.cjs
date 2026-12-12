@@ -35,12 +35,23 @@ test('miss, collision, flyby and fuel overrun do not pass', () => {
     assert.equal(res.totalDvMs,dv);
   }
   assert.equal(simulate(3086.1,0).status,'未捕获');
-  const crash = simulate(3086.1,-1200);
+  const denied=simulate(3086.1,-1200);
+  assert.equal(denied.fuelFailure.index,1);
+  assert.equal(denied.resolvedBurns.length,1);
+  assert.equal(denied.orbit,null);
+  assert.ok(!denied.passed && denied.totalFuelUsed<=sc.fuelBudgetKg);
+  // Supply enough propellant to actually execute the excessive brake.
+  const crash = resolveAndSimulate({...sc,fuelBudgetKg:900},
+    sc.refBurns.map((b,i)=>({...b,dvT:i?-1200:3086.1})));
   assert.equal(crash.status,'撞月');
   assert.equal(crash.resolvedBurns.length,2);
   assert.ok(Math.abs(moonRelative(sc,crash.stateAt(crash.endTime)).altitude)<1e-5);
   assert.ok(simulate(3086.1,-846).passed);
-  assert.equal(resolveAndSimulate({...sc,fuelBudgetKg:100},sc.refBurns).passed,false);
+  const blocked=resolveAndSimulate({...sc,fuelBudgetKg:100},sc.refBurns);
+  assert.equal(blocked.passed,false);
+  assert.equal(blocked.resolvedBurns.length,0);
+  assert.equal(blocked.totalFuelUsed,0);
+  assert.equal(blocked.stateAt(0).dvSoFar,0);
 });
 
 test('existing Earth orbit scenarios still accept their reference plans', () => {
