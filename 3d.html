@@ -28,7 +28,7 @@ nav button[aria-pressed=true]::after,.tabs button[aria-pressed=true]::after{cont
 .utilities{gap:12px}
 .utilities button{padding:8px;font-size:13px}
 #fullscreen{border:1px solid var(--line)}
-main{display:grid;grid-template-columns:minmax(0,1fr) clamp(400px,31%,490px);height:calc(100dvh - 68px);min-height:610px}
+main{display:grid;grid-template-columns:minmax(0,1fr) clamp(420px,33%,520px);height:calc(100dvh - 68px);min-height:610px}
 .stage,aside{min-width:0;display:flex;flex-direction:column;min-height:0}
 #viewport3d{flex:1;min-height:0;position:relative;isolation:isolate;overflow:hidden;background:#02050d}
 #viewport3d canvas,#labelsOverlay{position:absolute;inset:0;cursor:grab;touch-action:none}
@@ -145,7 +145,7 @@ h3{font-weight:600;gap:8px;font-size:15px}
 .num:focus-within{border-color:var(--a)}
 .num input:focus{outline:0}
 input[type=range]{appearance:none;width:100%;min-width:0;background:transparent;height:22px;cursor:pointer;display:block;position:relative;accent-color:var(--ac,var(--a))}
-input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:8px;background:linear-gradient(to right,var(--ac,var(--a)) var(--pct),#2b3b4e var(--pct))}
+input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:8px;background:linear-gradient(to right,#2b3b4e var(--lo,0%),var(--ac,var(--a)) var(--lo,0%),var(--ac,var(--a)) var(--hi,var(--pct,0%)),#2b3b4e var(--hi,var(--pct,0%)))}
 input[type=range]::-webkit-slider-thumb{appearance:none;width:16px;height:16px;border-radius:50%;margin-top:-5.5px;background:var(--ac,var(--a));border:2px solid #dcfff9;box-shadow:0 0 0 5px #5bffe316,0 0 12px #47f2da40}
 .channel input[type=range]{margin-top:12px}
 .scaleLabels{font-size:11px;color:#90a3b9}
@@ -446,6 +446,1387 @@ body[data-mode=practice] #teachingHintBox{font-size:13px;line-height:1.55;paddin
  .channel .between{flex-wrap:wrap}
  #activeBurnEditor .nudge button{font-size:10px}
 }
+
+/* ============================================================================
+   DUAL-DECK FLIGHT CONTROL TERMINAL (AVIONICS DISPLAY + SPACECRAFT CONSOLE)
+   ============================================================================ */
+:root{
+  --screen-bg:#040a12;
+  --screen-surface:#071321;
+  --screen-line:#162d42;
+  --chassis-top:#192331;
+  --chassis-mid:#121a26;
+  --chassis-bot:#0b111a;
+  --chassis-line:#2a3a4d;
+  --bay-bg:#0a111a;
+  --bay-line:#253548;
+  --amber:#ffb84d;
+  --amber-soft:#ffd694;
+  --coral:#ff7d95;
+  --violet:#b897ff;
+  --emerald:#3ce6a8;
+  --mono:"JetBrains Mono","SF Mono","Menlo","Cascadia Mono",Consolas,monospace;
+}
+
+#controlPanel{
+  --pad:18px;
+  position:relative;
+  border-left:1px solid #24364a;
+  background:#091019;
+  box-shadow:inset 1px 0 0 rgba(120,210,255,.06);
+  overflow:hidden;
+}
+#controlPanel[data-ready=true]{--panel-glow:rgba(70,232,213,.22)}
+#controlPanel[data-ready=false]{--panel-glow:rgba(255,184,77,.14)}
+#controlPanel[data-warn=true]{--panel-glow:rgba(255,100,124,.22)}
+
+/* --- TOP CHASSIS BAR --- */
+#controlPanel .panelBar{
+  padding:5px 14px;
+  background:linear-gradient(180deg,#1d2939 0%,#121c29 100%);
+  border-bottom:1px solid #060b12;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 1px 0 rgba(102,196,255,.12);
+  gap:8px;
+  min-height:38px;
+}
+#controlPanel #panelGrip{
+  gap:8px;
+  min-height:28px;
+  font-size:12px;
+  letter-spacing:.04em;
+  color:#d7e5f5;
+}
+#controlPanel #panelGrip::before{
+  width:10px;
+  height:16px;
+  opacity:.72;
+}
+.stationTag{
+  font:700 10px/1 var(--mono);
+  letter-spacing:.12em;
+  color:#76e7df;
+  background:#0a1f28;
+  border:1px solid #1e525c;
+  padding:3px 6px;
+  border-radius:4px;
+  box-shadow:inset 0 1px 3px rgba(0,0,0,.55);
+}
+.stationName{
+  font-weight:650;
+  font-size:13px;
+  letter-spacing:.04em;
+  color:#e4effb;
+}
+.statusBeacon{
+  width:7px;
+  height:7px;
+  border-radius:50%;
+  background:var(--a);
+  box-shadow:0 0 8px var(--a);
+  margin-left:2px;
+  flex:none;
+}
+#controlPanel[data-sim=running] .statusBeacon{
+  background:var(--emerald);
+  box-shadow:0 0 10px var(--emerald);
+  animation:beaconPulse 1.4s ease-in-out infinite;
+}
+#controlPanel[data-sim=paused] .statusBeacon{
+  background:var(--amber);
+  box-shadow:0 0 8px var(--amber);
+}
+#controlPanel[data-warn=true] .statusBeacon{
+  background:var(--coral);
+  box-shadow:0 0 9px var(--coral);
+}
+@keyframes beaconPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(.82)}}
+
+.panelActions{display:flex;align-items:center;gap:6px;flex:none}
+#controlPanel .panelBar button{
+  min-height:27px;
+  padding:0 9px;
+  font-size:12px;
+  font-weight:550;
+  border-radius:6px;
+  border:1px solid #2e4054;
+  background:linear-gradient(180deg,#1c2838,#121c29);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 1px 2px rgba(0,0,0,.45);
+  color:#bdd0e4;
+}
+#controlPanel .panelBar button:hover{
+  border-color:#496582;
+  background:linear-gradient(180deg,#243448,#172434);
+  color:#fff;
+}
+#controlPanel #btnAnswer{color:#ffd082;border-color:#5b4528;background:linear-gradient(180deg,#2a2117,#1b150f)}
+#controlPanel #btnAnswer:hover{border-color:#8a683a;color:#ffe6b8}
+#controlPanel #btnAnswer[aria-expanded=true]{
+  background:linear-gradient(180deg,#47331a,#2f2110);
+  border-color:var(--amber);
+  color:#fff1d6;
+  box-shadow:0 0 12px rgba(255,184,77,.24),inset 0 1px 0 rgba(255,230,180,.2);
+}
+.floating #controlPanel{
+  position:fixed;
+  z-index:20;
+  width:clamp(430px,34vw,530px);
+  height:clamp(620px,84dvh,920px);
+  border:1px solid #3c536b;
+  border-radius:14px;
+  box-shadow:0 24px 72px rgba(0,0,0,.82),0 0 0 1px rgba(86,229,210,.1),inset 0 1px 0 rgba(255,255,255,.1);
+}
+.floating #btnFloat{
+  color:var(--a)!important;
+  border-color:#2b6f71!important;
+  background:linear-gradient(180deg,#15353d,#0e242a)!important;
+}
+
+/* ============================================================================
+   ZONE 1: AVIONICS INFORMATION DISPLAY (信息展示区 · 玻璃态势屏)
+   ============================================================================ */
+.displayDeck{
+  position:relative;
+  flex:0 1 auto;
+  max-height:54%;
+  display:flex;
+  flex-direction:column;
+  min-height:0;
+  background:
+    linear-gradient(rgba(86,229,210,.028) 1px,transparent 1px) 0 0/22px 22px,
+    linear-gradient(90deg,rgba(86,229,210,.028) 1px,transparent 1px) 0 0/22px 22px,
+    radial-gradient(125% 110% at 50% -10%,#0b1e33 0%,#050c17 58%,#03070e 100%);
+  border-inline:2px solid #060d17;
+  box-shadow:inset 0 14px 28px -18px rgba(86,229,210,.2),inset 0 -14px 24px -14px rgba(0,0,0,.92);
+  overflow:hidden;
+}
+#controlPanel[data-tab=debrief][data-layout=balanced] .displayDeck,
+#controlPanel[data-tab=analysis][data-layout=balanced] .displayDeck{
+  max-height:60%;
+}
+#controlPanel[data-layout=display] .displayDeck{
+  flex:0 0 64%;
+  max-height:70%;
+}
+#controlPanel[data-layout=console] .displayDeck{
+  flex:0 1 auto;
+  max-height:29%;
+}
+#controlPanel[data-layout=custom] .displayDeck{
+  flex:0 0 var(--display-h,48%);
+  max-height:74%;
+  min-height:136px;
+}
+
+.deckTopBar{
+  flex:none;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  padding:7px var(--pad) 5px;
+  border-bottom:1px solid rgba(56,120,160,.18);
+  background:linear-gradient(180deg,rgba(12,29,48,.78),rgba(5,12,22,.35));
+}
+.deckLabel{
+  display:flex;
+  align-items:center;
+  gap:7px;
+  font:600 10.5px/1 var(--mono);
+  letter-spacing:.11em;
+  color:#79a8c9;
+  text-transform:uppercase;
+}
+.deckLabel .ledDot{
+  width:6px;
+  height:6px;
+  border-radius:50%;
+  background:#56e5d2;
+  box-shadow:0 0 7px rgba(86,229,210,.8);
+}
+
+#controlPanel #previewPassChip{
+  font:650 11px/1 var(--mono);
+  letter-spacing:.03em;
+  padding:4px 9px;
+  border-radius:4px;
+  border:1px solid rgba(255,184,77,.42);
+  background:rgba(68,45,16,.55);
+  color:#ffd082;
+  gap:6px;
+  box-shadow:inset 0 0 10px rgba(255,184,77,.1);
+}
+#controlPanel #previewPassChip:before{
+  width:6px;
+  height:6px;
+  border-radius:50%;
+  background:currentColor;
+  box-shadow:0 0 7px currentColor;
+}
+#controlPanel #previewPassChip[data-good=true]{
+  border-color:rgba(70,232,213,.48);
+  background:rgba(13,66,68,.55);
+  color:#74f5e5;
+  box-shadow:0 0 12px rgba(70,232,213,.16),inset 0 0 10px rgba(70,232,213,.12);
+}
+#controlPanel[data-warn=true] #previewPassChip:not([data-good=true]){
+  border-color:rgba(255,112,138,.52);
+  background:rgba(74,16,32,.62);
+  color:#ff9cae;
+}
+
+/* Compact Mission Header inside Display Deck */
+#controlPanel #workbenchHeader{
+  flex:none;
+  padding:9px var(--pad) 8px;
+  border-bottom:1px solid rgba(36,64,92,.45);
+}
+#controlPanel #workbenchHeader .lessonHeadRow{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+}
+#controlPanel #workbenchHeader h2{
+  font-size:16px;
+  font-weight:650;
+  margin:3px 0 2px;
+  letter-spacing:.02em;
+  color:#eff8ff;
+}
+#controlPanel #workbenchHeader .kicker{
+  font-size:11px;
+  letter-spacing:.12em;
+}
+#controlPanel #workbenchHeader .kicker button{
+  padding:2px 7px;
+  border:1px solid #214056;
+  background:#081829;
+  border-radius:5px;
+  color:#9dc4df;
+}
+#controlPanel #workbenchHeader .kicker button:hover{color:#fff;border-color:var(--a)}
+#controlPanel #workbenchHeader .route{
+  font-size:13px;
+  gap:8px;
+  color:#d9eeff;
+}
+#controlPanel #workbenchHeader .route span{font-size:11.5px;padding-left:8px}
+#controlPanel #workbenchHeader .steps{
+  margin:8px 0 0;
+  gap:6px;
+  font-size:11.5px;
+}
+#controlPanel #workbenchHeader .steps b{width:19px;height:19px;font-size:11px}
+
+/* Practice Mission Selector + Seed Bar (compact & airy) */
+#controlPanel #chooseMission{
+  padding:5px 9px;
+  gap:9px;
+  border-radius:8px;
+  border:1px solid #23435b;
+  background:linear-gradient(105deg,rgba(15,47,63,.72),rgba(9,23,39,.85));
+}
+#controlPanel #chooseMission b{font-size:14.5px;letter-spacing:.02em;color:#f0f8ff}
+#controlPanel #chooseMission span{font-size:11.5px;color:var(--a);padding:2px 7px;border-radius:4px;background:rgba(86,229,210,.1);border:1px solid rgba(86,229,210,.25)}
+#controlPanel #chooseMission svg.orbitMark{width:38px;height:28px;border-radius:5px}
+.missionConfigRow{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:6px;
+  margin-top:7px;
+  flex-wrap:wrap;
+}
+.diffGroup{
+  display:flex;
+  align-items:center;
+  gap:2px;
+  background:#050d18;
+  border:1px solid #1d3349;
+  border-radius:6px;
+  padding:2px;
+}
+.diffGroup .levelTitle{font-size:11px;color:#7895b2;padding:0 5px}
+#controlPanel .diff-btn{
+  padding:3px 7px;
+  font-size:11.5px;
+  border-radius:4px;
+  color:#9bb2c9;
+  background:transparent;
+}
+#controlPanel .diff-btn[aria-pressed=true]{
+  background:#143846;
+  color:#79f4e4;
+  font-weight:650;
+  box-shadow:inset 0 0 0 1px rgba(86,229,210,.35);
+}
+.seedGroup{display:flex;align-items:center;gap:4px}
+#controlPanel #seedInput{
+  width:clamp(68px,5.8vw,88px);
+  padding:3px 7px;
+  border-radius:5px;
+  background:#040a12;
+  border:1px solid #22384e;
+  font:11.5px var(--mono);
+  color:#d9eeff;
+}
+#controlPanel #seedInput:focus{outline:none;border-color:var(--a)}
+#controlPanel #btnLoadSeed,#controlPanel #btnNewRandom{
+  padding:3px 8px;
+  font-size:11.5px;
+  border-radius:5px;
+  height:25px;
+}
+#controlPanel #btnLoadSeed{
+  background:#0d1e30;
+  border:1px solid #264059;
+  color:#c5dcf2;
+}
+#controlPanel #btnLoadSeed:hover{border-color:#4d769b;color:#fff}
+#controlPanel #btnNewRandom{
+  background:rgba(86,229,210,.16);
+  border:1px solid rgba(86,229,210,.45);
+  color:#7cf5e6;
+  font-weight:600;
+}
+#controlPanel #btnNewRandom:hover{background:rgba(86,229,210,.26);color:#fff}
+#controlPanel #btnNewRandom svg{width:13px;height:13px}
+
+/* Always-Visible Prediction Telemetry Strip inside Display Deck */
+.predictStrip{
+  flex:none;
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  border-bottom:1px solid var(--screen-line);
+  background:rgba(4,10,18,.82);
+}
+.predictCell{
+  padding:7px 10px 8px;
+  border-right:1px solid rgba(30,56,82,.55);
+  min-width:0;
+}
+.predictCell:last-child{border-right:0}
+.predictCell label{
+  display:block;
+  font-size:10.5px;
+  letter-spacing:.03em;
+  color:#7e9cb8;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.predictCell strong{
+  display:block;
+  margin-top:2px;
+  font:600 15.5px/1.25 var(--mono);
+  color:#e8f6ff;
+  letter-spacing:-.03em;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  text-shadow:0 0 12px rgba(102,196,255,.18);
+}
+.predictCell strong small{
+  font:500 11px var(--mono);
+  color:#84a3bf;
+}
+
+/* MFD Screen Softkey Tabs */
+#controlPanel .mfdTabs{
+  flex:none;
+  min-height:34px;
+  padding:0 var(--pad);
+  gap:4px;
+  border-bottom:1px solid #162c42;
+  background:rgba(6,15,26,.92);
+}
+#controlPanel .mfdTabs button{
+  height:34px;
+  padding:0 10px!important;
+  font-size:12.5px!important;
+  font-weight:550;
+  color:#84a0bc;
+  gap:6px;
+  border-radius:0!important;
+  position:relative;
+}
+#controlPanel .mfdTabs button svg{width:14px;height:14px;opacity:.85}
+#controlPanel .mfdTabs button:hover{color:#dceeff;background:rgba(86,229,210,.06)!important}
+#controlPanel .mfdTabs button[aria-pressed=true]{
+  color:#6ef2e2;
+  background:linear-gradient(180deg,rgba(86,229,210,.12),rgba(86,229,210,.02))!important;
+}
+#controlPanel .mfdTabs button[aria-pressed=true]::after{
+  content:'';
+  position:absolute;
+  inset:auto 0 0;
+  height:2px;
+  background:var(--a);
+  box-shadow:0 0 10px rgba(86,229,210,.7);
+}
+#controlPanel #inspectPlan{margin-left:0;color:#84a0bc;font-size:12.5px!important}
+#controlPanel #debriefDot{
+  width:6px;
+  height:6px;
+  border-radius:50%;
+  background:var(--amber);
+  box-shadow:0 0 8px var(--amber);
+  display:inline-block;
+}
+
+/* Scrollable Glass Information Viewport */
+#controlPanel #scrollBody.mfdScreen{
+  position:relative;
+  flex:1 1 auto;
+  min-height:0;
+  overflow-y:auto;
+  padding:11px var(--pad) 13px;
+  scrollbar-width:thin;
+  scrollbar-color:#233e57 transparent;
+}
+#controlPanel #tabPanelPlanner{display:grid;gap:11px;grid-template-columns:minmax(0,1fr)}
+#controlPanel #tabPanelAnalysis{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+
+#controlPanel #teachingHintBox{
+  display:flex;
+  align-items:flex-start;
+  gap:9px;
+  padding:9px 11px;
+  border-radius:7px;
+  border:1px solid rgba(56,162,158,.32);
+  border-left:3px solid var(--a);
+  background:linear-gradient(90deg,rgba(14,50,58,.58),rgba(7,21,34,.72));
+  color:#cde8ec;
+  font-size:12.5px;
+  line-height:1.62;
+}
+#controlPanel #teachingHintBox svg{width:15px;height:15px;color:var(--a);margin-top:2px;flex:none}
+#controlPanel #teachingHintBox strong{color:#7af5e5;font-weight:650}
+
+#controlPanel .refData{
+  margin-bottom:10px;
+  border:1px solid rgba(255,184,77,.42);
+  border-left:3px solid var(--amber);
+  background:linear-gradient(180deg,rgba(46,32,14,.78),rgba(24,18,12,.88));
+  border-radius:8px;
+  padding:10px 12px;
+  color:#f3dfc2;
+  font-size:12.5px;
+  box-shadow:inset 0 0 18px rgba(255,184,77,.07);
+}
+#controlPanel .refData h3{color:#ffcf80;font-size:13px;margin-bottom:5px;letter-spacing:.03em}
+#controlPanel .refData li{padding:3px 0;border-bottom:1px solid rgba(255,184,77,.12)}
+#controlPanel .refData li:last-child{border-bottom:0}
+#controlPanel .refData b{font-size:12.5px;color:#fff4df}
+
+#controlPanel #profile{
+  border:1px solid #183047;
+  background:rgba(6,15,27,.86);
+  border-radius:8px;
+  padding:8px 10px;
+}
+#controlPanel #profile:empty{display:none}
+#controlPanel #profile h3{font-size:12.5px;color:#d8ecff}
+#controlPanel #profile>svg{margin-top:4px;height:auto;max-height:96px}
+#controlPanel #debrisChartBox{
+  border:1px solid #2b2336;
+  background:rgba(10,14,26,.88);
+  border-radius:8px;
+  padding:8px 10px;
+}
+#controlPanel #debrisChartBox>svg{height:96px}
+#controlPanel .readout{
+  border:1px solid #1a3249;
+  background:rgba(6,15,26,.85);
+  border-radius:8px;
+  padding:9px 11px;
+  font-size:12.5px;
+}
+#controlPanel .readout h3{font-size:12.5px;color:#dff0ff;margin-bottom:5px}
+#controlPanel .readout div{padding:4px 0;border-bottom:1px solid rgba(30,54,78,.55)}
+#controlPanel .missionStats{
+  font:12px/1.6 var(--mono);
+  padding:7px 10px;
+  background:rgba(7,22,36,.85);
+  border:1px solid #1b3b54;
+  border-radius:6px;
+  color:#cbe6ff;
+}
+#controlPanel .lunarStats{margin-top:8px;gap:6px}
+#controlPanel .lunarStats>div{
+  background:rgba(4,12,22,.85);
+  border:1px solid #183047;
+  border-radius:6px;
+  padding:6px 8px;
+  font-size:11px;
+}
+#controlPanel .lunarStats b{font-size:13px;margin-top:2px}
+#controlPanel #returnEvents{margin-top:8px;gap:4px}
+#controlPanel #returnEvents button{
+  padding:5px 2px;
+  border-radius:5px;
+  border:1px solid #1e3850;
+  background:#081626;
+  font-size:11px;
+}
+#controlPanel #returnEvents button[aria-current=true]{
+  border-color:var(--a);
+  background:#0f343c;
+  color:#84f7e8;
+}
+
+.briefCard{
+  border:1px solid #1b334a;
+  background:rgba(6,15,27,.86);
+  border-radius:8px;
+  padding:11px 12px;
+}
+.briefCardHead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px}
+.briefTitle{font-size:13.5px;font-weight:650;color:#ecf6ff;display:flex;align-items:center;gap:7px}
+.briefTitle svg{color:var(--emerald);width:15px;height:15px}
+.seedPill{
+  font:600 11px var(--mono);
+  padding:2px 7px;
+  border-radius:4px;
+  background:#0a192b;
+  border:1px solid #243f59;
+  color:#9ec5e6;
+}
+.briefDesc{font-size:12.5px;line-height:1.62;color:#c8dced;margin-bottom:10px}
+.targetMatrix{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;font-size:12.5px}
+
+/* ============================================================================
+   PHYSICAL TITANIUM BULKHEAD DIVIDER RAIL (物理控制台隔梁)
+   ============================================================================ */
+.deckDivider{
+  flex:none;
+  height:28px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  padding:0 12px;
+  background:
+    repeating-linear-gradient(90deg,rgba(255,255,255,.02) 0 2px,transparent 2px 6px),
+    linear-gradient(180deg,#29374a 0%,#1a2433 48%,#0f1722 100%);
+  border-top:1px solid #41566f;
+  border-bottom:1px solid #05090f;
+  box-shadow:0 3px 10px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.12);
+  user-select:none;
+  position:relative;
+  z-index:2;
+}
+.dividerTitle{
+  display:flex;
+  align-items:center;
+  gap:7px;
+  min-width:0;
+  cursor:ns-resize;
+  flex:1;
+  height:100%;
+  touch-action:none;
+}
+.dividerTitle .rivet{
+  width:7px;
+  height:7px;
+  border-radius:50%;
+  background:radial-gradient(circle at 35% 35%,#68809b,#1a2431 72%);
+  border:1px solid #0a1017;
+  box-shadow:0 1px 0 rgba(255,255,255,.16);
+  flex:none;
+}
+.dividerText{
+  font:700 10.5px/1 var(--mono);
+  letter-spacing:.12em;
+  color:#c6d9ec;
+  text-shadow:0 1px 1px rgba(0,0,0,.8);
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.dividerGripLines{
+  width:24px;
+  height:9px;
+  margin-left:auto;
+  margin-right:4px;
+  background:repeating-linear-gradient(180deg,rgba(190,215,240,.42) 0 1px,transparent 1px 4px);
+  opacity:.75;
+  flex:none;
+}
+.dividerTitle:hover .dividerGripLines{opacity:1}
+
+.layoutSwitch{
+  display:flex;
+  align-items:center;
+  gap:2px;
+  padding:2px;
+  border-radius:5px;
+  background:#0a111a;
+  border:1px solid #29394d;
+  box-shadow:inset 0 1px 3px rgba(0,0,0,.7);
+  flex:none;
+}
+.layoutSwitch button{
+  padding:2px 6px;
+  font:600 10.5px/1.2 "PingFang SC",sans-serif;
+  border-radius:3px;
+  color:#8da3bb;
+  background:transparent;
+}
+.layoutSwitch button:hover{color:#fff;background:#1a2838}
+.layoutSwitch button[aria-pressed=true]{
+  background:linear-gradient(180deg,#274859,#18313f);
+  color:#7ef4e5;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 0 6px rgba(86,229,210,.18);
+}
+
+/* ============================================================================
+   ZONE 2: IMMERSIVE SPACECRAFT / MISSION CONTROL CONSOLE (飞控操作控制区)
+   ============================================================================ */
+.consoleDeck{
+  position:relative;
+  flex:1 1 0;
+  min-height:190px;
+  display:flex;
+  flex-direction:column;
+  background:
+    radial-gradient(90% 45% at 50% 0%,var(--panel-glow,rgba(86,229,210,.12)),transparent 72%),
+    repeating-linear-gradient(135deg,rgba(255,255,255,.011) 0 1px,transparent 1px 7px),
+    linear-gradient(180deg,var(--chassis-top) 0%,var(--chassis-mid) 46%,var(--chassis-bot) 100%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.07);
+  overflow:hidden;
+}
+/* Machined chassis corner fasteners */
+.consoleDeck::before,.consoleDeck::after{
+  content:'';
+  position:absolute;
+  top:7px;
+  width:6px;
+  height:6px;
+  border-radius:50%;
+  background:radial-gradient(circle at 35% 35%,#586f88,#141d28 75%);
+  border:1px solid #080d14;
+  box-shadow:0 1px 0 rgba(255,255,255,.12);
+  pointer-events:none;
+  z-index:3;
+}
+.consoleDeck::before{left:6px}
+.consoleDeck::after{right:6px}
+
+/* Console Sub-Header: Burn Bank + Flight Mode Rocker Switch */
+.consoleTopBar{
+  flex:none;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  padding:8px var(--pad) 7px;
+  background:linear-gradient(180deg,rgba(10,16,25,.65),rgba(10,16,25,.28));
+  border-bottom:1px solid rgba(46,65,86,.6);
+  box-shadow:0 1px 0 rgba(255,255,255,.03);
+  flex-wrap:wrap;
+}
+.consoleTopLeft{display:flex;align-items:center;gap:6px;min-width:0;flex:1 1 auto}
+.consoleStationLabel{
+  display:flex;
+  align-items:center;
+  gap:7px;
+  font:650 11.5px/1 var(--mono);
+  letter-spacing:.08em;
+  color:#9bb6d1;
+  text-transform:uppercase;
+}
+.consoleStationLabel .stationPip{
+  width:6px;
+  height:6px;
+  border-radius:2px;
+  background:var(--amber);
+  box-shadow:0 0 7px rgba(255,184,77,.65);
+}
+.burns:not([hidden]) + .consoleStationLabel{display:none}
+
+/* Illuminated Burn Sequence Pushbuttons */
+#controlPanel .burns{gap:6px;flex-wrap:wrap}
+#controlPanel #burnTabsRow{gap:5px}
+#controlPanel #burnTabsRow button{
+  position:relative;
+  padding:5px 9px 4px;
+  border-radius:5px;
+  border:1px solid #2f4055;
+  background:linear-gradient(180deg,#1c2838,#111a26);
+  color:#b3c7dc;
+  font:600 12px/1.2 var(--mono);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 2px 3px rgba(0,0,0,.5);
+  overflow:hidden;
+}
+#controlPanel #burnTabsRow button::before{
+  content:'';
+  position:absolute;
+  top:0;left:4px;right:4px;
+  height:2px;
+  border-radius:0 0 2px 2px;
+  background:#364960;
+}
+#controlPanel #burnTabsRow button:hover{border-color:#5b7796;color:#fff}
+#controlPanel #burnTabsRow button[aria-pressed=true]{
+  background:linear-gradient(180deg,#3a2915,#24190c);
+  border-color:#a67638;
+  color:#ffdc9e;
+  transform:translateY(1px);
+  box-shadow:inset 0 2px 5px rgba(0,0,0,.45),0 0 12px rgba(255,184,77,.18);
+}
+#controlPanel #burnTabsRow button[aria-pressed=true]::before{
+  background:var(--amber);
+  box-shadow:0 0 8px var(--amber);
+}
+#controlPanel #burnTabsRow span{font-size:10.5px;opacity:.85}
+#controlPanel #btnAddBurn{
+  padding:4px 8px;
+  font-size:11.5px;
+  border-radius:5px;
+  border:1px dashed #2e5c64;
+  background:rgba(16,44,51,.48);
+  color:#6cecdb;
+}
+#controlPanel #btnAddBurn:hover{border-style:solid;border-color:var(--a);background:#153c44;color:#fff}
+#controlPanel #btnAddBurn svg{width:13px;height:13px}
+
+/* Flight Control Mode Rocker Switch (入门 / 进阶) */
+#consoleModeHost{flex:none;margin-left:auto}
+.modeRocker{
+  display:inline-flex;
+  align-items:center;
+  gap:3px;
+  padding:2px;
+  border-radius:6px;
+  background:#070d15;
+  border:1px solid #2b3c50;
+  box-shadow:inset 0 2px 5px rgba(0,0,0,.78),0 1px 0 rgba(255,255,255,.06);
+}
+.modeRocker button{
+  position:relative;
+  padding:4px 11px;
+  border-radius:4px;
+  font-size:11.5px;
+  font-weight:650;
+  color:#849cb5;
+  background:transparent;
+  letter-spacing:.03em;
+}
+.modeRocker button:hover{color:#dcebfb;background:#142030}
+.modeRocker button[data-control=basic][aria-pressed=true]{
+  background:linear-gradient(180deg,#1d565e,#11373d);
+  color:#9ffdf0;
+  box-shadow:inset 0 1px 0 rgba(190,255,247,.32),0 0 10px rgba(70,232,213,.24);
+}
+.modeRocker button[data-control=pro][aria-pressed=true]{
+  background:linear-gradient(180deg,#61421a,#3f290e);
+  color:#ffe2a8;
+  box-shadow:inset 0 1px 0 rgba(255,228,175,.32),0 0 10px rgba(255,184,77,.25);
+}
+.modeTagLesson{
+  font:600 10.5px/1 var(--mono);
+  letter-spacing:.09em;
+  color:#72e7db;
+  padding:4px 8px;
+  border-radius:4px;
+  border:1px solid #23535b;
+  background:#0a2229;
+}
+
+/* Scrollable Hardware Console Bay */
+.consoleBay{
+  flex:1 1 0;
+  min-height:0;
+  overflow-y:auto;
+  padding:11px var(--pad) 13px;
+  scrollbar-width:thin;
+  scrollbar-color:#30455c transparent;
+}
+.consoleDeck[data-locked=true] .consoleBay{
+  background:repeating-linear-gradient(-45deg,rgba(255,184,77,.03) 0 10px,transparent 10px 20px);
+}
+
+/* Master Caution Interlock Notice */
+#controlPanel #planNotice{
+  margin-bottom:10px;
+  padding:10px 12px;
+  border-radius:7px;
+  border:1px solid rgba(255,184,77,.46);
+  border-left:4px solid var(--amber);
+  background:linear-gradient(180deg,#2a1f12,#1b140c);
+  color:#ffd999;
+  font-size:12.5px;
+  line-height:1.58;
+  box-shadow:inset 0 1px 0 rgba(255,220,160,.12),0 4px 12px rgba(0,0,0,.35);
+}
+#controlPanel #planNotice button{
+  margin-top:8px;
+  padding:6px 11px;
+  border-radius:5px;
+  border:1px solid rgba(255,184,77,.55);
+  background:linear-gradient(180deg,#4a3418,#31220f);
+  color:#ffebc7;
+  font-weight:600;
+  box-shadow:0 2px 0 #140e06;
+}
+#controlPanel #planNotice button:hover{background:linear-gradient(180deg,#5d4220,#3d2b13);color:#fff}
+
+/* Burn Header Plate */
+#controlPanel #activeBurnEditor .burnTitle{
+  padding:7px 10px;
+  border-radius:7px;
+  background:linear-gradient(180deg,#182434,#111a26);
+  border:1px solid #2c3e52;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 2px 5px rgba(0,0,0,.35);
+  gap:8px;
+  margin-bottom:9px;
+}
+#controlPanel .burnTitle h3{font-size:13.5px;color:#edf6ff;gap:7px}
+#controlPanel .burnTitle b{
+  padding:3px 7px;
+  border-radius:4px;
+  font:700 12px/1 var(--mono);
+  background:linear-gradient(180deg,#513819,#36240f);
+  border:1px solid #966a31;
+  color:#ffe0a3;
+  box-shadow:0 0 8px rgba(255,184,77,.18);
+}
+#controlPanel #activeBurnTimeText,#controlPanel #activeBurnFuelText{
+  font:600 11.5px var(--mono);
+  padding:2px 6px;
+  border-radius:4px;
+  background:#070e17;
+  border:1px solid #223447;
+  color:#9ec6e4;
+}
+#controlPanel #activeBurnFuelText{color:#ffc978}
+#controlPanel #btnDeleteActiveBurn{
+  padding:4px 6px;
+  border-radius:5px;
+  border:1px solid #4c2934;
+  background:#231218;
+  color:#ff8ea2;
+}
+#controlPanel #btnDeleteActiveBurn:hover{background:#3a1822;border-color:#ff7d95;color:#fff}
+
+/* Illuminated Timing Push-Switch Bank */
+#controlPanel #activeBurnEditor .timing{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:5px;
+  margin-top:0;
+  margin-bottom:8px;
+  padding:6px;
+  border-radius:7px;
+  background:#091019;
+  border:1px solid #213042;
+  box-shadow:inset 0 2px 6px rgba(0,0,0,.65);
+}
+#controlPanel #activeBurnEditor .timing button{
+  position:relative;
+  padding:7px 4px 6px;
+  font-size:11.5px;
+  font-weight:550;
+  border-radius:5px;
+  border:1px solid #2b3c4f;
+  background:linear-gradient(180deg,#1d2939,#131c28);
+  color:#b6cbe0;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 2px 0 #070c12;
+}
+#controlPanel #activeBurnEditor .timing button::before{
+  content:'';
+  position:absolute;
+  top:2px;left:28%;right:28%;
+  height:2px;
+  border-radius:2px;
+  background:#34475c;
+}
+#controlPanel #activeBurnEditor .timing button:hover{
+  border-color:#4b6a88;
+  color:#fff;
+}
+#controlPanel #activeBurnEditor .timing button[aria-pressed=true]{
+  background:linear-gradient(180deg,#163e47,#0f2b32);
+  border-color:#3ec4b8;
+  color:#9ffdf1;
+  transform:translateY(1px);
+  box-shadow:inset 0 2px 5px rgba(0,0,0,.45),0 0 10px rgba(70,232,213,.2);
+}
+#controlPanel #activeBurnEditor .timing button[aria-pressed=true]::before{
+  background:var(--a);
+  box-shadow:0 0 8px var(--a);
+}
+
+/* Recessed Instrument Bay (Channel / Mission Field / Lunar Step Module) */
+#controlPanel .channel,#controlPanel .consoleModule{
+  position:relative;
+  margin-top:9px;
+  padding:10px 11px 10px 14px;
+  border-radius:8px;
+  background:linear-gradient(180deg,#0c131d 0%,#080e16 100%);
+  border:1px solid var(--bay-line);
+  box-shadow:inset 0 2px 8px rgba(0,0,0,.62),0 1px 0 rgba(255,255,255,.05);
+  --ac:var(--a);
+}
+#controlPanel .channel:first-child,#controlPanel .consoleModule:first-child{margin-top:0}
+#controlPanel .channel::before,#controlPanel .consoleModule::before{
+  content:'';
+  position:absolute;
+  left:0;top:7px;bottom:7px;
+  width:3px;
+  border-radius:0 3px 3px 0;
+  background:var(--ac);
+  box-shadow:0 0 9px var(--ac);
+  opacity:.88;
+}
+#controlPanel .chN{--ac:var(--violet)}
+#controlPanel .chR{--ac:var(--coral)}
+#controlPanel .chAmber{--ac:var(--amber)}
+#controlPanel .channel label{
+  font-size:12.5px;
+  font-weight:600;
+  color:#d7e7f8;
+  letter-spacing:.02em;
+}
+#controlPanel .channel label span{
+  color:var(--ac);
+  font-family:var(--mono);
+  font-size:12px;
+  margin-left:5px;
+}
+
+/* Precision Recessed OLED Digital Counter (.num) */
+#controlPanel .num{
+  border:1px solid #2b3f54;
+  border-radius:6px;
+  background:linear-gradient(180deg,#03070d,#07101c);
+  padding:4px 8px;
+  color:#7996b3;
+  font:600 11.5px var(--mono);
+  gap:5px;
+  box-shadow:inset 0 2px 6px rgba(0,0,0,.85),0 1px 0 rgba(255,255,255,.06);
+}
+#controlPanel .num input{
+  width:78px;
+  font:700 15px/1.2 var(--mono);
+  color:var(--ac,var(--a));
+  text-shadow:0 0 10px color-mix(in srgb,var(--ac,var(--a)) 45%,transparent);
+}
+#controlPanel .num:focus-within{
+  border-color:var(--ac,var(--a));
+  box-shadow:inset 0 2px 6px rgba(0,0,0,.85),0 0 0 2px color-mix(in srgb,var(--ac,var(--a)) 26%,transparent);
+}
+
+/* Tactile Aerospace Linear Throttle Fader (Scoped to #controlPanel) */
+#controlPanel input[type=range]{
+  height:26px;
+  margin-top:8px;
+  background-image:repeating-linear-gradient(90deg,rgba(145,178,210,.22) 0 1px,transparent 1px 10%);
+  background-size:calc(100% - 14px) 5px;
+  background-position:7px 100%;
+  background-repeat:no-repeat;
+}
+#controlPanel input[type=range]::-webkit-slider-runnable-track{
+  height:7px;
+  border-radius:4px;
+  border:1px solid #1e2c3d;
+  box-shadow:inset 0 2px 4px rgba(0,0,0,.85);
+  background:linear-gradient(to right,#060c14 var(--lo,0%),var(--ac,var(--a)) var(--lo,0%),var(--ac,var(--a)) var(--hi,var(--pct,0%)),#060c14 var(--hi,var(--pct,0%)));
+}
+#controlPanel input[type=range]::-webkit-slider-thumb{
+  appearance:none;
+  width:15px;
+  height:22px;
+  border-radius:3px;
+  margin-top:-8.5px;
+  border:1px solid #5c738c;
+  background:
+    linear-gradient(90deg,transparent 42%,var(--ac,var(--a)) 42%,var(--ac,var(--a)) 58%,transparent 58%),
+    linear-gradient(180deg,#4a5d73 0%,#263344 48%,#16202d 100%);
+  box-shadow:0 2px 6px rgba(0,0,0,.8),0 0 10px color-mix(in srgb,var(--ac,var(--a)) 38%,transparent),inset 0 1px 0 rgba(255,255,255,.35);
+}
+#controlPanel input[type=range]:hover::-webkit-slider-thumb{
+  border-color:var(--ac,var(--a));
+  box-shadow:0 2px 8px rgba(0,0,0,.85),0 0 14px color-mix(in srgb,var(--ac,var(--a)) 60%,transparent),inset 0 1px 0 rgba(255,255,255,.45);
+}
+#controlPanel input[type=range]::-moz-range-track{
+  height:7px;
+  border-radius:4px;
+  border:1px solid #1e2c3d;
+  background:#060c14;
+}
+#controlPanel input[type=range]::-moz-range-thumb{
+  width:15px;
+  height:22px;
+  border-radius:3px;
+  border:1px solid #5c738c;
+  background:
+    linear-gradient(90deg,transparent 42%,var(--ac,var(--a)) 42%,var(--ac,var(--a)) 58%,transparent 58%),
+    linear-gradient(180deg,#4a5d73 0%,#263344 48%,#16202d 100%);
+  box-shadow:0 2px 6px rgba(0,0,0,.8);
+}
+
+#controlPanel .scaleLabels{
+  font-size:10.5px;
+  color:#7993ad;
+  margin-top:2px;
+}
+
+/* Precision DSKY Micro-Trim Keybank (.nudge) */
+#controlPanel #activeBurnEditor .nudge{
+  display:grid;
+  grid-template-columns:repeat(7,minmax(0,1fr));
+  gap:4px;
+  margin-top:9px;
+}
+#controlPanel #activeBurnEditor .nudge button{
+  padding:6px 0;
+  border-radius:5px;
+  border:1px solid #2b3c50;
+  background:linear-gradient(180deg,#1d2a3b 0%,#121b27 100%);
+  color:#c8daec;
+  font:600 11px/1.3 var(--mono);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 2px 0 #060a10;
+}
+#controlPanel #activeBurnEditor .nudge button:nth-child(4){
+  background:linear-gradient(180deg,#243142 0%,#16202e 100%);
+  color:#eef6ff;
+  border-color:#3a4f67;
+  font-family:"PingFang SC",sans-serif;
+}
+#controlPanel #activeBurnEditor .nudge button:nth-child(n+5){
+  color:var(--ac);
+  border-color:color-mix(in srgb,var(--ac) 34%,#2b3c50);
+}
+#controlPanel #activeBurnEditor .nudge button:hover{
+  background:linear-gradient(180deg,#27394f 0%,#192636 100%);
+  border-color:var(--ac);
+  color:#fff;
+}
+#controlPanel #activeBurnEditor .nudge button:active{
+  transform:translateY(1px);
+  box-shadow:inset 0 2px 4px rgba(0,0,0,.65);
+}
+
+/* Action Keys (GNC Compute / Auto Circularize / Nominal) */
+#controlPanel .actionBtn,#controlPanel #dockNominal,#controlPanel #returnNominal{
+  padding:6px 11px;
+  border-radius:6px;
+  border:1px solid #2f656e;
+  background:linear-gradient(180deg,#183a44 0%,#10272f 100%);
+  color:#85f7e9;
+  font-size:12px;
+  font-weight:600;
+  box-shadow:inset 0 1px 0 rgba(165,255,244,.16),0 2px 0 #071217;
+}
+#controlPanel .actionBtn:hover,#controlPanel #dockNominal:hover,#controlPanel #returnNominal:hover{
+  border-color:var(--a);
+  background:linear-gradient(180deg,#204c59 0%,#14333d 100%);
+  color:#fff;
+}
+#controlPanel .actionBtn[aria-pressed=true]{
+  border-color:var(--amber);
+  background:linear-gradient(180deg,#47331a,#2c1f0f);
+  color:#ffe3ab;
+}
+
+#controlPanel .commandNote{
+  margin-top:6px;
+  font-size:11.5px;
+  line-height:1.55;
+  color:#89a3bd;
+}
+#controlPanel .commandNote b{font-size:12px;color:#d6eeff}
+#controlPanel .cmdRow{margin-top:8px;gap:8px}
+#controlPanel #activeBurnEditor>.cmdRow{
+  padding:7px 10px;
+  border-radius:7px;
+  background:linear-gradient(180deg,#0c131d,#080e16);
+  border:1px solid #223245;
+  box-shadow:inset 0 2px 5px rgba(0,0,0,.55);
+  font-size:12.5px;
+  color:#d7e7f8;
+}
+#controlPanel #missionEditor>h3,#controlPanel #activeBurnEditor>h3{
+  font-size:13px;
+  color:#dfeeff;
+  letter-spacing:.03em;
+  margin-bottom:8px;
+}
+
+/* Docking & Reentry Fader Strips + Interlock Panel + Cockpit Toggle Switches */
+#controlPanel .dockControl{
+  margin-top:7px;
+  padding:7px 10px;
+  border-radius:7px;
+  background:linear-gradient(180deg,#0c131d,#080e16);
+  border:1px solid #223245;
+  box-shadow:inset 0 2px 5px rgba(0,0,0,.55);
+  grid-template-columns:88px minmax(40px,1fr) 82px;
+  gap:8px;
+  font-size:12.5px;
+}
+#controlPanel .dockControl input[type=range]{margin-top:0;height:24px}
+#controlPanel .dockControl output{
+  font:700 12.5px var(--mono);
+  color:#79e9df;
+  background:#040911;
+  border:1px solid #213447;
+  border-radius:5px;
+  padding:3px 6px;
+  text-align:right;
+}
+body[data-control=pro] #controlPanel .dockControl{grid-template-columns:88px minmax(42px,1fr) 92px}
+#controlPanel .dockCheck{
+  margin-top:10px;
+  padding:10px 11px;
+  border-radius:8px;
+  border:1px solid #283a4e;
+  background:linear-gradient(180deg,#0c141f,#080e16);
+  box-shadow:inset 0 2px 7px rgba(0,0,0,.6);
+}
+#controlPanel .dockCheck h3{font-size:12.5px;color:#dceeff}
+#controlPanel #dockDecision{
+  font:700 11px var(--mono);
+  padding:2px 8px;
+  border-radius:4px;
+  border:1px solid currentColor;
+  background:rgba(4,12,20,.8);
+}
+#controlPanel #dockReadings{margin:8px 0 10px;gap:6px}
+#controlPanel #dockReadings div{
+  background:#050b13;
+  border:1px solid #1e3145;
+  border-radius:6px;
+  padding:6px 7px;
+  font-size:10.5px;
+  color:#8da6c0;
+}
+#controlPanel #dockReadings b{font:700 13px/1.6 var(--mono)}
+
+/* Custom Physical Cockpit Toggle Switches (for #dockHold & #dockRetreat) */
+#controlPanel .cockpitToggle{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  padding:7px 9px;
+  margin-top:6px;
+  border-radius:6px;
+  border:1px solid #233447;
+  background:linear-gradient(180deg,#141e2c,#0d1520);
+  color:#cce0f4;
+  font-size:12px;
+  cursor:pointer;
+}
+#controlPanel .cockpitToggle:hover{border-color:#3d5773;color:#fff}
+#controlPanel .cockpitToggle.abortGuard{
+  border-color:#533726;
+  background:linear-gradient(180deg,#201612,#140e0b);
+  color:#ffd5ad;
+}
+#controlPanel .cockpitToggle input[type=checkbox]{
+  appearance:none;
+  position:relative;
+  width:38px;
+  height:20px;
+  border-radius:10px;
+  background:#070d14;
+  border:1px solid #30445a;
+  box-shadow:inset 0 2px 5px rgba(0,0,0,.85);
+  cursor:pointer;
+  flex:none;
+  transition:.18s;
+}
+#controlPanel .cockpitToggle input[type=checkbox]::after{
+  content:'';
+  position:absolute;
+  top:2px;left:2px;
+  width:14px;height:14px;
+  border-radius:50%;
+  background:linear-gradient(180deg,#7b93ad,#3b4d61);
+  box-shadow:0 1px 3px rgba(0,0,0,.75);
+  transition:.18s;
+}
+#controlPanel .cockpitToggle input[type=checkbox]:checked{
+  background:#0f3a40;
+  border-color:var(--a);
+  box-shadow:inset 0 2px 5px rgba(0,0,0,.6),0 0 10px rgba(86,229,210,.28);
+}
+#controlPanel .cockpitToggle input[type=checkbox]:checked::after{
+  transform:translateX(18px);
+  background:linear-gradient(180deg,#c5fff7,#56e5d2);
+}
+#controlPanel .cockpitToggle.abortGuard input[type=checkbox]:checked{
+  background:#4f2616;
+  border-color:var(--amber);
+  box-shadow:inset 0 2px 5px rgba(0,0,0,.6),0 0 10px rgba(255,184,77,.35);
+}
+#controlPanel .cockpitToggle.abortGuard input[type=checkbox]:checked::after{
+  background:linear-gradient(180deg,#fff0d1,#ffb84d);
+}
+#controlPanel .cockpitToggle input:disabled{opacity:.42;cursor:not-allowed}
+
+/* Engineering Override Hatch (<details> in Reentry Pro) */
+#controlPanel details.readout{
+  border:1px solid #3a4a5d;
+  background:linear-gradient(180deg,#121b27,#0b121b);
+  border-radius:7px;
+  padding:8px 10px;
+}
+#controlPanel details.readout summary{
+  font:600 12px var(--mono);
+  color:#ffd082;
+  letter-spacing:.03em;
+}
+
+/* ============================================================================
+   MASTER EXECUTION & IGNITION DOCK (底部主控执行台)
+   ============================================================================ */
+#controlPanel footer.ignitionDock{
+  flex:none;
+  position:relative;
+  padding:9px var(--pad) 12px;
+  background:linear-gradient(180deg,#182332 0%,#0c131d 100%);
+  border-top:1px solid #2e4054;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 -6px 18px rgba(0,0,0,.48);
+}
+#controlPanel footer.ignitionDock::before,#controlPanel footer.ignitionDock::after{
+  content:'';
+  position:absolute;
+  top:0;bottom:0;
+  width:6px;
+  background:repeating-linear-gradient(-45deg,rgba(255,184,77,.38) 0 4px,rgba(9,14,22,.9) 4px 8px);
+  pointer-events:none;
+  opacity:.85;
+}
+#controlPanel footer.ignitionDock::before{left:0;border-right:1px solid rgba(255,184,77,.2)}
+#controlPanel footer.ignitionDock::after{right:0;border-left:1px solid rgba(255,184,77,.2)}
+#controlPanel[data-ready=true] footer.ignitionDock{
+  background:linear-gradient(180deg,#142833 0%,#0b151e 100%);
+  border-top-color:#2c666c;
+}
+#controlPanel[data-ready=true] footer.ignitionDock::before,
+#controlPanel[data-ready=true] footer.ignitionDock::after{
+  background:repeating-linear-gradient(-45deg,rgba(70,232,213,.45) 0 4px,rgba(8,21,26,.9) 4px 8px);
+  border-color:rgba(70,232,213,.25);
+}
+.ignitionMeta{
+  display:flex;
+  align-items:center;
+  gap:7px;
+  margin-bottom:7px;
+  font:600 10.5px/1 var(--mono);
+  letter-spacing:.08em;
+}
+.ignitionLed{
+  width:7px;
+  height:7px;
+  border-radius:50%;
+  background:var(--amber);
+  box-shadow:0 0 8px rgba(255,184,77,.75);
+  flex:none;
+}
+#controlPanel[data-ready=true] .ignitionLed{
+  background:var(--a);
+  box-shadow:0 0 10px var(--a);
+}
+#controlPanel[data-sim=running] .ignitionLed{
+  background:var(--emerald);
+  box-shadow:0 0 11px var(--emerald);
+  animation:beaconPulse 1.1s ease-in-out infinite;
+}
+#controlPanel[data-warn=true] .ignitionLed{
+  background:var(--coral);
+  box-shadow:0 0 10px var(--coral);
+}
+.ignitionCode{color:#c9ddef;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#controlPanel[data-ready=true] .ignitionCode{color:#8bf6e8}
+.ignitionHint{margin-left:auto;color:#718aa4;font-size:10px;letter-spacing:.05em;white-space:nowrap}
+
+#controlPanel #btnQuickSim{
+  position:relative;
+  width:100%;
+  height:42px;
+  border-radius:8px;
+  border:1px solid #358388;
+  background:linear-gradient(180deg,#24757c 0%,#154d54 55%,#103c42 100%);
+  color:#e4fffa;
+  font-size:15px;
+  font-weight:700;
+  letter-spacing:.06em;
+  gap:9px;
+  box-shadow:inset 0 1px 0 rgba(190,255,248,.3),0 3px 0 #07191d,0 6px 18px rgba(0,0,0,.45);
+}
+#controlPanel #btnQuickSim:hover{
+  background:linear-gradient(180deg,#2c8f96 0%,#196068 55%,#124950 100%);
+  border-color:#6cf2e4;
+  color:#fff;
+  box-shadow:inset 0 1px 0 rgba(215,255,250,.45),0 3px 0 #07191d,0 0 22px rgba(70,232,213,.28);
+}
+#controlPanel[data-ready=true] #btnQuickSim{
+  border-color:#84fff0;
+  background:linear-gradient(180deg,#5beedc 0%,#2ccab9 55%,#1ca89a 100%);
+  color:#042024;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 3px 0 #0a3c37,0 0 26px rgba(70,232,213,.36);
+}
+#controlPanel[data-ready=true] #btnQuickSim:hover{
+  background:linear-gradient(180deg,#7ff7e8 0%,#3bdac9 55%,#22bba9 100%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.65),0 3px 0 #0a3c37,0 0 32px rgba(70,232,213,.5);
+}
+#controlPanel[data-sim=running] #btnQuickSim{
+  border-color:#ffd082;
+  background:linear-gradient(180deg,#e6a340 0%,#b87822 58%,#945e16 100%);
+  color:#1a0f02;
+  box-shadow:inset 0 1px 0 rgba(255,235,196,.48),0 3px 0 #3f2606,0 0 24px rgba(255,184,77,.32);
+}
+#controlPanel #btnQuickSim:active{
+  transform:translateY(2px);
+  box-shadow:inset 0 2px 5px rgba(0,0,0,.4),0 1px 0 #07191d;
+}
+
+/* ============================================================================
+   RESPONSIVE & SHORT-VIEWPORT TUNING FOR DUAL-DECK PANEL
+   ============================================================================ */
+@media(min-width:901px) and (max-height:855px){
+  #controlPanel{--pad:14px}
+  #controlPanel .deckTopBar{padding:5px var(--pad) 4px}
+  #controlPanel #workbenchHeader{padding:6px var(--pad)}
+  #controlPanel #workbenchHeader h2{font-size:15px}
+  #controlPanel .predictCell{padding:5px 8px 6px}
+  #controlPanel .predictCell strong{font-size:14px}
+  #controlPanel .mfdTabs,#controlPanel .mfdTabs button{min-height:30px;height:30px}
+  #controlPanel #scrollBody.mfdScreen{padding:8px var(--pad) 10px}
+  #controlPanel .consoleBay{padding:8px var(--pad) 10px}
+  #controlPanel footer.ignitionDock{padding:7px var(--pad) 9px}
+  #controlPanel #btnQuickSim{height:38px;font-size:14px}
+}
+@media(max-width:900px),(max-height:700px){
+  .floating #controlPanel{height:min(74dvh,760px);overflow:auto}
+  .floating #controlPanel .displayDeck,.floating #controlPanel .consoleDeck{flex:none;max-height:none;min-height:0;overflow:visible}
+  .floating #controlPanel #scrollBody.mfdScreen,.floating #controlPanel .consoleBay{overflow:visible;flex:none}
+  .floating #controlPanel .layoutSwitch,.floating #controlPanel .dividerGripLines{display:none}
+}
+@media(max-width:900px){
+  #controlPanel{border-left:none;border-top:2px solid #2b4056;overflow:visible}
+  #controlPanel .displayDeck,#controlPanel .consoleDeck{flex:none;max-height:none;min-height:0;overflow:visible}
+  #controlPanel #scrollBody.mfdScreen,#controlPanel .consoleBay{overflow:visible;flex:none}
+  #controlPanel .layoutSwitch,#controlPanel .dividerGripLines{display:none}
+  #controlPanel .dividerTitle{cursor:default}
+  #controlPanel footer.ignitionDock{padding-bottom:max(14px,env(safe-area-inset-bottom))}
+}
+@media(max-width:620px){
+  #controlPanel{--pad:12px}
+  #controlPanel .predictCell{padding:6px 7px}
+  #controlPanel .predictCell strong{font-size:13.5px}
+  #controlPanel .mfdTabs button{padding:0 7px!important;font-size:12px!important}
+  #controlPanel .dockControl{grid-template-columns:76px 1fr 74px}
+  .ignitionHint{display:none}
+}
+@media(prefers-reduced-motion:reduce){
+  #controlPanel .statusBeacon,#controlPanel .ignitionLed{animation:none!important}
+}
 </style>
 <!--
 ISC License
@@ -631,56 +2012,99 @@ lucide/dist/esm/lucide.js:
     </div>
   </div>
 </section>
-<aside id="controlPanel" aria-label="控制面板">
+<aside id="controlPanel" aria-label="控制面板" data-layout="balanced" data-tab="planner" data-sim="planning" data-ready="false" data-warn="false">
  <div class="panelBar">
-   <div id="panelGrip" title="拖动以移动控制面板">控制面板</div>
-   <button id="btnAnswer" aria-controls="answerPanel" aria-expanded="false"><i data-lucide="lightbulb"></i>参考答案</button>
-   <button id="btnFloat" title="悬浮控制面板"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M14 4v16"/></svg><span>悬浮</span></button>
+   <div id="panelGrip" title="拖动以移动控制面板">
+     <span class="stationTag">MCC · 01</span>
+     <span class="stationName">控制面板</span>
+     <span class="statusBeacon" id="panelStateBeacon" aria-hidden="true"></span>
+   </div>
+   <div class="panelActions">
+     <button id="btnAnswer" aria-controls="answerPanel" aria-expanded="false"><i data-lucide="lightbulb"></i><span>参考答案</span></button>
+     <button id="btnFloat" title="悬浮控制面板"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M14 4v16"/></svg><span>悬浮</span></button>
+   </div>
  </div>
- <div id="workbenchHeader"></div>
- <div class="tabs">
-   <button id="tabBtnPlanner"><i data-lucide="sliders-horizontal"></i>机动规划</button>
-   <button id="tabBtnDebrief"><i data-lucide="clipboard-list"></i>任务与复盘<span id="debriefDot" class="hidden"></span></button>
-   <button id="inspectPlan" hidden><i data-lucide="list-checks"></i>参数检查</button>
- </div>
- <div id="scrollBody">
-  <section id="answerPanel" class="refData" aria-label="参考答案" hidden></section>
-  <div id="tabPanelPlanner">
-    <div id="teachingHintBox"><i data-lucide="lightbulb"></i><div id="teachingHintText"></div></div>
-    <div id="planNotice" hidden></div>
-    <div class="burns"><div id="burnTabsRow"></div><button id="btnAddBurn"><i data-lucide="plus"></i>添加点火</button></div>
-    <div id="activeBurnEditor"></div>
-    <div id="debrisChartBox" class="hidden"></div>
-    <div id="profile"></div>
-    <div id="analysisPanel" hidden></div>
-  </div>
-        <!-- TAB 2: MISSION BRIEF & DEBRIEF / SCORING -->
-        <div id="tabPanelDebrief" class="hidden space-y-3">
-          <div id="debriefPanel" class="hidden"></div>
 
-          <div class="rounded-xl border border-slate-800 bg-[#0b1426] p-3.5">
-            <div class="flex items-center justify-between gap-2 mb-2">
-              <h2 class="text-base font-semibold text-white flex items-center gap-2">
-                <i data-lucide="target" class="w-4 h-4 text-emerald-400"></i>
-                <span>任务简报与硬性约束</span>
-              </h2>
-              <span id="seedBadge" class="text-xs font-mono-num px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300">LESSON-01</span>
-            </div>
-            <p id="missionDesc" class="text-sm text-slate-200 leading-relaxed mb-3"></p>
-            <div id="missionTargetGrid" class="grid grid-cols-2 gap-2.5 text-sm"></div>
-          </div>
-        </div>
-      </div>
+ <!-- ZONE 1: AVIONICS INFORMATION DISPLAY (信息展示区 · 态势屏) -->
+ <section class="displayDeck" aria-label="信息展示区">
+   <div class="deckTopBar">
+     <div class="deckLabel"><span class="ledDot"></span><span>TELEMETRY · 信息态势屏</span></div>
+     <span id="previewPassChip" role="status"></span>
+   </div>
+   <div id="workbenchHeader"></div>
+   <div class="predictStrip" aria-label="终态预测">
+     <div class="predictCell"><label id="prevLabel1"></label><strong id="prevVal1"></strong></div>
+     <div class="predictCell"><label id="prevLabel2"></label><strong id="prevVal2"></strong></div>
+     <div class="predictCell"><label id="planFuelLabel">预计燃耗</label><strong id="prevFuel"></strong></div>
+   </div>
+   <div class="tabs mfdTabs" role="tablist" aria-label="信息屏视图">
+     <button id="tabBtnPlanner" role="tab"><i data-lucide="activity"></i>态势与曲线</button>
+     <button id="inspectPlan" role="tab" hidden><i data-lucide="gauge"></i>轨道诊断</button>
+     <button id="tabBtnDebrief" role="tab"><i data-lucide="clipboard-list"></i>简报与复盘<span id="debriefDot" class="hidden"></span></button>
+   </div>
+   <div id="scrollBody" class="mfdScreen">
+     <section id="answerPanel" class="refData" aria-label="参考答案" hidden></section>
+     <div id="tabPanelPlanner">
+       <div id="teachingHintBox"><i data-lucide="lightbulb"></i><div id="teachingHintText"></div></div>
+       <div id="debrisChartBox" class="hidden"></div>
+       <div id="profile"></div>
+     </div>
+     <div id="tabPanelAnalysis" class="hidden">
+       <div id="analysisPanel" hidden></div>
+     </div>
+     <div id="tabPanelDebrief" class="hidden space-y-3">
+       <div id="debriefPanel" class="hidden"></div>
+       <div class="briefCard">
+         <div class="briefCardHead">
+           <h2 class="briefTitle">
+             <i data-lucide="target"></i>
+             <span>任务简报与硬性约束</span>
+           </h2>
+           <span id="seedBadge" class="seedPill">LESSON-01</span>
+         </div>
+         <p id="missionDesc" class="briefDesc"></p>
+         <div id="missionTargetGrid" class="targetMatrix"></div>
+       </div>
+     </div>
+   </div>
+ </section>
 
-<footer>
- <div class="predict"><h3><i data-lucide="activity"></i>终态预测</h3><span id="previewPassChip" role="status"></span></div>
- <div class="results">
-  <div><label id="prevLabel1"></label><strong id="prevVal1"></strong></div>
-  <div><label id="prevLabel2"></label><strong id="prevVal2"></strong></div>
-  <div><label id="planFuelLabel">预计燃耗</label><strong id="prevFuel"></strong></div>
+ <!-- PHYSICAL BULKHEAD DIVIDER RAIL -->
+ <div class="deckDivider" id="deckDivider">
+   <div class="dividerTitle" id="dividerGrip" title="上下拖动可调整信息屏与操作台高度比例">
+     <span class="rivet"></span>
+     <span class="dividerText">FLIGHT CONSOLE · 飞控操作台</span>
+     <span class="dividerGripLines" aria-hidden="true"></span>
+   </div>
+   <div class="layoutSwitch" role="group" aria-label="面板分区比例">
+     <button type="button" data-deck-layout="display" aria-pressed="false" title="扩大信息态势屏">屏大</button>
+     <button type="button" data-deck-layout="balanced" aria-pressed="true" title="信息与操作均衡分区">均衡</button>
+     <button type="button" data-deck-layout="console" aria-pressed="false" title="扩大飞控操作台">控大</button>
+   </div>
  </div>
- <button id="btnQuickSim"><i data-lucide="play"></i><span id="btnQuickSimText"></span></button>
-</footer>
+
+ <!-- ZONE 2: IMMERSIVE SPACECRAFT / MISSION CONTROL CONSOLE (飞控操作控制区) -->
+ <section class="consoleDeck" id="consoleDeck" aria-label="飞船操控区">
+   <div class="consoleTopBar" id="consoleTopBar">
+     <div class="consoleTopLeft">
+       <div class="burns"><div id="burnTabsRow"></div><button id="btnAddBurn"><i data-lucide="plus"></i>新增脉冲</button></div>
+       <div class="consoleStationLabel" id="consoleStationLabel"><span class="stationPip"></span><span>GNC · 轨道操控席</span></div>
+     </div>
+     <div id="consoleModeHost"></div>
+   </div>
+   <div class="consoleBay" id="consoleBay">
+     <div id="planNotice" hidden></div>
+     <div id="activeBurnEditor"></div>
+   </div>
+   <footer class="ignitionDock">
+     <div class="ignitionMeta">
+       <span class="ignitionLed" id="ignitionLed"></span>
+       <span class="ignitionCode" id="ignitionCode">GNC · STANDBY</span>
+       <span class="ignitionHint">SPACE 执行 · R 复位</span>
+     </div>
+     <button id="btnQuickSim"><i data-lucide="play"></i><span id="btnQuickSimText"></span></button>
+   </footer>
+ </section>
 </aside>
 </main>
   <!-- Glossary & Shortcuts Modal -->
@@ -4900,16 +6324,22 @@ lucide/dist/esm/lucide.js:
       // 7. WORKBENCH STATE ACTIONS
       // =========================================================================
       function setActiveTab(tab) {
+        if(tab==='analysis'&&state.mode==='lesson')tab='planner';
         state.activeTab = tab;
-        $('controlPanel').scrollTop=0;
+        const panel=$('controlPanel');
+        panel.dataset.tab=tab;
+        panel.scrollTop=0;
         $('scrollBody').scrollTop=0;
-        dom.tabBtnPlanner.setAttribute('aria-pressed',tab==='planner');
-        dom.tabBtnDebrief.setAttribute('aria-pressed',tab==='debrief');
-        const isP = tab === 'planner';
+        const isP = tab === 'planner', isA = tab === 'analysis', isD = tab === 'debrief';
+        dom.tabBtnPlanner.setAttribute('aria-pressed',isP);
+        dom.tabBtnPlanner.setAttribute('aria-selected',isP);
+        $('inspectPlan').setAttribute('aria-pressed',isA);
+        $('inspectPlan').setAttribute('aria-selected',isA);
+        dom.tabBtnDebrief.setAttribute('aria-pressed',isD);
+        dom.tabBtnDebrief.setAttribute('aria-selected',isD);
         dom.tabPanelPlanner.classList.toggle('hidden', !isP);
-        dom.tabPanelDebrief.classList.toggle('hidden', isP);
-        dom.tabBtnPlanner.className = isP ? 'pb-2.5 px-3 text-sm font-semibold border-b-2 border-sky-400 text-sky-300 transition flex items-center gap-1.5' : 'pb-2.5 px-3 text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition flex items-center gap-1.5';
-        dom.tabBtnDebrief.className = !isP ? 'pb-2.5 px-3 text-sm font-semibold border-b-2 border-sky-400 text-sky-300 transition flex items-center gap-1.5' : 'pb-2.5 px-3 text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition flex items-center gap-1.5';
+        $('tabPanelAnalysis').classList.toggle('hidden', !isA);
+        dom.tabPanelDebrief.classList.toggle('hidden', !isD);
       }
 
       function loadLessonMode(stage = 1) {
@@ -5085,7 +6515,7 @@ lucide/dist/esm/lucide.js:
         renderDebrisChart();
         updateHUD();
         if(state.activeTab==='planner')$('scrollBody').scrollTop=0;
-        dom.workbenchHeader.querySelector(`[data-control="${control}"]`).focus({preventScroll:true});
+        $('controlPanel').querySelector(`[data-control="${control}"]`)?.focus({preventScroll:true});
       }
 
       function renderPlanNotice(){
@@ -5143,12 +6573,16 @@ lucide/dist/esm/lucide.js:
         if(isLunar()){
           const target=b.targetKm??Math.min(500,sc.lunarAlt+80);
           dom.activeBurnEditor.innerHTML=`
-            <h3>① 规划首次近月</h3>
-            ${numericField('targetPerilune','期望近月高度',target,50,500,1,'km')}
-            <div class="cmdRow"><button class="actionBtn" id="solveInjection">反算并应用 B1</button><span id="injectionStatus"></span></div>
-            <div class="commandNote">可选 50–500 km。反算后 B1 立即注入，B2 归零待确认。</div>
-            <div class="cmdRow"><h3>② 近月制动</h3><button class="actionBtn" id="circularize">确认圆化 B2</button></div>
-            <div class="commandNote" id="lunarCommand"></div>`;
+            <div class="consoleModule">
+              <h3>① 规划首次近月</h3>
+              ${numericField('targetPerilune','期望近月高度',target,50,500,1,'km')}
+              <div class="cmdRow"><button class="actionBtn" id="solveInjection">反算并应用 B1</button><span id="injectionStatus"></span></div>
+              <div class="commandNote">可选 50–500 km。反算后 B1 立即注入，B2 归零待确认。</div>
+            </div>
+            <div class="consoleModule chAmber">
+              <div class="cmdRow" style="margin-top:0"><h3>② 近月制动</h3><button class="actionBtn" id="circularize">确认圆化 B2</button></div>
+              <div class="commandNote" id="lunarCommand"></div>
+            </div>`;
           $('solveInjection').onclick=()=>{
             const input=$('targetPerilune');
             if(!input.value||!input.reportValidity())return;
@@ -5172,12 +6606,13 @@ lucide/dist/esm/lucide.js:
         const min=plane?-16:deorbit?0:transfer?-450:-15;
         const max=plane?16:transfer||deorbit?450:15;
         const step=plane ? 0.01 : 0.1;
+        const axisCls=plane?' chN':deorbit?' chAmber':'';
         dom.activeBurnEditor.innerHTML=`<h3>${title}</h3>`+state.burns.map((cmd,i)=>{
           const value=plane?+planeRotation(sc,cmd).toFixed(2):deorbit?-cmd.dvT:cmd.dvT;
           const label=transfer?(i?'B2 · 圆化轨道':'B1 · 改变对侧高度'):plane?'倾角变化':deorbit?'沿 −T 制动':'沿 T 调整';
-          return `<div class="channel">${numericField('simpleNum'+i,label,value,min,max,step,unit)}
+          return `<div class="channel${axisCls}">${numericField('simpleNum'+i,label,value,min,max,step,unit)}
             <input id="simpleRange${i}" type="range" aria-label="${label}" min="${min}" max="${max}" step="${step}" value="${value}">
-            <div class="scaleLabels"><span>${min}</span><span>${max} ${unit}</span></div>
+            <div class="scaleLabels"><span>${min}</span>${min<0&&max>0?'<span>0</span>':''}<span>${max} ${unit}</span></div>
             <div class="commandNote" id="simpleInfo${i}"></div></div>`;
         }).join('');
         if(transfer){
@@ -5281,8 +6716,9 @@ lucide/dist/esm/lucide.js:
         dom.activeBurnEditor.innerHTML=`<div id="missionEditor">
           <h3>${sc.goal}</h3>
           ${fields.filter(f=>!f[6]||isPro()).map(([key,label,min,max,step,unit])=>
-            numericField('cmd-'+key,label,b[key],min,max,step,unit)+
-            `<input type="range" aria-label="${label}滑块" id="range-${key}" min="${min}" max="${max}" step="${step}" value="${b[key]}">`).join('')}
+            `<div class="channel">${numericField('cmd-'+key,label,b[key],min,max,step,unit)}
+            <input type="range" aria-label="${label}滑块" id="range-${key}" min="${min}" max="${max}" step="${step}" value="${b[key]}">
+            <div class="scaleLabels"><span>${min}</span>${min<0&&max>0?'<span>0</span>':''}<span>${max} ${unit}</span></div></div>`).join('')}
           ${auto.length?'<div class="commandNote">自动设置 · '+auto.join(' · ')+'</div>':''}
         </div>`;
         for(const [key] of fields){
@@ -5373,6 +6809,7 @@ lucide/dist/esm/lucide.js:
         dom.timeScrubber.value=String(s.t);
         dom.timeCurrentLabel.textContent='T+'+formatTimeMMSS(s.t,!isLanding());
         paintRange(dom.timeScrubber);
+        syncConsoleStatus(r.passed);
       }
 
       function renderAnalysis(){
@@ -5476,6 +6913,19 @@ lucide/dist/esm/lucide.js:
           }
           add('干质量 / 比冲',`${sc.dryMassKg} kg / ${sc.isp} s`);
           html+=section('终态与事件预测',time(r.endTime));
+          for(const c of r.constraints){
+            const detail=c.passed?c.targetText:c.targetText+' · '+c.diffText;
+            add(c.label,`${c.actualText} · ${detail}`,c.passed);
+          }
+          html+=section('约束检查',r.passed?'全部通过':'待调整');
+        }else{
+          add('累计 |Δv|',fmt(r.totalDvMs,2,' m/s'));
+          add('预计燃耗 / 预算',`${fmt(r.totalFuelUsed,2)} / ${fmt(sc.fuelBudgetKg,1,' kg')}`,r.totalFuelUsed<=sc.fuelBudgetKg);
+          add('剩余推进剂',fmt(Math.max(0,sc.fuelBudgetKg-r.totalFuelUsed),2,' kg'));
+          if(!isDock()&&!isReturn()&&!isLunar()&&el){
+            add('终态近 / 远地点',`${fmt(el.hp,1)} × ${fmt(el.ha,1,' km')}`);
+          }
+          html+=section('当前方案遥测',isBasic()?'入门辅助':'概要');
           for(const c of r.constraints){
             const detail=c.passed?c.targetText:c.targetText+' · '+c.diffText;
             add(c.label,`${c.actualText} · ${detail}`,c.passed);
@@ -5621,10 +7071,10 @@ lucide/dist/esm/lucide.js:
             </div>`).join('')}
           <div class="commandNote">${isBasic()?'自动对准 · 径向 '+signedValue(plan.trim,0)+' cm，轴线 '+signedValue(plan.angle)+'°':'目标旋转系 · 径向向外为正，沿轨向前为正。修正量加在初始偏差上。'}</div>
           <div class="dockCheck">
-            <div class="between"><h3>5 m 放行检查</h3><span id="dockDecision"></span></div>
+            <div class="between"><h3>5 m 放行联锁检查</h3><span id="dockDecision"></span></div>
             <div id="dockReadings"></div>
-            <label style="margin-bottom:8px"><input id="dockHold" type="checkbox" ${state.holdAtGates?'checked':''}> 各停泊点暂停，确认后继续</label>
-            <label><input id="dockRetreat" type="checkbox" ${plan.retreat?'checked':''}> 在 5 m 处主动撤离至 30 m</label>
+            <label class="cockpitToggle"><span>各停泊点暂停，确认后继续</span><input id="dockHold" type="checkbox" ${state.holdAtGates?'checked':''}></label>
+            <label class="cockpitToggle abortGuard"><span>在 5 m 处主动撤离至 30 m</span><input id="dockRetreat" type="checkbox" ${plan.retreat?'checked':''}></label>
           </div>`;
         function change(key,value){
           // A decision taken while stopped can change future phases without
@@ -5727,6 +7177,7 @@ lucide/dist/esm/lucide.js:
         dom.timeCurrentLabel.textContent='T+'+formatTimeMMSS(live.t);
         paintRange(dom.timeScrubber);
         if(planning)refreshDockPlan();
+        syncConsoleStatus(r.passed);
       }
 
       function playbackAdvance(seconds){
@@ -5777,6 +7228,7 @@ lucide/dist/esm/lucide.js:
         renderWorkbenchHeader();
         renderDebrief();
         dom.debriefDot.classList.remove('hidden');
+        $('controlPanel')._ensureDisplayOpen?.();
         setActiveTab('debrief');
         if(innerWidth<=900&&!document.body.classList.contains('cinema'))document.querySelector('aside').scrollIntoView();
         updateSatellite3D();
@@ -5843,50 +7295,48 @@ lucide/dist/esm/lucide.js:
 
       function renderWorkbenchHeader() {
         const sc = state.scenario;
+        const modeHost = $('consoleModeHost');
         if (state.mode === 'lesson') {
           const stage=state.lessonStage;
           dom.workbenchHeader.innerHTML=`
-            <div class="between kicker"><span>LESSON 01</span><button id="restart" title="从第一步重新开始"><i data-lucide="rotate-ccw"></i>重学</button></div>
+            <div class="between kicker"><span>LESSON 01 · 引导实训</span><button id="restart" title="从第一步重新开始"><i data-lucide="rotate-ccw"></i>重学</button></div>
             <h2>霍曼转移 <span>·</span> 圆轨道升轨</h2>
             <div class="route">400 km <i data-lucide="arrow-right"></i> 600 km <span>容差 ±10 km</span></div>
             <div class="steps">${['抬升远地点','圆化轨道','任务完成'].map((n,i)=>`<div class="${i+1<=stage?'on':''}"><b>${stage>i+1||stage===3?'✓':i+1}</b>${n}</div>`).join('<em></em>')}</div>`;
           $('restart').onclick=()=>loadLessonMode(1);
+          if(modeHost)modeHost.innerHTML=`<span class="modeTagLesson">GUIDED · 引导模式</span>`;
         } else {
-
           const diffs = [{ id: 'easy', label: '基础' }, { id: 'medium', label: '标准' }, { id: 'hard', label: '挑战' }];
           dom.workbenchHeader.innerHTML = `
             <button id="chooseMission" aria-haspopup="dialog" aria-controls="missionPicker">
               ${orbitMark(sc.type)}<b>${SCENARIO_META[sc.type].name}</b><span>切换场景</span><i data-lucide="layers"></i>
             </button>
-            <div class="controlBar">
-              <span>控制模式</span>
-              <div role="group" aria-label="控制模式">
-                <button data-control="basic" aria-pressed="${isBasic()}">入门</button>
-                <button data-control="pro" aria-pressed="${!isBasic()}">进阶</button>
-              </div>
-              <small>${isBasic()?'自动辅助':'独立指令'}</small>
-            </div>
-            <!-- Difficulty + Random + Seed Bar -->
-            <div class="flex items-center justify-between gap-2">
-              <div class="flex items-center bg-slate-900 p-0.5 rounded-lg border border-slate-800">
+            <div class="missionConfigRow">
+              <div class="diffGroup">
                 <span class="levelTitle">难度</span>
                 ${diffs.map(d => `
-                  <button type="button" data-diff="${d.id}" aria-pressed="${state.difficulty===d.id}" class="diff-btn px-2 py-1 text-xs rounded-md transition ${state.difficulty === d.id ? 'bg-sky-500 text-slate-950 font-bold' : 'text-slate-300 hover:text-white'}">${d.label}</button>
+                  <button type="button" data-diff="${d.id}" aria-pressed="${state.difficulty===d.id}" class="diff-btn">${d.label}</button>
                 `).join('')}
               </div>
-              <div class="flex items-center gap-1">
-                <input id="seedInput" type="text" aria-label="题号" maxlength="32" class="w-24 px-2 py-1 rounded-md bg-slate-900 border border-slate-700 text-xs font-mono-num text-slate-200 focus:outline-none focus:border-sky-500" />
-                <button id="btnLoadSeed" type="button" class="px-2 py-1 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-200">载入</button>
-                <button id="btnNewRandom" type="button" class="px-2.5 py-1 rounded-md bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs transition flex items-center gap-1">
-                  <i data-lucide="dices" class="w-3.5 h-3.5"></i>
+              <div class="seedGroup">
+                <input id="seedInput" type="text" aria-label="题号" maxlength="32" />
+                <button id="btnLoadSeed" type="button">载入</button>
+                <button id="btnNewRandom" type="button" title="生成新随机题目">
+                  <i data-lucide="dices"></i>
                   <span>新题</span>
                 </button>
               </div>
             </div>
           `;
-
-          for(const button of dom.workbenchHeader.querySelectorAll('[data-control]')){
-            button.onclick=()=>switchControl(button.dataset.control);
+          if(modeHost){
+            modeHost.innerHTML=`
+              <div class="modeRocker" role="group" aria-label="控制模式">
+                <button type="button" data-control="basic" aria-pressed="${isBasic()}" title="入门模式 · 自动辅助">入门</button>
+                <button type="button" data-control="pro" aria-pressed="${!isBasic()}" title="进阶模式 · 独立精密指令">进阶</button>
+              </div>`;
+            for(const button of modeHost.querySelectorAll('[data-control]')){
+              button.onclick=()=>switchControl(button.dataset.control);
+            }
           }
           $('chooseMission').onclick=openLibrary;
           dom.workbenchHeader.querySelectorAll('.diff-btn').forEach(btn => {
@@ -5957,14 +7407,25 @@ lucide/dist/esm/lucide.js:
         const sc=state.scenario;
         document.body.dataset.control=state.mode==='lesson'?'lesson':state.control;
         const limited=renderPlanNotice();
-        $('inspectPlan').hidden=!limited&&!isPro();
+        $('inspectPlan').hidden=state.mode==='lesson';
+        if(state.mode==='lesson'&&state.activeTab==='analysis')setActiveTab('planner');
+        if($('consoleDeck'))$('consoleDeck').dataset.locked=limited?'true':'false';
+        const stationNames={
+          landing:'LGC · 月面着陆制导席',docking:'RVD · 交会对接操控席',reentry:'ENTRY · 返回再入控制席',
+          lunar:'TLI · 地月转移操控席',freeReturn:'TLI · 绕月返航操控席',geo:'GEO · 同步定点调相席',
+          constellation:'CONST · 星座部署调相席',debris:'COL · 碎片规避控制席',plane:'PLANE · 轨道面控制席',
+          deorbit:'DEORBIT · 受控离轨席',transfer:'GNC · 轨道机动操控席'
+        };
+        const stLabel=$('consoleStationLabel');
+        if(stLabel)stLabel.lastElementChild.textContent=stationNames[sc.type]||'GNC · 轨道操控席';
         dom.activeBurnEditor.inert=limited;
         if(limited){
           dom.burnTabsRow.parentElement.hidden=true;
           dom.activeBurnEditor.replaceChildren();
           $('profile').replaceChildren();$('profile').hidden=true;
-          dom.teachingHintText.textContent='保留原方案的全部指令与预测。';
+          dom.teachingHintText.textContent='保留原方案的全部指令与预测，可切换到上方「轨道诊断」核对参数。';
           renderAnalysis();
+          if(state.activeTab==='planner')setActiveTab('analysis');
           return;
         }
         if(isMission())return renderMissionEditor(sc);
@@ -6013,7 +7474,7 @@ lucide/dist/esm/lucide.js:
            ${!lunar&&!isLessonMode&&state.burns.length>1?'<button id="btnDeleteActiveBurn" title="删除此点火"><i data-lucide="trash-2"></i></button>':''}
           </div>
           ${!isLessonMode&&!lunar?`<div class="timing">${opts.map(([k,l])=>`<button class="btn-timing" aria-pressed="${k===b.timingMode}" data-mode="${k}">${l}</button>`).join('')}</div>
-          ${b.timingMode==='custom'?`<div class="between gap-2 mt-3"><input id="inputCustomTime" aria-label="点火时间" type="range" min="0" max="${sc.deadlineSec}" step="1" value="${b.customTime}"><div class="num"><input id="inputCustomTimeNum" aria-label="点火时间，秒" type="number" min="0" max="${sc.deadlineSec}" step="1" value="${b.customTime}">s</div></div>`:''}`:''}
+          ${b.timingMode==='custom'?`<div class="channel chAmber" style="margin-top:0;margin-bottom:8px"><div class="between"><label for="inputCustomTimeNum">自定义点火时刻 <span>T+</span></label><div class="num"><input id="inputCustomTimeNum" aria-label="点火时间，秒" type="number" min="0" max="${sc.deadlineSec}" step="1" value="${b.customTime}">s</div></div><input id="inputCustomTime" aria-label="点火时间" type="range" min="0" max="${sc.deadlineSec}" step="1" value="${b.customTime}"></div>`:''}`:''}
           ${isPro()?'<div class="commandNote">'+(lunar&&idx?'月心':'地心')+' · 点火前 RTN'+(lunar?(idx?' · 首次有效近月点':' · 等待后注入'):' · 自定义时刻以任务开始为零')+'</div>':''}
           ${fine?numericField('burnDelay','注入前等待',b.delay??0,0,600,1,'s'):''}
           ${plane?channel('N','法向速度增量',-2200,2200,[-100,-10,-1,0,1,10,100]):''}
@@ -6190,7 +7651,13 @@ lucide/dist/esm/lucide.js:
         }
       }
       function paintRange(el){
-        el.style.setProperty('--pct',100*(+el.value-Number(el.min))/(+el.max-Number(el.min))+'%');
+        const min=Number(el.min),max=Number(el.max),val=+el.value,span=(max-min)||1;
+        const pct=Math.max(0,Math.min(100,100*(val-min)/span));
+        const zero=min<0&&max>0?100*(0-min)/span:0;
+        el.style.setProperty('--pct',pct+'%');
+        el.style.setProperty('--lo',Math.min(pct,zero)+'%');
+        el.style.setProperty('--hi',Math.max(pct,zero)+'%');
+        el.style.setProperty('--zero',zero+'%');
       }
       function renderLunarPlan(sc,res){
         const target=`<strong>${sc.lunarAlt} ± ${sc.tolKm} km</strong>`;
@@ -6415,6 +7882,25 @@ lucide/dist/esm/lucide.js:
         }
       }
 
+      function syncConsoleStatus(readyOverride){
+        const panel=$('controlPanel'),r=state.simResult,sc=state.scenario;
+        if(!panel||!r)return;
+        const ready=readyOverride!==undefined?!!readyOverride:(stepReady()||!!r.passed);
+        const warn=!!(r.fuelFailure||r.crashed||r.timingError||r.nodeError||r.lateBurn||(sc&&r.totalFuelUsed>sc.fuelBudgetKg));
+        panel.dataset.ready=ready?'true':'false';
+        panel.dataset.sim=state.simStatus;
+        panel.dataset.warn=warn?'true':'false';
+        const code=$('ignitionCode');
+        if(code){
+          const s=state.simStatus;
+          code.textContent=s==='running'?'EXEC · 仿真执行中':
+            s==='paused'?'HOLD · 仿真已暂停':
+            s==='finished'?(ready?'COMPLETE · 轨道验证通过':'REVIEW · 复盘核对与修正'):
+            warn?'CAUTION · 存在约束或燃耗告警':
+            ready?'GNC ARMED · 方案达标可点火':'GNC STANDBY · 校准参数后执行';
+        }
+      }
+
       function updatePlaybackButtons() {
         wakeControls();
         const isRunning = state.simStatus === 'running';
@@ -6430,6 +7916,7 @@ lucide/dist/esm/lucide.js:
         dom.btnToggleRef.setAttribute('aria-pressed',state.showReference);
         dom.legendRefItem.classList.toggle('hidden',!state.showReference);
         dom.speedButtons.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.speed===state.playbackSpeed));
+        syncConsoleStatus();
       }
 
       function updateHUD() {
@@ -6544,6 +8031,7 @@ lucide/dist/esm/lucide.js:
         dom.previewPassChip.textContent=res.fuelFailure?'推进剂不足':res.lateBurn?'入界后未执行':res.nodeError?'无唯一交点':res.timingError?'检查点火时间':isLunar()&&(res.crashed||!res.arrived)?res.status:res.crashed?'进入大气层':res.totalFuelUsed>sc.fuelBudgetKg?'燃料超支':stepReady()?'远地点达标':ok?'满足目标':firstStep()?(res.finalElements.ha>610?'远地点偏高':'待抬升远地点'):'待调整';
         if(res.experiment)dom.previewPassChip.textContent='实验 · '+dom.previewPassChip.textContent;
         dom.previewPassChip.dataset.good=ok;
+        syncConsoleStatus(ok);
         for(const node of [dom.prevVal1,dom.prevVal2,dom.prevFuel]){
           node.innerHTML=node.textContent.replace(/ (kg|km)$/,' <small>$1</small>');
         }
@@ -6602,19 +8090,57 @@ lucide/dist/esm/lucide.js:
         }
         new ResizeObserver(keepInView).observe(panel);
         window.addEventListener('resize',keepInView);
+
+        const layoutBtns=Array.from(panel.querySelectorAll('[data-deck-layout]'));
+        function applyDeckLayout(mode,customPx){
+          panel.dataset.layout=mode;
+          if(mode==='custom'&&customPx!=null)panel.style.setProperty('--display-h',customPx+'px');
+          else panel.style.removeProperty('--display-h');
+          for(const b of layoutBtns)b.setAttribute('aria-pressed',b.dataset.deckLayout===mode);
+        }
+        for(const b of layoutBtns){
+          b.onclick=()=>applyDeckLayout(b.dataset.deckLayout);
+        }
+        const divGrip=$('dividerGrip');
+        let divDrag=null;
+        if(divGrip){
+          divGrip.onpointerdown=e=>{
+            if(!e.isPrimary||e.button!==0||innerWidth<=900)return;
+            const deck=panel.querySelector('.displayDeck');
+            divDrag={id:e.pointerId,y:e.clientY,h:deck.getBoundingClientRect().height};
+            divGrip.setPointerCapture(e.pointerId);
+          };
+          divGrip.onpointermove=e=>{
+            if(e.pointerId!==divDrag?.id)return;
+            const avail=panel.clientHeight-38-28;
+            const next=Math.max(136,Math.min(avail*0.74,divDrag.h+(e.clientY-divDrag.y)));
+            applyDeckLayout('custom',Math.round(next));
+          };
+          divGrip.onlostpointercapture=e=>{if(e.pointerId===divDrag?.id)divDrag=null};
+        }
+        panel._ensureDisplayOpen=()=>{
+          if(panel.dataset.layout==='console')applyDeckLayout('balanced');
+        };
       }
       setupControlPanel();
-      $('btnAnswer').onclick=()=>setAnswerVisible($('answerPanel').hidden);
+      $('btnAnswer').onclick=()=>{
+        const opening=$('answerPanel').hidden;
+        if(opening)$('controlPanel')._ensureDisplayOpen?.();
+        setAnswerVisible(opening);
+      };
 
       dom.btnModeLesson.addEventListener('click', () => { switchMode('lesson'); });
       dom.btnModePractice.addEventListener('click', () => { switchMode('practice'); });
 
       $('inspectPlan').onclick=()=>{
-        setActiveTab('planner');
-        $('analysisPanel').scrollIntoView({block:'start',behavior:'instant'});
+        $('controlPanel')._ensureDisplayOpen?.();
+        setActiveTab('analysis');
       };
       dom.tabBtnPlanner.addEventListener('click', () => setActiveTab('planner'));
-      dom.tabBtnDebrief.addEventListener('click', () => setActiveTab('debrief'));
+      dom.tabBtnDebrief.addEventListener('click', () => {
+        $('controlPanel')._ensureDisplayOpen?.();
+        setActiveTab('debrief');
+      });
 
       dom.btnRunSim.addEventListener('click', startSimulation);
       dom.btnQuickSim.addEventListener('click',()=>{
