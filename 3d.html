@@ -236,6 +236,52 @@ body[data-playback=planning] #altLive,body:not([data-playback=planning]) .mouse{
  .steps{font-size:11px}
 }
 @media(min-width:901px) and (max-width:1260px){#hudDvTotal{display:none}}
+.scenarioStrip button{min-width:0;white-space:nowrap}
+.scenarioStrip .truncate{overflow:visible}
+@media(max-width:430px),(min-width:901px) and (max-width:1360px){.scenarioStrip button svg{display:none}}
+.scenarioStrip{grid-template-columns:repeat(3,minmax(0,1fr))}
+body:not([data-scenario=docking]) .dockOnly,
+body[data-scenario=docking] :is(#legendBar,#scale,#axes,#axisKey,#altLive,.mouse){display:none!important}
+.dockOnly{position:absolute;z-index:2;left:var(--pad);right:var(--pad)}
+body[data-scenario=docking] .compat:after{top:auto;bottom:86px;background:#020910ad;padding:2px 5px}
+.dockInfo{top:78px;pointer-events:none;text-shadow:0 2px 4px #000}
+.dockInfo>div{width:fit-content;background:#020910ad;padding:2px 8px;border-radius:4px}
+#dockPhase{font-weight:650;font-size:18px;color:var(--a)}
+#dockStatus{font:12px/2 var(--mono);color:#d6e6fa}
+#dockSteps{bottom:18px;display:flex;gap:3px;padding:5px;border:1px solid #ffffff21;background:#081321e6;border-radius:10px}
+#dockSteps button{flex:1;font-size:12px;white-space:nowrap;padding:7px 0;border-radius:5px;color:#96acc5}
+#dockSteps .complete{color:#72cfc6}
+#dockSteps button:hover,#dockSteps button[aria-pressed=true]{background:#165054;color:#b3fff5}
+#dockNominal{font-size:12px;color:var(--a);padding:4px 0}
+.dockControl{display:grid;grid-template-columns:90px 1fr 78px;align-items:center;gap:8px;font-size:13px;margin-top:12px}
+body[data-scenario=docking] #teachingHintBox{font-size:13px;padding-block:9px;line-height:1.55}
+@media(min-width:901px) and (max-height:940px){
+ body[data-scenario=docking] #scrollBody{padding-block:12px}
+ body[data-scenario=docking] #tabPanelPlanner{gap:10px}
+ .dockControl{margin-top:8px}
+}
+.dockControl output{text-align:right;font:600 13px var(--mono);color:#99d7ff}
+.dockCheck{margin-top:16px;border-top:1px solid var(--line);padding-top:14px;font-size:13px}
+.dockCheck label{display:flex;align-items:center;gap:6px;color:#bfcede}
+.dockCheck input{accent-color:var(--a)}
+#dockReadings{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0 14px}
+#dockReadings div{background:#0a121e;border:1px solid var(--line);border-radius:8px;padding:8px;font-size:11px;color:#9ab0cb}
+#dockReadings b{display:block;font:600 14px/2 var(--mono)}
+.dockOk{color:var(--a)}.dockWarn{color:#ffb65f}
+body[data-scenario=docking] .telemetry strong{font-size:clamp(12px,1.28vw,20px);white-space:normal}
+@media(max-width:1190px){#dockSteps{display:grid;grid-template-columns:repeat(6,1fr);bottom:9px}#dockSteps button{padding:3px 0}}
+@media(max-width:620px){.dockInfo{top:56px}#dockPhase{font-size:13px}#dockStatus{font-size:10px;margin-top:12px}.dockControl{grid-template-columns:80px 1fr 72px}#dockReadings div{padding:5px}#dockReadings b{font-size:12px}}
+
+.lunarStats{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:12px;color:var(--soft);font-size:12px}
+.lunarStats b{display:block;font:600 14px var(--mono);color:#d1edff;margin-top:5px}
+body[data-scenario=lunar] .burnTitle{flex-wrap:wrap}
+body[data-scenario=lunar] .telemetry strong{font-size:clamp(13px,1.35vw,22px)}
+body[data-scenario=lunar] .mouse{display:none}
+@media(max-width:620px){
+ body[data-scenario=lunar] #speedButtons button{padding-inline:3px;font-size:11px}
+ body[data-scenario=lunar] .controls{gap:2px}
+ .lunarStats b{font-size:12px}
+}
 </style>
 <!--
 ISC License
@@ -384,6 +430,8 @@ lucide/dist/esm/lucide.js:
       <button id="recenter" title="恢复默认视角"><i data-lucide="scan"></i></button>
     </div>
     <div id="axisKey" hidden><span id="rtnTLabel"></span>　<span style="color:#fb7185">R 径向</span>　<span style="color:#b79cff">N 法向</span></div>
+    <div class="dockOnly dockInfo"><div id="dockPhase"></div><div id="dockStatus"></div></div>
+    <div class="dockOnly" id="dockSteps" aria-label="跳至交会对接阶段"></div>
     <div class="viewfoot">
      <div id="legendBar">
       <span><b></b>规划轨道</span><span id="legendTargetItem"><b></b>目标轨道</span><span><b></b>点火点</span>
@@ -467,8 +515,8 @@ lucide/dist/esm/lucide.js:
       </div>
       <div class="p-5 overflow-y-auto space-y-4 text-sm sm:text-base text-slate-200 leading-relaxed">
         <p class="text-sm mb-3 leading-relaxed">引导课程从 400 km 圆轨道出发。调节点火速度，观察预测值，点击开始仿真。可拖动时间轴或直接跳至复盘。自由实训中可选场景和难度，用同一题号复现任务。</p>
-<p class="text-sm mb-3 leading-relaxed">拖动旋转视角，滚轮或双指缩放。点击高度倍率切换真实比例，坐标轴按钮可显示 RTN。点击高度曲线可跳至对应时刻。时间以分、秒显示。速度增量单位为 m/s，正 T 沿横向，正 R 指向外侧，正 N 沿轨道角动量方向。</p>
-<p class="text-xs mb-4 text-slate-400">本工具用于教学。采用二体引力与瞬时脉冲模型，未模拟摄动、阻力和再入过程。120 km 是本题采用的再入界限。卫星尺寸、地球光照与星空为示意。</p>
+<p class="text-sm mb-3 leading-relaxed">拖动旋转视角，滚轮或双指缩放。点击高度倍率切换真实比例，坐标轴按钮可显示 RTN。点击高度曲线可跳至对应时刻。地月转移时间以时、分、秒显示，其他任务以分、秒显示。速度增量单位为 m/s，正 T 沿横向，正 R 指向外侧，正 N 沿轨道角动量方向。</p>
+<p class="text-xs mb-4 text-slate-400">本工具用于教学。点火采用瞬时脉冲。地月转移采用共面圆型限制性三体模型，交会对接采用目标轨道坐标系下的相对运动模型，其他任务采用地球二体模型。忽略太阳摄动、阻力和再入过程。120 km 是本题采用的再入界限。卫星尺寸、地球光照与星空为示意。</p>
 <div class="rounded-xl bg-slate-900/80 border border-slate-800 p-3.5">
           <h4 class="font-semibold text-sky-300 mb-2">工作台快捷键</h4>
           <div class="grid grid-cols-2 gap-2 text-sm">
@@ -493,6 +541,15 @@ lucide/dist/esm/lucide.js:
         <div>
           <h4 class="font-semibold text-sky-300 mb-1">4. 空间碎片规避（DCA / TCA）</h4>
           <p>提前半圈施加微小的横向 <strong>±T</strong> 脉冲改变轨道周期，只需几 m/s 的 Δv 就能让卫星在原碰撞时刻（TCA）提前或滞后到达交汇区，大幅拉开最小交会距离（DCA）。</p>
+        </div>
+        <div>
+          <h4 class="font-semibold text-sky-300 mb-1">5. 地月空间转移</h4>
+          <p>月球在距地心 384400 km 的圆轨道上运行。B1 从近地圆轨道沿 +T 加速，调节到达时间和近月高度。首次在月面上方 60000 km 内经过近月点时，B2 自动沿月心 −T 制动。制动量可按到达速率与当地圆轨道速率之差估算。制动过弱可能飞离月球，过强可能撞月。全景显示地心轨迹，月球直径放大至 2.5 倍。点击「近月特写」跳至交会段，按真实月球半径显示月心轨迹。题号对应模拟初相位，不关联真实日期。</p>
+        </div>
+        <div>
+          <h4 class="font-semibold text-sky-300 mb-1">6. 交会对接全过程</h4>
+          <p>入门题可直接播放。低轨追赶后，用 CW 线性相对运动方程瞄准 400 m 停泊点。调整交会用时，权衡燃料和时限。近距段采用理想制导，在 30 m 后修正径向偏差和轴线夹角。5 m 检查未通过或勾选撤离时退回 30 m。通过后依次靠拢、缓冲、锁紧。点击阶段可跳转，自动倍速在末段减慢。勾选停泊点暂停，可在 30 m 处调整对准指令，在 5 m 处调整速度或决定撤离，点击继续执行。</p>
+          <p>画面以目标接口为原点，远距离放大两船，近距恢复统一比例。模型限于轨道面内，忽略姿态耗气，接触和锁紧采用简化行程演示。阈值仅用于本实训。</p>
         </div>
       </div>
     </div>
@@ -523,7 +580,9 @@ lucide/dist/esm/lucide.js:
         transfer: { id: 'transfer', name: '轨道升降', short: '升降轨', icon: 'trending-up' },
         deorbit:  { id: 'deorbit',  name: '降低近地点', short: '离轨', icon: 'arrow-down-circle' },
         plane:    { id: 'plane',    name: '轨道面调整', short: '改倾角', icon: 'compass' },
-        debris:   { id: 'debris',   name: '碎片规避', short: '避撞', icon: 'shield-alert' }
+        debris:   { id: 'debris',   name: '碎片规避', short: '避撞', icon: 'shield-alert' },
+        lunar:    { id: 'lunar',    name: '地月空间转移', short: '地月转移' },
+        docking:  { id:'docking', name:'交会对接全过程', short:'交会对接', icon:'target' }
       };
 
       function hashSeedString(str) {
@@ -627,20 +686,20 @@ lucide/dist/esm/lucide.js:
         return { r, v };
       }
 
-      function stateToElements3D(r, v) {
+      function stateToElements3D(r, v, mu = MU, radius = RE) {
         const rMag = v3Norm(r);
         const vSq = v3Dot(v, v);
         const hVec = v3Cross(r, v);
         const hMag = v3Norm(hVec);
         const hHat = v3Unit(hVec);
-        const energy = vSq / 2 - MU / rMag;
-        const a = Math.abs(energy) > 1e-12 ? -MU / (2 * energy) : Infinity;
+        const energy = vSq / 2 - mu / rMag;
+        const a = Math.abs(energy) > 1e-12 ? -mu / (2 * energy) : Infinity;
 
         const rv = v3Dot(r, v);
         const eVec = [
-          ((vSq - MU / rMag) * r[0] - rv * v[0]) / MU,
-          ((vSq - MU / rMag) * r[1] - rv * v[1]) / MU,
-          ((vSq - MU / rMag) * r[2] - rv * v[2]) / MU
+          ((vSq - mu / rMag) * r[0] - rv * v[0]) / mu,
+          ((vSq - mu / rMag) * r[1] - rv * v[1]) / mu,
+          ((vSq - mu / rMag) * r[2] - rv * v[2]) / mu
         ];
         const e = v3Norm(eVec);
         const pHat = e > 1e-7 ? v3Unit(eVec) : v3Unit(r);
@@ -653,14 +712,14 @@ lucide/dist/esm/lucide.js:
 
         const incRad = Math.acos(Math.max(-1, Math.min(1, hHat[2])));
         const isElliptical = energy < -1e-9 && e < 0.999999;
-        const rp = isElliptical ? a * (1 - e) : (hMag * hMag / MU) / (1 + e);
+        const rp = isElliptical ? a * (1 - e) : (hMag * hMag / mu) / (1 + e);
         const ra = isElliptical ? a * (1 + e) : Infinity;
-        const hp = rp - RE;
-        const ha = isElliptical ? ra - RE : Infinity;
-        const period = isElliptical ? TWO_PI * Math.sqrt((a * a * a) / MU) : Infinity;
+        const hp = rp - radius;
+        const ha = isElliptical ? ra - radius : Infinity;
+        const period = isElliptical ? TWO_PI * Math.sqrt((a * a * a) / mu) : Infinity;
 
         return {
-          rMag, vMag: Math.sqrt(vSq), alt: rMag - RE,
+          rMag, vMag: Math.sqrt(vSq), alt: rMag - radius,
           hVec, hMag, hHat, energy, a, e, eVec, pHat, qHat, nu,
           incDeg: incRad * RAD2DEG,
           rp, ra, hp, ha, period, isElliptical
@@ -875,7 +934,338 @@ lucide/dist/esm/lucide.js:
       // =========================================================================
       // 3. UNIFIED MULTI-SCENARIO SIMULATOR & TWO-TIER EVALUATOR
       // =========================================================================
+      // Planar circular restricted three-body model, Earth-centred non-rotating axes.
+      // km, s. Moon GM and mean radius: https://ssd.jpl.nasa.gov/sats/phys_par/
+      const MOON_MU = 4902.8, MOON_R = 1737.4, MOON_D = 384400;
+      const MOON_RATE = Math.sqrt((MU + MOON_MU) / MOON_D**3);
+      function moonAt(sc, t) {
+        const theta = sc.phase + MOON_RATE * t;
+        const x = MOON_D * Math.cos(theta), y = MOON_D * Math.sin(theta);
+        return { r: [x, y, 0], v: [-MOON_RATE*y, MOON_RATE*x, 0] };
+      }
+
+      function lunarStep(sc, s, dt) {
+        // RK4 including the acceleration of the geocentric origin by the Moon.
+        function derivative(t, x, y, vx, vy) {
+          const [mx,my] = moonAt(sc,t).r;
+          const earth = MU / Math.hypot(x,y)**3;
+          const moon = MOON_MU / Math.hypot(mx-x,my-y)**3;
+          const indirect = MOON_MU / MOON_D**3;
+          return [vx, vy, -earth*x + moon*(mx-x) - indirect*mx, -earth*y + moon*(my-y) - indirect*my];
+        }
+        const {t, r:[x,y], v:[vx,vy]} = s;
+        const stage = (k,h) => derivative(t+h,x+h*k[0],y+h*k[1],vx+h*k[2],vy+h*k[3]);
+        const a = derivative(t,x,y,vx,vy), b = stage(a,dt/2), c = stage(b,dt/2), d = stage(c,dt);
+        const delta = i => dt*(a[i]+2*b[i]+2*c[i]+d[i])/6;
+        return {t:t+dt, r:[x+delta(0),y+delta(1),0], v:[vx+delta(2),vy+delta(3),0]};
+      }
+
+      function moonRelative(sc,s) {
+        const m = moonAt(sc,s.t);
+        const r = v3Sub(s.r,m.r), v = v3Sub(s.v,m.v);
+        return { r, v, altitude:v3Norm(r)-MOON_R, radial:v3Dot(r,v) };
+      }
+
+      // Stop at first close periapsis, surface contact or time limit. Refine
+      // events inside the integration step so a grazing impact cannot pass.
+      function coastLunar(sc, path, end, inbound) {
+        let s = path.at(-1), rel = moonRelative(sc,s);
+        while (s.t < end) {
+          const dt = Math.min(end-s.t, 300, 0.0125*Math.sqrt(v3Norm(s.r)**3/MU),
+                              0.0125*Math.sqrt((rel.altitude+MOON_R)**3/MOON_MU));
+          let next = lunarStep(sc,s,dt);
+          const locate = test => {
+            let lo=0, hi=next.t-s.t;
+            for(let i=0;i<32;i++){
+              const mid=(lo+hi)/2;
+              if(test(lunarStep(sc,s,mid)))hi=mid;else lo=mid;
+            }
+            return lunarStep(sc,s,hi);
+          };
+          const nr = moonRelative(sc,next);
+          const peri = rel.radial < 0 && nr.radial >= 0;
+          if(peri && (inbound || nr.altitude<5)) next=locate(p=>moonRelative(sc,p).radial>=0);
+          if(moonRelative(sc,next).altitude<=0){
+            path.push(locate(p=>moonRelative(sc,p).altitude<=0));
+            return 'impact';
+          }
+          if(v3Norm(next.r)-RE<=ATM_ALT_KM){
+            path.push(locate(p=>v3Norm(p.r)-RE<=ATM_ALT_KM));
+            return 'entry';
+          }
+          path.push(next);
+          if(inbound && peri && nr.altitude < 60000) return 'arrival';
+          s=next;
+          rel=peri?moonRelative(sc,s):nr;
+        }
+        return 'timeout';
+      }
+
+      function lunarDeparture(sc, dvT) {
+        const radius = RE + sc.initHp;
+        return { t:0, r:[radius,0,0], v:[0,Math.sqrt(MU/radius)+dvT/1000,0] };
+      }
+
+      function generateLunarScenario(seed, difficulty, rng) {
+        const h = 300 + 10*Math.floor(21*rng());
+        const target = 100 + 10*Math.floor(21*rng());
+        const tol = {easy:60, medium:25, hard:8}[difficulty];
+        const sc = {
+          type:'lunar', seed, difficulty, initHp:h, initHa:h, initNu:0, initOmega:0,
+          initialOffset:(5+Math.floor(rng()*26))/10,
+          lunarAlt:target, tolKm:tol, dryMassKg:500, isp:450, deadlineSec:5*86400,
+          description:`从 ${h} km 地球圆轨道立即加速，在首次近月点沿月心横向减速。5 天内完成捕获，制动后的月心瞬时近、远月点均须落在 ${target} ± ${tol} km 内。再跟踪一个目标周期，检查撞月风险。采用共面圆型限制性三体模型，忽略太阳摄动。`
+        };
+        // Choose an executable injection first, then shoot for the starting
+        // phase that yields the requested perilune on this encounter branch.
+        const r = RE+h;
+        const injection = Math.round(1e4*(Math.sqrt(MU*(2/r-2/(r+450000)))-Math.sqrt(MU/r)))/10;
+        let lo=127, hi=130, arrival;
+        for(let i=0;i<20;i++){
+          const deg=(lo+hi)/2;
+          sc.phase=deg*DEG2RAD;
+          const path=[lunarDeparture(sc,injection)];
+          coastLunar(sc,path,sc.deadlineSec,true);
+          arrival=moonRelative(sc,path.at(-1));
+          if(arrival.altitude>target)lo=deg;else hi=deg;
+        }
+        const brake = Math.round(1e4*(Math.sqrt(MOON_MU/v3Norm(arrival.r))-v3Norm(arrival.v)))/10;
+        sc.refBurns = [injection,brake].map((dvT,i)=>({
+          id:'b-'+(i+1), timingMode:i?'perilune':'now', dvT, dvN:0, dvR:0, enabled:true
+        }));
+        const margin = {easy:100,medium:45,hard:15}[difficulty];
+        sc.fuelBudgetKg=Math.ceil(sc.dryMassKg*Math.expm1((injection-brake+margin)/(G0*sc.isp)));
+        sc.refResult=simulateLunar(sc,sc.refBurns);
+        if(!sc.refResult.passed)throw new Error('地月转移参考方案未达标');
+        return sc;
+      }
+
+      function simulateLunar(sc,burns) {
+        const path=[lunarDeparture(sc,burns[0].dvT)];
+        let event=coastLunar(sc,path,sc.deadlineSec,true);
+        const encounter=path.at(-1), relative=moonRelative(sc,encounter);
+        const arrived=event==='arrival';
+        const initialMass=sc.dryMassKg+sc.fuelBudgetKg;
+        const first=applyImpulseRTN3D(path[0].r,path[0].v,initialMass,0,burns[0].dvT,0,sc.isp);
+        const resolvedBurns=[{...burns[0],time:0,r:path[0].r,dm:first.dm,dvMagMs:first.dvMagMs}];
+        let orbit=null;
+        if(arrived){
+          const second=applyImpulseRTN3D(relative.r,relative.v,first.massKg,0,burns[1].dvT,0,sc.isp);
+          orbit=stateToElements3D(relative.r,second.v,MOON_MU,MOON_R);
+          const m=moonAt(sc,encounter.t);
+          const after={...encounter,v:second.v.map((v,i)=>v+m.v[i])};
+          resolvedBurns.push({...burns[1],time:after.t,r:after.r,dm:second.dm,dvMagMs:second.dvMagMs});
+          path.push(after);
+          const period=TWO_PI*Math.sqrt((MOON_R+sc.lunarAlt)**3/MOON_MU);
+          event=coastLunar(sc,path,after.t+period,false);
+        }
+        const end=path.at(-1);
+        const totalFuelUsed=resolvedBurns.reduce((sum,b)=>sum+b.dm,0);
+        const totalDvMs=resolvedBurns.reduce((sum,b)=>sum+b.dvMagMs,0);
+        function stateAt(t) {
+          t=Math.max(0,Math.min(t,end.t));
+          let i=0, j=path.length;
+          while(i+1<j){
+            const k=(i+j)>>1;
+            if(path[k].t<=t)i=k;else j=k;
+          }
+          const s=lunarStep(sc,path[i],t-path[i].t);
+          const before=t<encounter.t;
+          return {...s,elements:stateToElements3D(s.r,s.v),rtn:computeRTN3D(s.r,s.v),
+            fuelSoFar:before?first.dm:totalFuelUsed,dvSoFar:before?first.dvMagMs:totalDvMs};
+        }
+
+        const impact=event==='impact', crashed=impact||event==='entry';
+        const status=impact?'撞月':crashed?'进入大气层':!arrived?'错过月球':!orbit.isElliptical?'未捕获':'已捕获';
+        const targetText=`${sc.lunarAlt} ± ${sc.tolKm} km`;
+        const altitudeCheck=(key,label,alt)=>{
+          const valid=Number.isFinite(alt);
+          const passed=valid&&Math.abs(alt-sc.lunarAlt)<=sc.tolKm;
+          return {key,label,targetText,passed,actualText:valid?alt.toFixed(1)+' km':status,
+            diffText:passed?'达标':!valid?'检查注入与制动':alt<sc.lunarAlt?'偏低':'偏高'};
+        };
+        const fuelOk=totalFuelUsed<=sc.fuelBudgetKg;
+        const constraints=[
+          {key:'arrival',label:'近月制动',targetText:'5 天内',passed:arrived,
+            actualText:arrived?'T+'+formatTimeMMSS(encounter.t,true):status,diffText:arrived?'已到达近月点':'B2 未执行'},
+          altitudeCheck('hp','制动后近月点',orbit?.hp),
+          altitudeCheck('ha','制动后远月点',orbit?.ha),
+          {key:'safe',label:'环月安全',targetText:'捕获且无碰撞',passed:!!orbit?.isElliptical&&!crashed,
+            actualText:status,diffText:crashed?'仿真已终止':arrived?'跟踪一个目标周期':'未进入环月段'},
+          {key:'fuel',label:'推进剂消耗',targetText:'≤ '+sc.fuelBudgetKg+' kg',passed:fuelOk,
+            actualText:totalFuelUsed.toFixed(2)+' kg',diffText:fuelOk?'预算内':'超支'}
+        ];
+        const passed=constraints.every(c=>c.passed);
+        return {path, resolvedBurns, stateAt, endTime:end.t, encounter, arrived, orbit, status, crashed,
+          approachAlt:relative.altitude, approachSpeed:v3Norm(relative.v), finalElements:stateToElements3D(end.r,end.v),
+          totalFuelUsed,totalDvMs,constraints,passed,...scoreFuel(sc,passed,totalFuelUsed)};
+      }
+
+      // Relative motion in the target's rotating frame, metres and seconds.
+      // x is radial, y is along track. Linear CW propagation for a circular target.
+      function dockCoast(n, p, dt) {
+        const a=n*dt, c=Math.cos(a), s=Math.sin(a);
+        return {
+          x:(4-3*c)*p.x + (s*p.vx+2*(1-c)*p.vy)/n,
+          y:p.y+6*(s-a)*p.x + (2*(c-1)*p.vx+(4*s-3*a)*p.vy)/n,
+          vx:3*n*s*p.x+c*p.vx+2*s*p.vy,
+          vy:6*n*(c-1)*p.x-2*s*p.vx+(4*c-3)*p.vy
+        };
+      }
+
+      // Solve the two end-position equations for the post-burn velocity.
+      function dockTarget(n, start, dt) {
+        const base=dockCoast(n,{...start,vx:0,vy:0},dt);
+        const a=n*dt, b=Math.sin(a)/n, c=2*(1-Math.cos(a))/n, d=4*b-3*dt;
+        const det=b*d+c*c;
+        return {...start,vx:(-d*base.x+c*(400+base.y))/det,vy:(-c*base.x-b*(400+base.y))/det};
+      }
+
+      function generateDockScenario(seed,difficulty,rng) {
+        const level=['easy','medium','hard'].indexOf(difficulty);
+        const targetAlt=380+Math.floor(rng()*9)*10;
+        const lower=1000+Math.floor(rng()*6)*100;
+        const lead=8000+Math.floor(rng()*9)*500;
+        const signed=m=>(rng()<.5?-1:1)*m;
+        const sc={
+          type:'docking',seed,difficulty,targetAlt,lead,lower,
+          initHp:targetAlt-lower/1000,initHa:targetAlt-lower/1000,
+          biasCm:signed(6+Math.floor(rng()*10)),biasDeg:signed(10+Math.floor(rng()*25))/10,
+          maxCm:[8,5,2][level],maxDeg:[2,1,.5][level],maxSpeed:[12,9,6][level],
+          dryMassKg:3200,isp:310,fuelBudgetKg:50,deadlineSec:12000,
+          description:`目标在 ${targetAlt} km 圆轨道，本船落后 ${lead/1000} km、低 ${lower} m。利用低轨追赶，在 400 m 处匹配相对速度，依次停泊于 30 m 和 5 m，检查对准及速度，获准后接触、软捕获并锁紧。限值为本题教学设定。`
+        };
+        const ref={id:'dock',minutes:28,trim:-sc.biasCm,angle:-sc.biasDeg,speed:5,retreat:false};
+        sc.refBurns=[ref];
+        const nominal=simulateDock(sc,ref);
+        sc.deadlineSec=Math.ceil(nominal.endTime+[900,480,220][level]);
+        sc.fuelBudgetKg=Math.ceil(sc.dryMassKg*Math.expm1(nominal.totalDvMs*[1.35,1.15,1.06][level]/(sc.isp*G0))*10)/10;
+        sc.refResult=simulateDock(sc,ref);
+        if(!sc.refResult.passed)throw new Error('对接参考方案未达标');
+        return sc;
+      }
+
+      function simulateDock(sc,plan) {
+        const n=Math.sqrt(MU/(RE+sc.targetAlt)**3);
+        const offset=(sc.biasCm+plan.trim)/100;
+        const yaw=+(sc.biasDeg+plan.angle).toFixed(1);
+        const speed=plan.speed/100;
+        const centered=Math.abs(offset)*100<=sc.maxCm+1e-8, aligned=Math.abs(yaw)<=sc.maxDeg;
+        const speedOk=plan.speed>=3&&plan.speed<=sc.maxSpeed;
+        const go=centered&&aligned&&speedOk&&!plan.retreat;
+        const phases=[];
+        const resolvedBurns=[];
+        let time=0,dv=0;
+        const stationary=(y,x=0,angle=0)=>({x,y,vx:0,vy:0,angle});
+        function impulse(delta) {
+          dv+=delta;
+          resolvedBurns.push({time,dvMagMs:delta});
+        }
+        // Close approach follows commanded tracks. Integrate the magnitude
+        // of control acceleration from the inverse CW equations for fuel use.
+        function phase(name,duration,sample,controlled=false) {
+          const t0=time, dv0=dv, costs=[0];
+          if(controlled){
+            const dt=duration/80;
+            for(let i=0;i<80;i++){
+              const p=sample((i+.5)/80);
+              dv+=dt*Math.hypot((p.ax||0)-3*n*n*p.x-2*n*p.vy,(p.ay||0)+2*n*p.vx);
+              costs.push(dv-dv0);
+            }
+          }
+          time+=duration;
+          phases.push({name,t0,t1:time,sample,costs,dv0});
+        }
+        const start={x:-sc.lower,y:-sc.lead,vx:0,vy:1.5*n*sc.lower};
+        const drift=(sc.lead-3500)/start.vy;
+        phase('调相追赶',drift,u=>dockCoast(n,start,drift*u));
+        const before=dockCoast(n,start,drift), duration=60*plan.minutes;
+        const transfer=dockTarget(n,before,duration);
+        impulse(Math.hypot(transfer.vx-before.vx,transfer.vy-before.vy));
+        phase('远程交会',duration,u=>dockCoast(n,transfer,duration*u));
+        const arrival=dockCoast(n,transfer,duration);
+        impulse(Math.hypot(arrival.vx,arrival.vy));
+        phase('400 m 停泊',45,()=>stationary(-400));
+
+        const smooth=u=>u*u*(3-2*u);
+        function guided(name,dt,from,to) {
+          phase(name,dt,u=>{
+            const dx=to.x-from.x,dy=to.y-from.y;
+            const f=smooth(u),v=6*u*(1-u)/dt,a=(6-12*u)/(dt*dt);
+            return {x:from.x+dx*f,y:from.y+dy*f,angle:from.angle+(to.angle-from.angle)*f,
+                    vx:dx*v,vy:dy*v,ax:dx*a,ay:dy*a};
+          },true);
+        }
+        const outer=stationary(-30,sc.biasCm/100,sc.biasDeg);
+        const gate=stationary(-5,offset,yaw);
+        guided('近距接近',740,stationary(-400),outer);
+        phase('30 m 停泊',30,()=>outer,true);
+        guided('接口对准',180,outer,gate);
+        phase('5 m 确认',20,()=>gate,true);
+        if(go){
+          impulse(speed);
+          phase('末段靠拢',5/speed,u=>({...gate,y:-5+5*u,vy:speed}),true);
+          // Compliant capture ring absorbs axial motion before mechanical pull-in.
+          const damping=.16/speed;
+          phase('软捕获',damping,u=>({x:offset*(1-smooth(u)),y:.08*(2*u-u*u),
+            vx:-offset*6*u*(1-u)/damping,vy:speed*(1-u),angle:yaw*(1-smooth(u))}));
+          phase('拉紧锁定',12,u=>({...stationary(.08+.14*smooth(u)),vy:.14*6*u*(1-u)/12,lock:smooth(u)}));
+          phase('组合体飞行',30,()=>({...stationary(.22),lock:1}));
+        }else{
+          guided('安全撤离',150,gate,stationary(-30));
+          phase('撤离停泊',30,()=>stationary(-30));
+        }
+
+        const fuel=delta=>(sc.dryMassKg+sc.fuelBudgetKg)*(-Math.expm1(-delta/(G0*sc.isp)));
+        function stateAt(t) {
+          t=Math.max(0,Math.min(t,time));
+          const stage=phases.find(p=>p.t1>t)||phases.at(-1);
+          const u=(t-stage.t0)/(stage.t1-stage.t0);
+          const point=stage.sample(u),k=u*(stage.costs.length-1),i=Math.floor(k);
+          const cost=stage.costs[i],next=stage.costs[i+1]??cost;
+          const dvSoFar=stage.dv0+cost+(next-cost)*(k-i);
+          return {t,stage,angle:0,lock:0,...point,distance:Math.hypot(Math.min(0,point.y),point.x),
+            dvSoFar,fuelSoFar:fuel(dvSoFar)};
+        }
+        const totalFuelUsed=fuel(dv);
+        const check=(label,targetText,actualText,passed,advice)=>({label,targetText,actualText,passed,diffText:passed?'达标':advice});
+        const constraints=[
+          check('400 m 交会','相对静止',`制动 ${resolvedBurns[1].dvMagMs.toFixed(2)} m/s`,Math.hypot(arrival.x,arrival.y+400)<.01,'未到停泊点'),
+          check('径向偏差',`±${sc.maxCm} cm`,(100*offset).toFixed(0)+' cm',centered,'修正径向偏差'),
+          check('轴线夹角',`±${sc.maxDeg}°`,yaw.toFixed(1)+'°',aligned,'调整姿态'),
+          check('指令速度',`3–${sc.maxSpeed} cm/s`,plan.speed+' cm/s',speedOk,'调整靠拢速度'),
+          check('对接机构','捕获并锁紧',go?'已锁紧':plan.retreat?'主动撤离':'超限撤离',go,'退至 30 m'),
+          check('任务用时',formatTimeMMSS(sc.deadlineSec),formatTimeMMSS(time),time<=sc.deadlineSec,'缩短交会用时'),
+          check('推进剂',`≤ ${sc.fuelBudgetKg} kg`,totalFuelUsed.toFixed(2)+' kg',totalFuelUsed<=sc.fuelBudgetKg,'调整交会时长')
+        ];
+        const passed=constraints.every(c=>c.passed);
+        return {phases,resolvedBurns,stateAt,endTime:time,totalDvMs:dv,totalFuelUsed,go,offset,yaw,
+          constraints,passed,...scoreFuel(sc,passed,totalFuelUsed)};
+      }
+
+      function scoreFuel(scenario, passed, totalFuelUsed) {
+        // Layer 2: Fuel-Economy Score (Only on Pass)
+        let score = null, grade = 'F';
+        const refFuel = scenario.refResult ? scenario.refResult.totalFuelUsed : null;
+        if (passed) {
+          if (refFuel && refFuel > 0) {
+            if (totalFuelUsed <= refFuel * 1.005) score = 100;
+            else score = Math.round(Math.max(60, Math.min(100, 100 * Math.exp(-1.35 * (totalFuelUsed - refFuel) / refFuel))));
+          } else {
+            score = 95;
+          }
+          if (score >= 95) grade = 'S';
+          else if (score >= 85) grade = 'A';
+          else if (score >= 75) grade = 'B';
+          else grade = 'C';
+        }
+
+        return {score,grade};
+      }
+
       function resolveAndSimulate(scenario, rawBurns) {
+        if (scenario.type === 'docking') return simulateDock(scenario,rawBurns[0]);
+        if (scenario.type === 'lunar') return simulateLunar(scenario,rawBurns);
         const startState = elementsToState3D(
           scenario.initHp, scenario.initHa, scenario.initNu,
           scenario.initOmega, scenario.initIncDeg || 0, scenario.initRaanDeg || 0
@@ -1064,27 +1454,11 @@ lucide/dist/esm/lucide.js:
         if(entryEvent&&lastBurnTime>entryEvent.time)constraints.push({key:'late',label:'点火时刻',targetText:'穿越前完成',actualText:'穿越后仍有点火',diffText:'请提前点火',passed:false});
         const passed = constraints.every(c => c.passed) && timeOk;
 
-        // Layer 2: Fuel-Economy Score (Only on Pass)
-        let score = null, grade = 'F';
-        const refFuel = scenario.refResult ? scenario.refResult.totalFuelUsed : null;
-        if (passed) {
-          if (refFuel && refFuel > 0) {
-            if (totalFuelUsed <= refFuel * 1.005) score = 100;
-            else score = Math.round(Math.max(60, Math.min(100, 100 * Math.exp(-1.35 * (totalFuelUsed - refFuel) / refFuel))));
-          } else {
-            score = 95;
-          }
-          if (score >= 95) grade = 'S';
-          else if (score >= 85) grade = 'A';
-          else if (score >= 75) grade = 'B';
-          else grade = 'C';
-        }
-
         return {
           timingError, segments, resolvedBurns, finalElements: finalEl,
           totalFuelUsed, totalDvMs, minAltAll, crashed, lastBurnTime,
           entryEvent, planeAngleDeg, debrisProfile,
-          constraints, passed, score, grade, stateAt
+          constraints, passed, ...scoreFuel(scenario,passed,totalFuelUsed), stateAt
         };
       }
 
@@ -1128,11 +1502,13 @@ lucide/dist/esm/lucide.js:
       }
 
       function generateVerifiedScenario(type = 'transfer', difficulty = 'easy', customSeedStr = null) {
-        const prefixMap = { transfer: 'TRF', deorbit: 'DEO', plane: 'PLN', debris: 'DEB' };
+        const prefixMap = { transfer: 'TRF', deorbit: 'DEO', plane: 'PLN', debris: 'DEB', lunar: 'LUN', docking:'RDV' };
         const seedStr = (customSeedStr && customSeedStr.trim())
           ? customSeedStr.trim().toUpperCase()
           : `${prefixMap[type] || 'ORB'}-${Math.floor(10000 + Math.random() * 90000)}`;
         const rng = mulberry32(hashSeedString(`${seedStr}:${type}:${difficulty}`));
+        if(type==='docking')return generateDockScenario(seedStr,difficulty,rng);
+        if(type==='lunar')return generateLunarScenario(seedStr,difficulty,rng);
         const fuelMargin = { easy: 1.55, medium: 1.32, hard: 1.16 }[difficulty] || 1.55;
         const timeMargin = { easy: 2.1, medium: 1.7, hard: 1.4 }[difficulty] || 2.1;
 
@@ -1321,7 +1697,7 @@ lucide/dist/esm/lucide.js:
       // =========================================================================
       const state = {
         mode: 'lesson',
-        scenarioType: 'transfer', // 'transfer' | 'deorbit' | 'plane' | 'debris'
+        scenarioType: 'transfer',
         lessonStage: 1,
         difficulty: 'easy',
         scenario: null,
@@ -1334,6 +1710,8 @@ lucide/dist/esm/lucide.js:
         playbackSpeed: 300,
         showReference: false,
         cameraMode: '3d',
+        moonView: false,
+        holdAtGates: false,
         rafId: null
       };
 
@@ -1415,8 +1793,9 @@ lucide/dist/esm/lucide.js:
         }, 2600);
       }
 
-      function formatTimeMMSS(sec) {
+      function formatTimeMMSS(sec,hours=false) {
         const s = Math.max(0, Math.round(sec));
+        if(hours)return [Math.floor(s/3600), Math.floor(s/60)%60, s%60].map(n=>String(n).padStart(2,'0')).join(':');
         return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
       }
 
@@ -1452,8 +1831,13 @@ lucide/dist/esm/lucide.js:
         projectedLabels: []
       };
 
+      const isDock=()=>state.scenario?.type==='docking';
+      const isLunar=()=>state.scenario?.type==='lunar';
       let exaggerated=true;
-      const heightFactor=()=>exaggerated?Math.min(6,Math.max(2,Math.floor(4000/Math.max(state.scenario.initHa,state.scenario.targetAltKm||0)))):1;
+      const lunarOverview=()=>isLunar()&&!state.moonView;
+      const zoomLimit=()=>isDock()?3:lunarOverview()?300:state.moonView?150:10;
+      const zoomMin=()=>isDock() ? .35 : state.cameraMode==='follow'||state.moonView ? .4 : 1.3;
+      const heightFactor=()=>!isLunar()&&exaggerated?Math.min(6,Math.max(2,Math.floor(4000/Math.max(state.scenario.initHa,state.scenario.targetAltKm||0)))):1;
       const displayRadius=h=>1+h*heightFactor()/RE;
       function eciToThree(v){
         const r=v3Norm(v);
@@ -1564,21 +1948,32 @@ lucide/dist/esm/lucide.js:
         const c = document.createElement('canvas');
         c.width = 512; c.height = 256;
         const g = c.getContext('2d');
-        g.fillStyle = '#9498a1'; g.fillRect(0, 0, 512, 256);
         const rng = mulberry32(31415);
+        const noise=makeNoise2D(9429);
+        const pixels=g.createImageData(c.width,c.height);
+        for(let y=0;y<c.height;y++){
+          for(let x=0;x<c.width;x++){
+            const value=127+noise(x/42,y/42)*34+noise(x/9,y/9)*25+noise(x/3,y/3)*15+20*rng();
+            const offset=4*(y*c.width+x);
+            pixels.data.set([value,value,value+4,255],offset);
+          }
+        }
+        g.putImageData(pixels,0,0);
         for (let i = 0; i < 28; i++) {
           const x = rng() * 512, y = 40 + rng() * 176, r = 16 + rng() * 48;
           const gr = g.createRadialGradient(x, y, 2, x, y, r);
           gr.addColorStop(0, 'rgba(65, 69, 78, 0.45)'); gr.addColorStop(1, 'rgba(65, 69, 78, 0)');
           g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, TWO_PI); g.fill();
         }
-        for (let i = 0; i < 160; i++) {
-          const x = rng() * 512, y = rng() * 256, r = 1.5 + Math.pow(rng(), 2) * 10;
+        for (let i = 0; i < 900; i++) {
+          const x = rng() * 512, y = 12+rng() * 232, r = .6 + Math.pow(rng(), 6) * 7;
           g.fillStyle = 'rgba(55, 58, 66, 0.35)'; g.beginPath(); g.arc(x, y, r, 0, TWO_PI); g.fill();
-          g.strokeStyle = 'rgba(220, 224, 232, 0.28)'; g.lineWidth = 0.8;
+          g.strokeStyle = 'rgba(220, 224, 232, 0.38)'; g.lineWidth = 0.8;
           g.beginPath(); g.arc(x - 0.5, y - 0.5, r, 0, TWO_PI); g.stroke();
         }
-        return new THREE.CanvasTexture(c);
+        const map=new THREE.CanvasTexture(c);
+        map.colorSpace=THREE.SRGBColorSpace;
+        return map;
       }
 
       function createSolarCellTexture() {
@@ -1690,7 +2085,7 @@ lucide/dist/esm/lucide.js:
 
       // Canvas projection for browsers without WebGL. Reuse the orbital geometry and camera.
       function createCanvasRenderer(){
-        const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+        const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true});
         const stars=mulberry32(818),points=Array.from({length:850},()=>[stars(),stars(),stars()]);
         const earth=new Image();
         earth.onload=()=>threeCtx.dirty=true;
@@ -1711,6 +2106,7 @@ lucide/dist/esm/lucide.js:
             };
             ctx.fillStyle='#020711';ctx.fillRect(0,0,w,h);
             for(const [x,y,z] of points)dot([w*x,h*y,0],z*.9,'#859bb9');
+            if(isDock())return paintDockCanvas(ctx,project);
             const origin=new THREE.Vector3(),center=project(origin);
             const radius=h/(2*Math.tan(camera.fov*DEG2RAD/2)*Math.sqrt(Math.max(.1,camera.position.lengthSq()-1)));
             const [x,y]=center;
@@ -1740,6 +2136,16 @@ lucide/dist/esm/lucide.js:
               ctx.stroke();
             }
             ctx.setLineDash([]);
+            if(isLunar()){
+              const moon=threeCtx.moonMesh.position;
+              const pixels=h/(2*Math.tan(camera.fov*DEG2RAD/2)*camera.position.distanceTo(moon));
+              const point=project(moon);
+              const size=Math.max(3,pixels*MOON_R/RE*threeCtx.moonMesh.scale.x);
+              const light=ctx.createRadialGradient(point[0]-.4*size,point[1]-.5*size,0,point[0],point[1],size*1.25);
+              light.addColorStop(0,'#e4e8ee');
+              light.addColorStop(1,'#36475b');
+              dot(point,size,light);
+            }
             if(threeCtx.debrisMesh.visible)dot(project(threeCtx.debrisMesh.position),5,'#ff7080');
             const sat=project(threeCtx.satGroup.position);
             if(sat[2]<1){
@@ -1770,7 +2176,7 @@ lucide/dist/esm/lucide.js:
         container.insertBefore(renderer.domElement, dom.labelsOverlay);
 
         const scene = new THREE.Scene();
-        const camera = new THREE.PerspectiveCamera(42, w / h, 0.015, 160);
+        const camera = new THREE.PerspectiveCamera(42, w / h, 0.015, 400);
 
         const sunLight = new THREE.DirectionalLight(0xfff9ee, 1.85);
         sunLight.position.copy(SUN_DIR).multiplyScalar(45);
@@ -1778,7 +2184,9 @@ lucide/dist/esm/lucide.js:
         scene.add(new THREE.HemisphereLight(0x38bdf8, 0x0b162c, 0.42));
 
         // Skybox + Pinpoint Spectral Starfield
-        scene.add(new THREE.Mesh(
+        const sky=new THREE.Group();
+        scene.add(sky);
+        sky.add(new THREE.Mesh(
           new THREE.SphereGeometry(68, 48, 32),
           new THREE.MeshBasicMaterial({ toneMapped:false,map: createMilkyWaySkyboxTexture(), side: THREE.BackSide, depthWrite: false })
         ));
@@ -1799,15 +2207,15 @@ lucide/dist/esm/lucide.js:
         }
         starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
         starGeo.setAttribute('color', new THREE.BufferAttribute(starCol, 3));
-        scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ size: 0.095, vertexColors: true, transparent: true, opacity: 0.7, depthWrite: false })));
+        sky.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ size: 0.095, vertexColors: true, transparent: true, opacity: 0.7, depthWrite: false })));
 
         // Sun Sprite & Moon
         const sunSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: createSunGlowTexture(), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }));
         sunSprite.position.copy(SUN_DIR).multiplyScalar(48); sunSprite.scale.set(11, 11, 1);
-        scene.add(sunSprite);
+        sky.add(sunSprite);
 
         const moonMesh = new THREE.Mesh(
-          new THREE.SphereGeometry(0.27, 32, 24),
+          new THREE.SphereGeometry(MOON_R/RE, 80, 48),
           new THREE.MeshStandardMaterial({ map: createMoonTexture(), roughness: 0.92, metalness: 0.02 })
         );
         moonMesh.position.set(-13.5, 4.2, -16.0);
@@ -1903,7 +2311,7 @@ lucide/dist/esm/lucide.js:
         const trailLine = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0x7dd3fc }));
         scene.add(trailLine);
 
-        Object.assign(threeCtx, { renderer, scene, camera, earthMesh, cloudMesh, moonMesh, satGroup, plumeGroup, debrisMesh, debrisLinkLine, rtnArrows: { R: rArrow, T: tArrow, N: nArrow }, dynamicGroup, trailLine });
+        Object.assign(threeCtx, { renderer, scene, sky, camera, earthMesh, cloudMesh, moonMesh, satGroup, plumeGroup, debrisMesh, debrisLinkLine, rtnArrows: { R: rArrow, T: tArrow, N: nArrow }, dynamicGroup, trailLine });
 
         const el = renderer.domElement;
         const startDrag = (x, y) => {
@@ -1920,7 +2328,7 @@ lucide/dist/esm/lucide.js:
         let pinch=0;
         const span=e=>Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
         el.addEventListener('touchstart',e=>{if(e.touches.length===2){pinch=span(e);threeCtx.isDragging=false}},{passive:true});
-        el.addEventListener('touchmove',e=>{if(e.touches.length===2&&pinch){const d=span(e);threeCtx.targetDist=Math.min(10,Math.max(state.cameraMode==='follow'?.4:1.3,threeCtx.targetDist*pinch/d));pinch=d}},{passive:true});
+        el.addEventListener('touchmove',e=>{if(e.touches.length===2&&pinch){const d=span(e);threeCtx.targetDist=Math.min(zoomLimit(),Math.max(zoomMin(),threeCtx.targetDist*pinch/d));pinch=d}},{passive:true});
         const endDrag = () => { threeCtx.isDragging = false; };
         el.addEventListener('mousedown', e => startDrag(e.clientX, e.clientY));
         window.addEventListener('mousemove', e => moveDrag(e.clientX, e.clientY));
@@ -1930,7 +2338,7 @@ lucide/dist/esm/lucide.js:
         el.addEventListener('touchend', endDrag);
         el.addEventListener('wheel', e => {
           e.preventDefault();
-          threeCtx.targetDist = Math.max(0.55, Math.min(8.5, threeCtx.targetDist * (e.deltaY > 0 ? 1.1 : 0.9)));
+          threeCtx.targetDist = Math.max(isDock() ? .35 : .55, Math.min(zoomLimit(), threeCtx.targetDist * (e.deltaY > 0 ? 1.1 : 0.9)));
         }, { passive: false });
       }
 
@@ -1981,16 +2389,292 @@ lucide/dist/esm/lucide.js:
         return line;
       }
 
+      // Local rendezvous scene. Both model origins are their mating planes.
+      // Map along-track to screen-right and local radial to up.
+      function createDockScene(){
+        const scene=new THREE.Scene(), sky=threeCtx.sky.clone();
+        scene.add(sky,new THREE.HemisphereLight(0xe7f2ff,0x5076ae,1.4));
+        const sun=new THREE.DirectionalLight(0xfff3db,2.6);
+        sun.position.set(-5,8,4);
+        scene.add(sun);
+        const earth=threeCtx.earthMesh.clone();
+        earth.scale.setScalar(135);
+        earth.position.y=-147;
+        scene.add(earth);
+        const ship=new THREE.Group(),station=new THREE.Group(),collar=new THREE.Group();
+        scene.add(ship,station);
+        station.add(collar);
+        const metal=(color,metalness=.32,roughness=.54)=>new THREE.MeshStandardMaterial({color,metalness,roughness});
+        const white=metal(0xdde3e8),silver=metal(0x899bad,.68),dark=metal(0x233145),gold=metal(0xe4a443,.48);
+        const solar=metal(0xd2eaff,.14);
+        solar.map=createSolarCellTexture();
+        const lamp=color=>new THREE.MeshBasicMaterial({color,toneMapped:false});
+        const teal=lamp(0x52ffe0),amber=lamp(0xffbc56),windowMat=metal(0x08264a,.37,.2);
+        function mesh(parent,geo,material,x,y=0,z=0){
+          const m=new THREE.Mesh(geo,material);
+          m.position.set(x,y,z);parent.add(m);return m;
+        }
+        function tube(parent,x,length,r0,r1,material){
+          const m=mesh(parent,new THREE.CylinderGeometry(r1,r0,length,36),material,x);
+          m.rotation.z=-Math.PI/2;
+          return m;
+        }
+        function box(parent,x,y,z,w,h,d,material){
+          return mesh(parent,new THREE.BoxGeometry(w,h,d),material,x,y,z);
+        }
+        function wings(parent,x,size,count){
+          for(const side of [-1,1]){
+            const arm=new THREE.Group();
+            parent.add(arm);arm.position.x=x;arm.rotation.x=-.34;
+            box(arm,0,side*size*.5,0,.13,size,.13,silver);
+            for(let k=0;k<count;k++){
+              const length=(size-1.65)/count,y=side*(1.65+(k+.5)*length);
+              box(arm,0,y,0,2.52,length,.07,silver);
+              box(arm,0,y,0,2.43,length-.09,.09,solar);
+            }
+          }
+        }
+        // Visiting vehicle, service module, thrusters and tapered cabin.
+        tube(ship,-3.75,2.4,1.27,1.27,silver);
+        tube(ship,-3.83,1.78,1.29,1.29,gold);
+        tube(ship,-5.21,.55,.62,.36,dark);
+        tube(ship,-1.60,2.10,1.38,.80,white);
+        tube(ship,-2.57,.18,1.42,1.42,dark);
+        tube(ship,-2.26,.12,1.30,1.27,teal);
+        tube(ship,-.35,.53,.77,.66,silver);
+        tube(ship,-.075,.15,.72,.72,dark);
+        tube(ship,-.025,.05,.73,.73,amber);
+        for(let i=0;i<8;i++){
+          const a=i*Math.PI/4;
+          box(ship,-1.62,1.09*Math.sin(a),1.09*Math.cos(a),.46,.35,.07,windowMat).rotation.set(-a,.26,0);
+          box(ship,-4.86,1.2*Math.sin(a),1.2*Math.cos(a),.36,.32,.32,dark);
+        }
+        wings(ship,-3.67,5.4,2);
+        // Station with a retracting target ring, rails, hatches and solar arrays.
+        tube(station,1.24,1.72,.94,1.46,white);
+        tube(station,4.92,5.8,1.58,1.58,white);
+        tube(station,8.77,2.1,1.62,1.22,silver);
+        tube(station,10.72,2,1.3,1.3,white);
+        for(const x of [2.12,2.42,4.55,6.6,7.77,8.04,9.84])tube(station,x,.1,1.64,1.64,x===2.42?teal:dark);
+        for(let i=0;i<8;i++){
+          const a=i*Math.PI/4;
+          box(station,4.96,1.58*Math.sin(a),1.58*Math.cos(a),4.98,.08,.08,silver);
+          box(station,3.5,1.61*Math.sin(a),1.61*Math.cos(a),1.3,.49,.06,windowMat).rotation.x=-a;
+        }
+        wings(station,6.15,8,3);
+        wings(station,10.3,8,3);
+        tube(station,.42,.26,.96,.96,dark);
+        tube(collar,.20,.38,.74,.74,silver);
+        tube(collar,.05,.10,.84,.84,white);
+        tube(collar,.015,.03,.75,.75,teal);
+        tube(collar,.009,.02,.61,.61,dark);
+        const hooks=[];
+        for(let i=0;i<8;i++){
+          const a=i*Math.PI/4,y=Math.sin(a),z=Math.cos(a);
+          box(station,.63,1.02*y,1.02*z,.31,.12,.12,teal);
+          const hook=box(collar,.16,.88*y,.88*z,.33,.14,.14,gold);
+          hooks.push({hook,y,z});
+        }
+        const track=new THREE.Group();scene.add(track);
+        return {scene,sky,earth,station,ship,collar,hooks,track};
+      }
+
+      function rebuildDockScene(){
+        const d=threeCtx.dock??=createDockScene();
+        clearGroup(d.track);
+        function path(result,color,reference){
+          const points=[];
+          for(const p of result.phases){
+            for(let j=0;j<=80;j++){
+              const s=p.sample(j/80);
+              points.push(new THREE.Vector3(s.y,s.x,0));
+            }
+          }
+          const mat=reference?new THREE.LineDashedMaterial({color,dashSize:95,gapSize:65,toneMapped:false}):
+            new THREE.LineBasicMaterial({color,toneMapped:false});
+          const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints(points),mat);
+          if(reference)l.computeLineDistances();
+          d.track.add(l);
+        }
+        path(state.simResult,0x63c7ff,false);
+        if(state.showReference)path(state.scenario.refResult,0xffda66,true);
+        updateSatellite3D();
+      }
+
+      function positionDockScene(live){
+        const d=threeCtx.dock;
+        // Compress long ranges smoothly, restoring metre scale inside 30 m.
+        const range=Math.max(30,live.distance);
+        const scale=(30+6*Math.log(range/30))/range;
+        const bodyScale=Math.max(.65,scale);
+        const elapsed=live.t-live.stage.t0;
+        const pullback=live.lock===1?Math.min(1,elapsed/18):0;
+        d.pullback=pullback*pullback*(3-2*pullback);
+        d.track.scale.setScalar(scale);
+        d.ship.position.set(live.y*scale,live.x*scale,0);
+        d.ship.rotation.z=live.angle*DEG2RAD;
+        d.ship.scale.setScalar(bodyScale);
+        d.station.scale.setScalar(bodyScale);
+        d.collar.position.x=Math.max(0,live.y);
+        for(const {hook,y,z} of d.hooks){
+          hook.position.set(.16-.22*live.lock,y*(.88-.13*live.lock),z*(.88-.13*live.lock));
+        }
+        d.earth.rotation.y=-3.24+state.simTime*.0011;
+        threeCtx.projectedLabels=[];
+        if(live.distance>8){
+          for(const [obj,text,color] of [[d.station,'目标站','#63ffdc'],[d.ship,'追踪船','#ffce75']]){
+            const pos=obj.position.clone();
+            pos.x+=(obj===d.ship?-1.6:2)*bodyScale;
+            threeCtx.projectedLabels.push({pos,text,color,border:color+'66',dy:-38});
+          }
+        }
+      }
+
+      function renderDockCamera(){
+        const {camera,dock:d,camYaw:yaw,camPitch:pitch,camDist:zoom}=threeCtx;
+        const center=d.ship.position.clone().multiplyScalar(.5);
+        const gap=d.ship.position.length();
+        center.x+=2.6*d.pullback;
+        const range=gap+Math.min(18,6+gap*.6);
+        const framing=Math.max(range*1.62/camera.aspect,Math.min(58,8+gap*1.45));
+        const dist=zoom*(framing+d.pullback*(Math.max(32,30/camera.aspect)-framing));
+        const direction=new THREE.Vector3(Math.cos(pitch)*Math.sin(yaw),Math.sin(pitch),Math.cos(pitch)*Math.cos(yaw));
+        if(state.cameraMode==='follow'){
+          center.copy(d.ship.position).multiplyScalar(.77);
+          direction.set(-.74,.32,.58).normalize();
+        }
+        camera.position.copy(center).addScaledVector(direction,dist);
+        camera.lookAt(center);
+        // Keep the horizon behind the local vehicle models when orbiting the camera.
+        d.earth.position.y=Math.min(-147,camera.position.y-142);
+        d.sky.position.copy(camera.position);
+        threeCtx.renderer.render(d.scene,camera);
+        updateProjectedLabels();
+      }
+
+      // Canvas fallback for environments without a WebGL context.
+      function paintDockCanvas(ctx,project){
+        const d=threeCtx.dock;
+        for(const line of d.track.children){
+          const points=line.geometry.attributes.position;
+          ctx.strokeStyle=line.material.color.getStyle();
+          ctx.setLineDash(line.material.isLineDashedMaterial?[5,4]:[]);
+          ctx.beginPath();
+          for(let i=0;i<points.count;i++){
+            const [x,y]=project(new THREE.Vector3().fromBufferAttribute(points,i).multiplyScalar(d.track.scale.x));
+            ctx[i?'lineTo':'moveTo'](x,y);
+          }
+          ctx.stroke();
+        }
+        ctx.setLineDash([]);
+        // The docking rings, cabin and array frames overlap in projection.
+        // Resolve visibility per pixel, since sorting whole faces loses thin parts.
+        const {width:w,height:h}=ctx.canvas;
+        const image=ctx.getImageData(0,0,w,h);
+        if(d.depth?.length!==w*h)d.depth=new Float32Array(w*h);
+        const depth=d.depth.fill(Infinity);
+        function triangle(a,b,c,color){
+          const bx=b[0]-a[0],by=b[1]-a[1],cx=c[0]-a[0],cy=c[1]-a[1];
+          const det=bx*cy-by*cx;
+          if(det>=-1e-7)return;
+          const x0=Math.max(0,Math.floor(Math.min(a[0],b[0],c[0])));
+          const x1=Math.min(w-1,Math.ceil(Math.max(a[0],b[0],c[0])));
+          const y0=Math.max(0,Math.floor(Math.min(a[1],b[1],c[1])));
+          const y1=Math.min(h-1,Math.ceil(Math.max(a[1],b[1],c[1])));
+          for(let y=y0;y<=y1;y++){
+            const dy=y+.5-a[1];
+            for(let x=x0;x<=x1;x++){
+              const dx=x+.5-a[0];
+              const u=(dx*cy-dy*cx)/det,v=(dy*bx-dx*by)/det;
+              if(u<0||v<0||u+v>1)continue;
+              const z=a[2]+u*(b[2]-a[2])+v*(c[2]-a[2]),i=y*w+x;
+              if(z>=depth[i]||z< -1||z>1)continue;
+              depth[i]=z;
+              image.data[4*i]=color>>16;
+              image.data[4*i+1]=(color>>8)&255;
+              image.data[4*i+2]=color&255;
+            }
+          }
+        }
+        for(const body of [d.station,d.ship]){
+          body.updateMatrixWorld(true);
+          body.traverse(m=>{
+            if(!m.isMesh)return;
+            const {index,attributes}=m.geometry;
+            const pts=Array.from({length:attributes.position.count},(_,i)=>project(new THREE.Vector3().fromBufferAttribute(attributes.position,i).applyMatrix4(m.matrixWorld)));
+            const color=m.material.map?0x285698:m.material.color.getHex();
+            for(let k=0;k<index.count;k+=3){
+              triangle(pts[index.getX(k)],pts[index.getX(k+1)],pts[index.getX(k+2)],color);
+            }
+          });
+        }
+        ctx.putImageData(image,0,0);
+      }
+
+      // In the close-up, translate each sample to the Moon's position at
+      // encounter. The axes remain inertial, so both curves use the same frame.
+      function lunarPosition(s) {
+        if(!state.moonView)return eciToThree(s.r);
+        return eciToThree(v3Sub(s.r,moonAt(state.scenario,s.t).r)).add(threeCtx.moonMesh.position);
+      }
+
+      function drawLunarOrbits(sc,res) {
+        const detail=state.moonView;
+        const moon=threeCtx.moonMesh.position;
+        moon.copy(eciToThree(moonAt(sc,detail?res.encounter.t:state.simTime).r));
+        const line=(points,color,dashed=false)=>{
+          const dashSize=detail ? .018 : .8;
+          const material=dashed?new THREE.LineDashedMaterial({color,dashSize,gapSize:dashSize*.65,toneMapped:false})
+                               :new THREE.LineBasicMaterial({color,toneMapped:false});
+          const curve=new THREE.Line(new THREE.BufferGeometry().setFromPoints(points),material);
+          if(dashed)curve.computeLineDistances();
+          threeCtx.dynamicGroup.add(curve);
+        };
+        const label=(pos,text,color,dy)=>threeCtx.projectedLabels.push({pos,text,color,dy,border:color+'80'});
+        if(detail){
+          const radius=(MOON_R+sc.lunarAlt)/RE;
+          line(Array.from({length:257},(_,i)=>{
+            const a=i*TWO_PI/256;
+            return new THREE.Vector3(radius*Math.cos(a),0,-radius*Math.sin(a)).add(moon);
+          }),0x50ffca,true);
+        }else{
+          line(Array.from({length:241},(_,i)=>eciToThree(moonAt(sc,res.endTime*i/240).r)),0x50ffca,true);
+          label(new THREE.Vector3(),'地球','#93c5fd',32);
+          label(moon,'月球','#86efcc',26);
+        }
+        line(res.path.map(lunarPosition),res.crashed?0xff7588:0x59c5ff);
+        if(state.showReference)line(sc.refResult.path.map(lunarPosition),0xffdf65,true);
+        res.resolvedBurns.forEach((b,i)=>{
+          if(detail&&!i)return;
+          const pos=lunarPosition(i?res.encounter:res.path[0]);
+          const dot=new THREE.Mesh(new THREE.SphereGeometry(detail?.009:.43,16,12),new THREE.MeshBasicMaterial({color:0xffb44a,toneMapped:false}));
+          dot.userData.burn=true;
+          dot.position.copy(pos);
+          threeCtx.dynamicGroup.add(dot);
+          label(pos,i?'B2 近月制动':'B1 转移注入','#ffd287',-28);
+        });
+        if(res.crashed)label(lunarPosition(res.path.at(-1)),res.status,'#ff8899',-28);
+        updateSatellite3D();
+      }
+
       function rebuild3DOrbits() {
         if (!threeCtx.dynamicGroup || !state.scenario || !state.simResult) return;
-        $('scale').textContent=exaggerated?'高度示意 ×'+heightFactor():'真实比例 ×1';
-        if(!threeCtx.dynamicGroup)return;
+        $('scale').title=isLunar()?'切换地心全景与月心轨迹':'切换示意高度和真实比例，计算结果不变';
+        $('scale').textContent=isLunar()?(state.moonView?'返回地月全景':'近月特写'):exaggerated?'高度示意 ×'+heightFactor():'真实比例 ×1';
+        $('scale').disabled=isLunar()&&!state.simResult.arrived&&!state.simResult.crashed;
+        if($('scale').disabled)$('scale').textContent='未接近月球';
         clearGroup(threeCtx.dynamicGroup);
         threeCtx.projectedLabels = [];
 
         const sc = state.scenario;
         const res = state.simResult;
         const g = threeCtx.dynamicGroup;
+
+        dom.legendTargetItem.lastChild.textContent=lunarOverview()?'月球路径':'目标轨道';
+        threeCtx.moonMesh.scale.setScalar(lunarOverview()?2.5:1);
+        if(isDock())return rebuildDockScene();
+        if(isLunar())return drawLunarOrbits(sc,res);
+        threeCtx.moonMesh.position.set(-13.5,4.2,-16);
 
         // 1. Scenario-specific target visuals
         if (sc.type === 'transfer') {
@@ -2105,19 +2789,25 @@ lucide/dist/esm/lucide.js:
         const sc = state.scenario;
         const res = state.simResult;
         const live = res.stateAt(state.simTime);
-        const pos = eciToThree(live.r);
+        if(isDock())return positionDockScene(live);
+        if(lunarOverview())threeCtx.moonMesh.position.copy(eciToThree(moonAt(sc,live.t).r));
+        const pos = isLunar()?lunarPosition(live):eciToThree(live.r);
         threeCtx.satGroup.position.copy(pos);
-        for(const node of threeCtx.dynamicGroup.children)if(node.userData.burn)node.visible=node.position.distanceTo(pos)>.045;
-        threeCtx.satGroup.scale.setScalar(state.cameraMode === 'follow' ? .86 : 1.1);
+        const satScale=state.cameraMode==='follow' ? .86 : lunarOverview() ? 14 : state.moonView ? .38 : 1.1;
+        for(const node of threeCtx.dynamicGroup.children)if(node.userData.burn)node.visible=node.position.distanceTo(pos)>(isLunar() ? .025*satScale : .045);
+        threeCtx.satGroup.scale.setScalar(satScale);
+        for(const a of Object.values(threeCtx.rtnArrows))a.scale.setScalar(isLunar()?satScale:1);
 
-        const vDir = eciDirToThree(live.v);
-        const rDir = eciDirToThree(live.rtn.R);
+        const frame=state.moonView?moonRelative(sc,live):live;
+        const rtn=state.moonView?computeRTN3D(frame.r,frame.v):live.rtn;
+        const vDir = eciDirToThree(frame.v);
+        const rDir = eciDirToThree(rtn.R);
         threeCtx.satGroup.up.copy(rDir);
         threeCtx.satGroup.lookAt(pos.clone().add(vDir));
 
         threeCtx.rtnArrows.R.position.copy(pos); threeCtx.rtnArrows.R.setDirection(rDir);
-        threeCtx.rtnArrows.T.position.copy(pos); threeCtx.rtnArrows.T.setDirection(eciDirToThree(live.rtn.T));
-        threeCtx.rtnArrows.N.position.copy(pos); threeCtx.rtnArrows.N.setDirection(eciDirToThree(live.rtn.N));
+        threeCtx.rtnArrows.T.position.copy(pos); threeCtx.rtnArrows.T.setDirection(eciDirToThree(rtn.T));
+        threeCtx.rtnArrows.N.position.copy(pos); threeCtx.rtnArrows.N.setDirection(eciDirToThree(rtn.N));
 
         Object.values(threeCtx.rtnArrows).forEach(a=>a.visible=!$('axisKey').hidden);
         const firing = state.simStatus === 'running' && res.resolvedBurns.some(
@@ -2146,7 +2836,7 @@ lucide/dist/esm/lucide.js:
           threeCtx.debrisLinkLine.visible = false;
         }
 
-        if (state.simTime > 0) {
+        if (!isLunar() && state.simTime > 0) {
           const pts = [];
           for (let i = 0; i <= 120; i++) pts.push(eciToThree(res.stateAt((i / 120) * state.simTime).r));
           threeCtx.trailLine.geometry.dispose();
@@ -2163,10 +2853,14 @@ lucide/dist/esm/lucide.js:
         if (w <= 0 || h <= 0) return;
 
         const all = [...threeCtx.projectedLabels].reverse();
-        if (state.simResult&&!$('axisKey').hidden) {
+        if (!isDock()&&state.simResult&&!$('axisKey').hidden) {
           const live = state.simResult.stateAt(state.simTime);
-          const pos = eciToThree(live.r);
-          const tip = 0.29;
+          const pos = threeCtx.satGroup.position;
+          const tip = 0.29*threeCtx.rtnArrows.R.scale.x;
+          if(state.moonView){
+            const rel=moonRelative(state.scenario,live);
+            live.rtn=computeRTN3D(rel.r,rel.v);
+          }
           all.push({ pos: pos.clone().add(eciDirToThree(live.rtn.R).multiplyScalar(tip)), text: 'R', color: '#fb7185', minimal: true });
           all.push({ pos: pos.clone().add(eciDirToThree(live.rtn.T).multiplyScalar(tip)), text: 'T', color: '#22d3ee', minimal: true });
           all.push({ pos: pos.clone().add(eciDirToThree(live.rtn.N).multiplyScalar(tip)), text: 'N', color: '#a78bfa', minimal: true });
@@ -2179,10 +2873,11 @@ lucide/dist/esm/lucide.js:
           let sx = (p.x * 0.5 + 0.5) * w, sy = (-p.y * 0.5 + 0.5) * h;
           if (sx < -60 || sx > w + 60 || sy < -30 || sy > h + 30) continue;
           const burn=item.text.startsWith('B');
-          const extent=burn?18:item.minimal?9:Math.min(110,item.text.length*4+16);
+          const extent=item.dy?52:burn?18:item.minimal?9:Math.min(110,item.text.length*4+16);
           if(sx<0||sx>w||sy<0||sy>h||p.z< -1)continue;
           sx=Math.min(w-extent-4,Math.max(extent+4,sx));
-          if(burn)sy-=32;
+          if(item.dy)sy+=item.dy;
+          else if(burn)sy-=32;
           else if(item.text.includes('交点'))sy+=32;
           if(used.some(([x,y,r])=>Math.abs(x-sx)<r+extent&&Math.abs(y-sy)<26))sy+=58;
           if(sy<50||sy>h-50)continue;
@@ -2204,6 +2899,10 @@ lucide/dist/esm/lucide.js:
             ? 'cam-btn px-2.5 py-1 text-xs font-semibold rounded-lg bg-sky-500 text-slate-950 transition'
             : 'cam-btn px-2.5 py-1 text-xs font-medium rounded-lg text-slate-300 hover:text-white transition';
         });
+        if(mode==='follow'&&state.moonView){
+          state.moonView=false;
+          rebuild3DOrbits();
+        }
         if (!updateTargets) return;
         const maxR=displayRadius(Math.max(state.scenario.initHa,state.scenario.targetAltKm||0));
         const aspect=dom.viewport3d.clientWidth/dom.viewport3d.clientHeight;
@@ -2212,6 +2911,19 @@ lucide/dist/esm/lucide.js:
         else if (mode === 'top') { threeCtx.targetYaw = 0; threeCtx.targetPitch = 1.52; threeCtx.targetDist = fitDist * 1.05; }
         else if (mode === 'side') { threeCtx.targetYaw = 0.08; threeCtx.targetPitch = 0.04; threeCtx.targetDist = fitDist; }
         else if (mode === 'follow') { threeCtx.targetDist = 0.72; }
+        if(isDock()){
+          threeCtx.targetDist=1;
+          threeCtx.targetYaw=mode==='3d'?-.28:0;
+          threeCtx.targetPitch=mode==='top'?1.52:mode==='side'?0:.20;
+          if(threeCtx.camDist>3)threeCtx.camDist=1;
+        }
+        if(isLunar()&&mode!=='follow'){
+          const detail=state.moonView;
+          threeCtx.targetYaw=detail?0:-.42;
+          if(mode==='3d')threeCtx.targetPitch=detail?1.15:.96;
+          const closeRadius=Math.max(MOON_R+state.scenario.lunarAlt,MOON_R+state.simResult.approachAlt)/RE;
+          threeCtx.targetDist=detail?closeRadius*Math.max(4.5,4/aspect):Math.max(90,118/aspect);
+        }
         updateSatellite3D();
       }
 
@@ -2227,7 +2939,15 @@ lucide/dist/esm/lucide.js:
             state.rafId=requestAnimationFrame(frame);return;
           }
           if (state.simStatus === 'running' && state.scenario) {
-            state.simTime += dtReal * state.playbackSpeed;
+            const advance=playbackAdvance(dtReal);
+            if(isDock()&&state.holdAtGates){
+              const gate=state.simResult.phases.find((p,i)=>[2,4,6].includes(i)&&p.t0>state.simTime&&p.t0<=state.simTime+advance);
+              if(gate){
+                state.simTime=gate.t0;
+                pauseSimulation();
+                showToast(gate.name+'，确认后继续仿真');
+              }else state.simTime+=advance;
+            }else state.simTime+=advance;
             if (state.simTime >= playbackEnd()) {
               state.simTime = state.scenario.deadlineSec;
               finishSimulation();
@@ -2245,6 +2965,11 @@ lucide/dist/esm/lucide.js:
           threeCtx.camPitch += (threeCtx.targetPitch - threeCtx.camPitch) * lerpK;
           threeCtx.camDist += (threeCtx.targetDist - threeCtx.camDist) * lerpK;
 
+          if(isDock()){
+            renderDockCamera();
+            state.rafId=requestAnimationFrame(frame);
+            return;
+          }
           if (state.cameraMode === 'follow' && state.simResult) {
             const live = state.simResult.stateAt(state.simTime);
             const satPos = eciToThree(live.r);
@@ -2254,13 +2979,17 @@ lucide/dist/esm/lucide.js:
             threeCtx.camera.position.copy(satPos).add(chaseOffset);
             threeCtx.camera.lookAt(threeCtx.lookTarget);
           } else {
-            threeCtx.lookTarget.lerp(new THREE.Vector3(0, 0, 0), lerpK);
+            const center=state.moonView?threeCtx.moonMesh.position:lunarOverview()?new THREE.Vector3(-29,0,-20):new THREE.Vector3();
+            threeCtx.lookTarget.lerp(center, lerpK);
             const cosP = Math.cos(threeCtx.camPitch);
             threeCtx.camera.position.set(threeCtx.camDist * cosP * Math.sin(threeCtx.camYaw), threeCtx.camDist * Math.sin(threeCtx.camPitch), threeCtx.camDist * cosP * Math.cos(threeCtx.camYaw));
+            threeCtx.camera.position.add(threeCtx.lookTarget);
             threeCtx.camera.lookAt(threeCtx.lookTarget);
           }
+          if(isLunar())threeCtx.sky.position.copy(threeCtx.camera.position);
+          else threeCtx.sky.position.set(0,0,0);
           threeCtx.roll=threeCtx.roll||0;
-          threeCtx.roll+=((state.cameraMode==='3d'?-.36:0)-threeCtx.roll)*lerpK;
+          threeCtx.roll+=((!isLunar()&&state.cameraMode==='3d'?-.36:0)-threeCtx.roll)*lerpK;
           threeCtx.camera.rotateZ(threeCtx.roll);
           if (threeCtx.renderer) {
             threeCtx.renderer.render(threeCtx.scene, threeCtx.camera);
@@ -2330,7 +3059,12 @@ lucide/dist/esm/lucide.js:
         state.simStatus = 'planning';
         state.simTime = 0;
 
-        if (type === 'transfer') {
+        if(type==='docking'){
+          const ref=next.refBurns[0];
+          state.burns=[difficulty==='easy'?{...ref}:{...ref,trim:0,angle:0,minutes:difficulty==='hard'?18:28}];
+        } else if(type==='lunar'){
+          state.burns=next.refBurns.map((b,i)=>({...b,dvT:i?-700:+(b.dvT+next.initialOffset).toFixed(2)}));
+        } else if (type === 'transfer') {
           const isRaising = state.scenario.targetAltKm >= (state.scenario.initHp + state.scenario.initHa) / 2;
           const m1 = Math.abs(state.scenario.initHa - state.scenario.initHp) > 5 ? (isRaising ? 'perigee' : 'apogee') : 'now';
           state.burns = [
@@ -2356,12 +3090,22 @@ lucide/dist/esm/lucide.js:
       }
 
       function recomputeAll() {
+        const leaveDetail=state.moonView&&state.simStatus==='planning';
+        if(leaveDetail){
+          state.moonView=false;
+          if(isLunar())state.playbackSpeed=15000;
+        }
         state.simResult = resolveAndSimulate(state.scenario, state.burns);
         dom.timeScrubber.max=String(playbackEnd());
-        dom.timeMaxLabel.textContent=(state.simResult.entryEvent?'入界 ':'')+formatTimeMMSS(playbackEnd());
+        dom.timeMaxLabel.textContent=(state.simResult.entryEvent?'入界 ':'')+formatTimeMMSS(playbackEnd(),isLunar());
         renderTimelineTicks();
+        if(isDock())renderDockSteps();
         renderDebrisChart();
         rebuild3DOrbits();
+        if(leaveDetail){
+          setCameraMode('3d');
+          updatePlaybackButtons();
+        }
       }
 
       function renderTimelineTicks() {
@@ -2369,7 +3113,7 @@ lucide/dist/esm/lucide.js:
         const maxT = playbackEnd() || 1;
         let html = state.simResult.resolvedBurns.map((rb, i) => {
           const pct = Math.max(0, Math.min(100, (rb.time / maxT) * 100));
-          return `<div class="absolute top-0 bottom-0 w-1 rounded-full bg-amber-400 shadow" style="left:${pct.toFixed(2)}%" title="点火 B${i + 1} T+${formatTimeMMSS(rb.time)}"></div>`;
+          return `<div class="absolute top-0 bottom-0 w-1 rounded-full bg-amber-400 shadow" style="left:${pct.toFixed(2)}%" title="点火 B${i + 1} T+${formatTimeMMSS(rb.time,isLunar())}"></div>`;
         }).join('');
         if (state.scenario.type === 'debris' && state.simResult.debrisProfile) {
           const tcaPct = Math.max(0, Math.min(100, (state.simResult.debrisProfile.tcaSec / maxT) * 100));
@@ -2434,10 +3178,144 @@ lucide/dist/esm/lucide.js:
         if (window.lucide) window.lucide.createIcons();
       }
 
+      function renderDockEditor(){
+        const sc=state.scenario,plan=state.burns[0];
+        dom.burnTabsRow.parentElement.hidden=true;
+        $('profile').hidden=true;
+        $('profile').replaceChildren();
+        const controls=[
+          ['minutes','远程交会用时','min',14,38,1],
+          ['trim','径向修正','cm',-20,20,1],
+          ['angle','姿态修正','°',-5,5,.1],
+          ['speed','接触速度','cm/s',1,20,1]
+        ];
+        dom.activeBurnEditor.innerHTML=`
+          <div class="between"><h3>交会与对接指令</h3><button id="dockNominal">载入参考方案</button></div>
+          ${controls.map(([key,label,unit,min,max,step])=>`
+            <div class="dockControl">
+              <label for="dock-${key}">${label}</label>
+              <input type="range" id="dock-${key}" min="${min}" max="${max}" step="${step}" value="${plan[key]}">
+              <output for="dock-${key}"></output>
+            </div>`).join('')}
+          <div class="dockCheck">
+            <div class="between"><h3>5 m 放行检查</h3><span id="dockDecision"></span></div>
+            <div id="dockReadings"></div>
+            <label style="margin-bottom:8px"><input id="dockHold" type="checkbox" ${state.holdAtGates?'checked':''}> 各停泊点暂停，确认后继续</label>
+            <label><input id="dockRetreat" type="checkbox" ${plan.retreat?'checked':''}> 在 5 m 处主动撤离至 30 m</label>
+          </div>`;
+        function change(key,value){
+          // A decision taken while stopped can change future phases without
+          // rewinding a leg that has already been flown.
+          const r=state.simResult;
+          const at=r.phases.indexOf(r.stateAt(state.simTime).stage);
+          const canResume=state.simStatus==='paused'&&[2,4,6].includes(at)&&
+            (key==='retreat'||key==='speed'||(at<=4&&key!=='minutes'));
+          if(!canResume)beginEdit();
+          plan[key]=value;
+          recomputeAll();
+          if(canResume){
+            dom.debriefPanel.classList.add('hidden');
+            dom.debriefDot.classList.add('hidden');
+            refreshDockPlan();
+          }
+          updateHUD();
+        }
+        for(const [key,label,unit] of controls){
+          const input=$('dock-'+key);
+          const paint=()=>{
+            paintRange(input);
+            input.nextElementSibling.value=(+input.value).toFixed(key==='angle'?1:0)+' '+unit;
+          };
+          input.oninput=()=>{paint();change(key,+input.value)};
+          paint();
+        }
+        $('dockHold').onchange=e=>state.holdAtGates=e.target.checked;
+        $('dockRetreat').onchange=e=>change('retreat',e.target.checked);
+        $('dockNominal').onclick=()=>{
+          Object.assign(plan,sc.refBurns[0]);
+          resetToPlanning();
+          showToast('已载入通过验证的交会对接方案');
+        };
+      }
+
+      function refreshDockPlan(){
+        const sc=state.scenario,r=state.simResult,plan=state.burns[0];
+        if(!$('dockDecision'))return;
+        const signed=(x,d=0)=>(x>0?'+':'')+x.toFixed(d);
+        const issue=r.constraints.find(c=>!c.passed);
+        const tip=plan.retreat?'已安排撤离演练，飞船将在 30 m 处重新停泊。':
+          !issue?'检查通过。开始仿真或点击视图下方的阶段查看过程。':
+          !r.go?'修正偏差并检查接触速度，超限将自动撤离。':issue.diffText+'，使方案满足预算和时限。';
+        dom.teachingHintText.innerHTML=`低轨追赶 <strong>${sc.lead/1000} km</strong>，依次停泊于 400、30 和 5 m。初始对准偏差 ${signed(sc.biasCm)} cm / ${signed(sc.biasDeg,1)}°。${tip}`;
+        $('dockDecision').textContent=r.go?'允许靠拢':plan.retreat?'主动撤离':'超限撤离';
+        $('dockDecision').className=r.go?'dockOk':'dockWarn';
+        $('dockReadings').innerHTML=r.constraints.slice(1,4).map((c,i)=>`
+          <div>${['径向余差','轴线夹角','接触速度'][i]}<b class="${c.passed?'dockOk':'dockWarn'}">${c.actualText}</b>${c.targetText}</div>`).join('');
+      }
+
+      function renderDockSteps(){
+        const r=state.simResult;
+        const names=['追赶','交会','400 m','接近','30 m','对准','5 m',...(r.go?['靠拢','捕获','锁紧','组合']:['撤离','停泊'])];
+        $('dockSteps').innerHTML=r.phases.map((p,i)=>`<button title="${p.name} · T+${formatTimeMMSS(p.t0)}" data-step="${i}">${names[i]}</button>`).join('');
+        $('dockSteps').querySelectorAll('button').forEach((btn,i)=>btn.onclick=()=>{
+          state.simTime=r.phases[i].t0;
+          state.simStatus='paused';
+          updatePlaybackButtons();
+          updateSatellite3D();
+          updateHUD();
+        });
+      }
+
+      function updateDockHUD(live){
+        const r=state.simResult,sc=state.scenario,planning=state.simStatus==='planning';
+        const i=r.phases.indexOf(live.stage);
+        const stage=live.stage.name;
+        $('dockPhase').textContent=(i+1)+' / '+r.phases.length+'　'+stage;
+        $('dockSteps').querySelectorAll('button').forEach((btn,j)=>{
+          btn.setAttribute('aria-pressed',i===j);
+          btn.classList.toggle('complete',j<i);
+        });
+        $('dockStatus').textContent=live.lock===1?'机械锁紧 · 组合体飞行':live.lock>0?'锁紧进度 '+Math.round(live.lock*100)+'%':
+          i===8&&r.go?'捕获环缓冲':i>=6&&!r.go?'停止对接 · 返回 30 m':
+          i>=4?`径向 ${(live.x*100).toFixed(1)} cm  ·  夹角 ${live.angle.toFixed(1)}°`:
+          `径向 ${live.x.toFixed(0)} m  ·  沿轨 ${live.y.toFixed(0)} m`;
+        dom.hudCard1Label.textContent='接口距离';
+        dom.hudCard1Val.textContent=live.distance>=1000?(live.distance/1000).toFixed(2)+' km':live.distance.toFixed(2)+' m';
+        dom.hudCard2Label.textContent='轴向接近速度';
+        dom.hudCard2Val.textContent=(live.vy*100).toFixed(1)+' cm/s';
+        dom.hudCard3Label.textContent='相对速率';
+        dom.hudCard3Val.textContent=Math.hypot(live.vx,live.vy).toFixed(3)+' m/s';
+        dom.hudFuelUsed.textContent=(planning?r.totalFuelUsed:live.fuelSoFar).toFixed(2);
+        dom.hudFuelUsed.className='text-white';
+        dom.hudDvTotal.textContent='Δv '+(planning?r.totalDvMs:live.dvSoFar).toFixed(2)+' m/s';
+        dom.prevLabel1.textContent='任务用时';
+        dom.prevVal1.textContent=formatTimeMMSS(r.endTime);
+        dom.prevLabel2.textContent='最终状态';
+        dom.prevVal2.textContent=r.go?'机械锁紧':'撤离停泊';
+        dom.prevFuel.textContent=r.totalFuelUsed.toFixed(2)+' kg';
+        dom.prevFuel.style.color=r.totalFuelUsed>sc.fuelBudgetKg?'#ff897c':'';
+        dom.previewPassChip.dataset.good=r.passed;
+        dom.previewPassChip.textContent=r.passed?'满足目标':!r.go?'执行撤离':r.endTime>sc.deadlineSec?'任务超时':'燃料超支';
+        document.body.dataset.playback=state.simStatus;
+        dom.timeScrubber.value=String(live.t);
+        dom.timeCurrentLabel.textContent='T+'+formatTimeMMSS(live.t);
+        paintRange(dom.timeScrubber);
+        if(planning)refreshDockPlan();
+      }
+
+      function playbackAdvance(seconds){
+        if(!isDock()||state.playbackSpeed)return seconds*state.playbackSpeed;
+        const r=state.simResult;
+        const {stage}=r.stateAt(state.simTime);
+        const secondsOnScreen=[5,6,2,6,2,5,3,6,3,4,3][r.phases.indexOf(stage)];
+        return Math.min(stage.t1-state.simTime,seconds*(stage.t1-stage.t0)/secondsOnScreen);
+      }
+
       function playbackEnd(){
-        return state.simResult.entryEvent?.time??state.scenario.deadlineSec;
+        return state.simResult.endTime??state.simResult.entryEvent?.time??state.scenario.deadlineSec;
       }
       function startSimulation() {
+        if(state.moonView&&(state.simStatus==='finished'||state.simTime>=playbackEnd()))setMoonView(false);
         recomputeAll();
         if(state.simStatus==='planning'||state.simStatus==='finished'||state.simTime>=playbackEnd())state.simTime=0;
         state.simStatus = 'running';
@@ -2512,6 +3390,15 @@ lucide/dist/esm/lucide.js:
 
         // Legend toggles per scenario
         const t = state.scenario.type;
+        const lunar=t==='lunar';
+        document.body.dataset.scenario=t;
+        const speeds=isDock()?[1,10,100,0]:lunar?[100,1000,5000,15000]:[10,100,300,1000];
+        const timing=isDock()?'dock':lunar?'lunar':'earth';
+        if(state.playbackGroup!==timing)state.playbackSpeed=isDock()?0:lunar?15000:300;
+        state.playbackGroup=timing;
+        dom.speedButtons.querySelectorAll('button').forEach((b,i)=>{
+          b.dataset.speed=speeds[i]; b.textContent=speeds[i]?speeds[i]+'×':'自动';
+        });
         dom.legendTargetItem.classList.toggle('hidden', t === 'deorbit' || t === 'debris');
         dom.legendDebrisItem.classList.toggle('hidden', t !== 'debris');
         dom.legendNodesItem.classList.toggle('hidden', t !== 'plane');
@@ -2536,19 +3423,18 @@ lucide/dist/esm/lucide.js:
             <div class="steps">${['抬升远地点','圆化轨道','任务完成'].map((n,i)=>`<div class="${i+1<=stage?'on':''}"><b>${stage>i+1||stage===3?'✓':i+1}</b>${n}</div>`).join('<em></em>')}</div>`;
           $('restart').onclick=()=>loadLessonMode(1);
         } else {
-          const types = ['transfer', 'deorbit', 'plane', 'debris'];
+          const types = Object.keys(SCENARIO_META);
           const diffs = [{ id: 'easy', label: '入门' }, { id: 'medium', label: '进阶' }, { id: 'hard', label: '挑战' }];
           dom.workbenchHeader.innerHTML = `
-            <!-- 4-Scenario Selector Strip -->
-            <div class="grid grid-cols-4 gap-1 mb-2.5">
+            <div class="scenarioStrip grid gap-1 mb-2.5">
               ${types.map(k => {
                 const m = SCENARIO_META[k];
                 const act = state.scenarioType === k;
                 return `
-                  <button type="button" data-sc-type="${k}" class="sc-type-btn py-1.5 px-1 rounded-lg border text-xs font-semibold transition flex items-center justify-center gap-1 ${
+                  <button type="button" data-sc-type="${k}" title="${m.name}" class="sc-type-btn py-1.5 px-1 rounded-lg border text-xs font-semibold transition flex items-center justify-center gap-1 ${
                     act ? 'bg-sky-500/20 border-sky-400 text-sky-200 shadow-sm' : 'bg-slate-900/70 border-slate-800 text-slate-400 hover:text-slate-200'
                   }">
-                    <i data-lucide="${m.icon}" class="w-3.5 h-3.5 shrink-0"></i>
+                    ${m.icon?`<i data-lucide="${m.icon}" class="w-3.5 h-3.5 shrink-0"></i>`:'<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/></svg>'}
                     <span class="truncate">${m.short}</span>
                   </button>
                 `;
@@ -2601,9 +3487,14 @@ lucide/dist/esm/lucide.js:
         dom.seedBadge.textContent = sc.seed;
         dom.missionDesc.textContent = sc.description;
         dom.hudFuelBudget.textContent = sc.fuelBudgetKg.toFixed(1);
+        if(sc.type==='lunar')dom.missionDesc.textContent+=` 初始地月连线与出发半径夹角 ${(sc.phase*RAD2DEG).toFixed(4)}°，比冲 ${sc.isp} s。`;
 
         let targetBox = '';
-        if (sc.type === 'transfer') {
+        if(isDock()){
+          targetBox=`<div class="text-xs text-emerald-300">对接允许范围</div><div class="font-mono-num font-bold text-emerald-300">±${sc.maxCm} cm · ±${sc.maxDeg}°<br>3–${sc.maxSpeed} cm/s</div>`;
+        } else if(sc.type==='lunar'){
+          targetBox=`<div class="text-xs text-emerald-300">目标环月圆轨道</div><div class="font-mono-num font-bold text-emerald-300">${sc.lunarAlt} ± ${sc.tolKm} km</div>`;
+        } else if (sc.type === 'transfer') {
           targetBox = `<div class="text-xs text-emerald-300/90">目标圆轨范围</div><div class="font-mono-num font-bold text-emerald-300 mt-0.5">${sc.targetAltKm - sc.tolKm} ~ ${sc.targetAltKm + sc.tolKm} km</div>`;
         } else if (sc.type === 'deorbit') {
           targetBox = `<div class="text-xs text-orange-300/90">离轨再入条件</div><div class="font-mono-num font-bold text-orange-300 mt-0.5">h_p &lt; 120 km 且按时穿越</div>`;
@@ -2625,25 +3516,30 @@ lucide/dist/esm/lucide.js:
           </div>
           <div class="rounded-lg bg-slate-900/75 border border-slate-800 p-2.5">
             <div class="text-xs text-slate-400">任务截止时间</div>
-            <div class="font-mono-num font-bold text-white mt-0.5">${formatTimeMMSS(sc.deadlineSec)} (${Math.round(sc.deadlineSec / 60)} min)</div>
+            <div class="font-mono-num font-bold text-white mt-0.5">${formatTimeMMSS(sc.deadlineSec,sc.type==='lunar')} (${Math.round(sc.deadlineSec / 60)} min)</div>
           </div>
         `;
       }
 
       function renderBurnWorkspace() {
+        if(isDock())return renderDockEditor();
         const sc = state.scenario;
         const isLessonMode = state.mode === 'lesson';
-        dom.btnAddBurn.classList.toggle('hidden',isLessonMode || state.burns.length>=4);
+        const lunar=sc.type==='lunar';
+        dom.btnAddBurn.classList.toggle('hidden',lunar || isLessonMode || state.burns.length>=4);
         dom.burnTabsRow.parentElement.hidden = isLessonMode && state.burns.length===1;
         const idx = Math.max(0,state.burns.findIndex(b=>b.id===state.selectedBurnId));
-        const b = state.burns[idx], rb = state.simResult.resolvedBurns[idx];
+        const b = state.burns[idx];
         dom.burnTabsRow.innerHTML = state.burns.map((burn,i)=>`
           <button class="btn-select-burn" aria-pressed="${idx===i}" data-select-burn="${burn.id}">B${i+1}<span></span></button>`).join('');
         dom.burnTabsRow.querySelectorAll('button').forEach(btn=>btn.onclick=()=>{
           state.selectedBurnId=btn.dataset.selectBurn;rebuild3DOrbits();renderBurnWorkspace();refreshPlan();
         });
         const plane=sc.type==='plane', debris=sc.type==='debris';
-        const dvMax=isLessonMode?120:debris?60:450,dvMin=isLessonMode?0:-dvMax;
+        const center=lunar?Math.round(sc.refBurns[0].dvT/10)*10:0;
+        const dvMax=lunar?(idx?0:center+60):isLessonMode?120:debris?60:450;
+        const dvMin=lunar?(idx?-1200:center-60):isLessonMode?0:-dvMax;
+        const fine=lunar&&idx===0;
         const opts=plane?[['an','升交点'],['dn','降交点']]:[['apogee','远地点'],['perigee','近地点']];
         opts.unshift(['now',idx?'上次后 10 s':'立即']);
         opts.push(['custom','自定义']);
@@ -2651,23 +3547,25 @@ lucide/dist/esm/lucide.js:
           const id='inputDv'+key,v=b['dv'+key]||0,letter=key.toLowerCase();
           return `<div class="channel ch${key}">
            <div class="between"><label for="${id}Num">${name} <span>Δv<sub>${key}</sub></span></label>
-           <div class="num"><input id="${id}Num" type="number" step="0.1" min="${min}" max="${max}" value="${v.toFixed(1)}">m/s</div></div>
-           <input id="${id}" aria-label="${name}，米每秒" type="range" step="0.1" min="${min}" max="${max}" value="${v}">
+           <div class="num"><input id="${id}Num" type="number" step="${fine?0.01:0.1}" min="${min}" max="${max}" value="${v.toFixed(fine?2:1)}">m/s</div></div>
+           <input id="${id}" aria-label="${name}，米每秒" type="range" step="${fine?0.01:0.1}" min="${min}" max="${max}" value="${v}">
            <div class="scaleLabels"><span>${min}</span><span>${(min+max)/2}</span><span>${max}</span></div>
-           ${steps?`<div class="nudge">${steps.map(n=>`<button class="btn-nudge-${letter}" data-nudge-${letter}="${n}">${n===0?'归零':n>0?'+'+n:n}</button>`).join('')}</div>`:''}
+           ${steps?`<div class="nudge">${steps.map(n=>`<button class="btn-nudge-${letter}" data-nudge-${letter}="${n}">${n===0?(fine?'居中':'归零'):n>0?'+'+n:n}</button>`).join('')}</div>`:''}
           </div>`;
         };
+        const tName=lunar?(idx?'月心横向减速':'地心横向加速'):isLessonMode?'沿飞行方向加速':'横向速度增量';
+        const tSteps=fine?[-1,-0.1,-0.01,0,0.01,0.1,1]:debris?[-5,-1,-0.2,0,0.2,1,5]:[-10,-1,-0.1,0,0.1,1,10];
         dom.activeBurnEditor.innerHTML=`
           <div class="between burnTitle">
-           <h3><b>B${idx+1}</b> 第${['一','二','三','四'][idx]}次点火</h3>
+           <h3><b>B${idx+1}</b> ${lunar?(idx?'近月制动':'地月转移注入'):'第'+['一','二','三','四'][idx]+'次点火'}</h3>
            <span id="activeBurnTimeText"></span><span id="activeBurnFuelText"></span>
-           ${!isLessonMode&&state.burns.length>1?'<button id="btnDeleteActiveBurn" title="删除此点火"><i data-lucide="trash-2"></i></button>':''}
+           ${!lunar&&!isLessonMode&&state.burns.length>1?'<button id="btnDeleteActiveBurn" title="删除此点火"><i data-lucide="trash-2"></i></button>':''}
           </div>
-          ${!isLessonMode?`<div class="timing">${opts.map(([k,l])=>`<button class="btn-timing" aria-pressed="${k===b.timingMode}" data-mode="${k}">${l}</button>`).join('')}</div>
+          ${!isLessonMode&&!lunar?`<div class="timing">${opts.map(([k,l])=>`<button class="btn-timing" aria-pressed="${k===b.timingMode}" data-mode="${k}">${l}</button>`).join('')}</div>
           ${b.timingMode==='custom'?`<div class="between gap-2 mt-3"><input id="inputCustomTime" aria-label="点火时间" type="range" min="0" max="${sc.deadlineSec}" step="1" value="${b.customTime}"><div class="num"><input id="inputCustomTimeNum" aria-label="点火时间，秒" type="number" min="0" max="${sc.deadlineSec}" step="1" value="${b.customTime}">s</div></div>`:''}`:''}
           ${plane?channel('N','法向速度增量',-2200,2200,[-100,-10,-1,0,1,10,100]):''}
-          ${channel('T',isLessonMode?'沿飞行方向加速':'横向速度增量',dvMin,dvMax,debris?[-5,-1,-0.2,0,0.2,1,5]:[-10,-1,-0.1,0,0.1,1,10])}
-          ${!plane&&!isLessonMode?channel('R','径向速度增量',-250,250):''}
+          ${channel('T',tName,dvMin,dvMax,tSteps)}
+          ${!lunar&&!plane&&!isLessonMode?channel('R','径向速度增量',-250,250):''}
         `;
         bindActiveBurnEvents(b,dvMin,dvMax);
         refreshPlan();
@@ -2686,23 +3584,25 @@ lucide/dist/esm/lucide.js:
           const slider=$(key==='Time'?'inputCustomTime':'inputDv'+key);
           if(!slider)continue;
           const num=$(slider.id+'Num');
+          const digits=key==='Time'?0:slider.step==='0.01'?2:1;
           const apply=(v,normalize=true)=>{
             v=Math.max(+slider.min,Math.min(+slider.max,v));
             slider.value=v;
-            if(normalize)num.value=(+slider.value).toFixed(key==='Time'?0:1);
+            if(normalize)num.value=(+slider.value).toFixed(digits);
             edit(field,+slider.value);
           };
           slider.oninput=()=>apply(+slider.value);
           num.oninput=()=>{if(num.value!==''&&num.validity.valid)apply(+num.value,false)};
           num.onblur=()=>{
-            if(num.value===''||+num.value===burn[field])num.value=burn[field].toFixed(key==='Time'?0:1);
+            if(num.value===''||+num.value===burn[field])num.value=burn[field].toFixed(digits);
             else apply(+num.value);
           };
           num.onkeydown=e=>{if(e.key==='Enter')num.blur()};
           const attr='data-nudge-'+key.toLowerCase();
           dom.activeBurnEditor.querySelectorAll('['+attr+']').forEach(btn=>btn.onclick=()=>{
             const delta=+btn.getAttribute(attr);
-            apply(delta?burn[field]+delta:0);
+            const reset=+slider.min>0?(+slider.min + +slider.max)/2:0;
+            apply(delta?burn[field]+delta:reset);
           });
         }
         dom.activeBurnEditor.querySelectorAll('[data-mode]').forEach(btn=>btn.onclick=()=>{
@@ -2738,10 +3638,40 @@ lucide/dist/esm/lucide.js:
       function paintRange(el){
         el.style.setProperty('--pct',100*(+el.value-Number(el.min))/(+el.max-Number(el.min))+'%');
       }
+      function renderLunarPlan(sc,res){
+        const target=`<strong>${sc.lunarAlt} ± ${sc.tolKm} km</strong>`;
+        const near=res.approachAlt;
+        const aligned=res.arrived&&Math.abs(near-sc.lunarAlt)<=sc.tolKm;
+        const circular=Math.sqrt(MOON_MU/(MOON_R+near));
+        let hint;
+        if(res.passed)hint='近、远月点均达标。开始仿真，观察月球如何运动到交会位置。';
+        else if(!aligned)hint='调节 B1 让近月高度进入目标范围。'+(res.arrived?'可用 ±0.01 m/s 精调。':'未到达有效近月点，B2 不会执行。');
+        else if(res.totalFuelUsed>sc.fuelBudgetKg)hint='燃料超支，减小 B2 的制动幅度。';
+        else hint='选择 B2，在近月点减速。用月心到达速率减去当地圆轨速率，估算制动量。';
+        dom.teachingHintText.innerHTML=`从 ${sc.initHp} km 近地轨道转入 ${target} 环月圆轨道。${hint}`;
+        const profile=$('profile');
+        profile.hidden=false;
+        profile.onclick=null;
+        profile.innerHTML=`<div class="between"><h3>近月段预测</h3><span>${res.arrived?'T+'+formatTimeMMSS(res.encounter.t,true):res.status}</span></div>
+          <div class="lunarStats">
+            <div>近月高度<b>${res.arrived?near.toFixed(1)+' km':'—'}</b></div>
+            <div>月心到达速率<b>${res.arrived?(1000*res.approachSpeed).toFixed(1)+' m/s':'—'}</b></div>
+            <div>当地圆轨速率<b>${res.arrived?(1000*circular).toFixed(1)+' m/s':'—'}</b></div>
+          </div>`;
+      }
       function refreshPlan(){
         const sc=state.scenario,res=state.simResult,el=res.finalElements;
         const rb=res.resolvedBurns.find(r=>r.id===state.selectedBurnId);
-        if(!rb||!$('activeBurnFuelText'))return;
+        if(!$('activeBurnFuelText'))return;
+        if(sc.type==='lunar'){
+          $('activeBurnTimeText').textContent=rb?'T+'+formatTimeMMSS(rb.time,true):'未执行';
+          $('activeBurnFuelText').textContent=rb?rb.dm.toFixed(2)+' kg':'—';
+          dom.burnTabsRow.querySelectorAll('span').forEach((s,i)=>s.textContent=state.burns[i].dvT.toFixed(i?1:2)+' m/s');
+          dom.activeBurnEditor.querySelectorAll('[type=range]').forEach(paintRange);
+          renderLunarPlan(sc,res);
+          return;
+        }
+        if(!rb)return;
         $('activeBurnTimeText').textContent='T+'+formatTimeMMSS(rb.time);
         $('activeBurnFuelText').textContent=rb.dm.toFixed(2)+' kg';
         dom.burnTabsRow.querySelectorAll('span').forEach((s,i)=>s.textContent=res.resolvedBurns[i]?.dvMagMs.toFixed(1)+' m/s');
@@ -2754,7 +3684,7 @@ lucide/dist/esm/lucide.js:
             message=stepReady()?`远地点已到 <strong>${v} km</strong>。开始仿真，观察卫星经过最高点后会回到哪里。`:
               !rb.dvT?'向右拖动速度滑块，把<strong>远地点</strong>抬到 <strong>600 ± 10 km</strong>。先调到 50 m/s，再用下方按钮微调。':
               `远地点为 <strong>${v} km</strong>，${el.ha>610?'减小':'增大'}加速量，向 <strong>600 km</strong> 靠近。每次可微调 0.1 m/s。`;
-          }else if(res.passed)message=stage===3?'已完成霍曼转移。进入自由实训，试试其他三类机动。':'两端高度均已达标，开始仿真，验证规划的圆轨道。';
+          }else if(res.passed)message=stage===3?'已完成霍曼转移。进入自由实训，试试其他五类机动。':'两端高度均已达标，开始仿真，验证规划的圆轨道。';
           else if(Math.abs(res.resolvedBurns[0].postElements.ha-600)>10)message='先选 B1，将第一次点火后的远地点调至 590–610 km，再调 B2。';
           else message=el.ha>610?'第二次加速过大，减小 B2 速度增量，让两端都在 590–610 km 内。':'选择 B2，在远地点再次加速，将<strong>近地点</strong>也抬到 <strong>600 ± 10 km</strong>。';
         }else if(sc.type==='transfer')message=`目标圆轨道 <strong>${sc.targetAltKm} ± ${sc.tolKm} km</strong>。在${sc.targetAltKm>sc.initHp?'低点加速抬高远地点，再在高点加速':'高点减速降低近地点，再在低点减速'}圆化。`;
@@ -2763,7 +3693,7 @@ lucide/dist/esm/lucide.js:
         else message=`最小距离需 ≥ <strong>${sc.safeDistKm} km</strong>，保持高度 ${sc.keepAltKm} ± ${sc.keepTolKm} km。尝试尽早点火，微调横向速度。`;
         if(res.timingError)message='<strong>点火时间无效。</strong>请按顺序将各次点火安排在截止时间内。';
         dom.teachingHintText.innerHTML=message;
-        if(!lesson){$('profile').hidden=true;return}
+        if(!lesson){$('profile').hidden=true;$('profile').replaceChildren();return}
         const profile=$('profile');profile.hidden=false;
         const max=Math.max(650,Math.ceil(el.ha/50)*50+50),min=350;
         const y=h=>8+(max-h)/(max-min)*74;
@@ -2840,7 +3770,7 @@ lucide/dist/esm/lucide.js:
           ${isLesson1Complete ? `
             <div class="rounded-xl bg-amber-500/15 border border-amber-400/45 p-3.5 mb-3 text-sm text-amber-100 leading-relaxed">
               <div class="font-bold text-amber-300 mb-1 flex items-center gap-1.5"><i data-lucide="award" class="w-4 h-4"></i><span>原理揭晓：霍曼转移</span></div>
-              你刚刚亲手完成的双脉冲变轨，正是航天工程中最经典的<strong>霍曼转移（Hohmann Transfer）</strong>！现在可以进入自由实训挑战离轨、改倾角与碎片规避。
+              你刚刚亲手完成的双脉冲变轨，正是航天工程中最经典的<strong>霍曼转移（Hohmann Transfer）</strong>！现在可以进入自由实训挑战离轨、改倾角、碎片规避、地月转移与交会对接。
             </div>
           ` : ''}
 
@@ -2875,9 +3805,10 @@ lucide/dist/esm/lucide.js:
             </div>
         `;
         if(state.showReference){
-          const times={now:'立即',an:'升交点',dn:'降交点',perigee:'近地点',apogee:'远地点'};
-          const list=sc.refBurns.map((b,i)=>`<li>B${i+1} · ${times[b.timingMode]}　T ${b.dvT.toFixed(1)}${b.dvN?'　N '+b.dvN.toFixed(1):''} m/s</li>`).join('');
-          panel.insertAdjacentHTML('afterbegin',`<div class="refData">参考点火方案<ul>${list}</ul></div>`);
+          const times={now:'立即',an:'升交点',dn:'降交点',perigee:'近地点',apogee:'远地点',perilune:'近月点'};
+          const plan=sc.refBurns[0];
+          const list=isDock()?`<li>交会 ${plan.minutes} min · 靠拢 ${plan.speed} cm/s</li><li>修正 ${plan.trim} cm / ${plan.angle}°</li>`:sc.refBurns.map((b,i)=>`<li>B${i+1} · ${times[b.timingMode]}　T ${b.dvT.toFixed(1)}${b.dvN?'　N '+b.dvN.toFixed(1):''} m/s</li>`).join('');
+          panel.insertAdjacentHTML('afterbegin',`<div class="refData">${isDock()?'参考对接指令':'参考点火方案'}<ul>${list}</ul></div>`);
         }
         const btnRef = document.getElementById('btnDebriefToggleRef');
         if (btnRef) btnRef.addEventListener('click', toggleReferenceOverlay);
@@ -2906,7 +3837,7 @@ lucide/dist/esm/lucide.js:
         dom.btnQuickSimText.textContent=isRunning?'暂停仿真':status==='paused'?'继续仿真':status==='finished'?(stepReady()?'继续第二次点火':'重新仿真'):'开始仿真';
         dom.btnQuickSim.querySelector('svg,i').outerHTML=`<i data-lucide="${isRunning?'pause':status==='finished'?'arrow-right':'play'}"></i>`;
         window.lucide.createIcons();
-        dom.simStateBadge.textContent=({planning:'规划预览',running:'仿真中 · '+state.playbackSpeed+'×',paused:'已暂停',finished:stepReady()?'第一步完成':state.simResult.passed?'任务完成':'仿真结束'})[status];
+        dom.simStateBadge.textContent=({planning:'规划预览',running:state.playbackSpeed?'仿真中 · '+state.playbackSpeed+'×':'自动演示',paused:'已暂停',finished:stepReady()?'第一步完成':state.simResult.passed?'任务完成':'仿真结束'})[status];
         dom.btnToggleRef.classList.toggle('hidden',firstStep()||status!=='finished'&&!state.showReference);
         dom.btnToggleRef.setAttribute('aria-pressed',state.showReference);
         dom.legendRefItem.classList.toggle('hidden',!state.showReference);
@@ -2916,6 +3847,7 @@ lucide/dist/esm/lucide.js:
       function updateHUD() {
         const sc = state.scenario, res = state.simResult;
         const live = res.stateAt(state.simTime);
+        if(isDock())return updateDockHUD(live);
         const dispEl = state.simStatus === 'planning' ? res.finalElements : live.elements;
 
         const setPill = (el, ok, txt) => {
@@ -2924,7 +3856,17 @@ lucide/dist/esm/lucide.js:
         };
 
         // Scenario-adaptive HUD Card 1 & 2 and Footer Preview 1 & 2
-        if (sc.type === 'transfer') {
+        if(sc.type==='lunar'){
+          const rel=moonRelative(sc,live);
+          dom.hudCard1Label.textContent='距月面高度';
+          dom.hudCard1Val.textContent=Math.max(0,rel.altitude).toFixed(rel.altitude<10000?1:0)+' km';
+          dom.hudCard2Label.textContent='月心相对速率';
+          dom.hudCard2Val.textContent=v3Norm(rel.v).toFixed(3)+' km/s';
+          dom.prevLabel1.textContent='制动后近月点';
+          dom.prevLabel2.textContent='制动后远月点';
+          dom.prevVal1.textContent=res.orbit?res.orbit.hp.toFixed(1)+' km':'—';
+          dom.prevVal2.textContent=!res.orbit?'—':res.orbit.isElliptical?res.orbit.ha.toFixed(1)+' km':'未捕获';
+        } else if (sc.type === 'transfer') {
           const tLow = sc.targetAltKm - sc.tolKm, tHigh = sc.targetAltKm + sc.tolKm;
           dom.hudCard1Label.textContent = '近地点高度';
           dom.hudCard1Val.textContent = Number.isFinite(dispEl.hp) ? `${dispEl.hp.toFixed(1)} km` : '逃逸';
@@ -2970,6 +3912,7 @@ lucide/dist/esm/lucide.js:
           dom.prevLabel2.textContent = '近 / 远 (km)'; dom.prevVal2.textContent = `${res.finalElements.hp.toFixed(0)}×${res.finalElements.ha.toFixed(0)}`;
         }
 
+        dom.hudCard3Label.textContent=isLunar()?'地心速率':'实时速率';
         dom.hudCard3Val.innerHTML=`${live.elements.vMag.toFixed(2)} <small>km/s</small>`;
         dom.hudCard3Val.title='实时高度 '+live.elements.alt.toFixed(1)+' km';
         for(const node of [dom.hudCard1Val,dom.hudCard2Val]){
@@ -2980,16 +3923,16 @@ lucide/dist/esm/lucide.js:
         dom.hudFuelUsed.textContent = dispFuel.toFixed(2);
         dom.hudFuelUsed.className = dispFuel > sc.fuelBudgetKg ? 'text-rose-400' : 'text-white';
         dom.hudDvTotal.textContent = `Δv ${dispDv.toFixed(1)} m/s`;
-        $('altLive').textContent=`高度 ${live.elements.alt.toFixed(1)} km`;
+        $('altLive').textContent=`${isLunar()?'距地表':'高度'} ${live.elements.alt.toFixed(1)} km`;
         document.body.dataset.playback=state.simStatus;
 
         dom.timeScrubber.value = String(Math.round(state.simTime));
-        dom.timeCurrentLabel.textContent = `T+${formatTimeMMSS(state.simTime)}`;
+        dom.timeCurrentLabel.textContent = `T+${formatTimeMMSS(state.simTime,isLunar())}`;
 
         dom.prevFuel.textContent = `${res.totalFuelUsed.toFixed(2)} kg`;
         dom.prevFuel.style.color=res.totalFuelUsed>sc.fuelBudgetKg?'#ff897c':'';
         const ok=stepReady()||res.passed;
-        dom.previewPassChip.textContent=res.timingError?'检查点火时间':res.crashed?'进入大气层':res.totalFuelUsed>sc.fuelBudgetKg?'燃料超支':stepReady()?'远地点达标':ok?'满足目标':firstStep()?(res.finalElements.ha>610?'远地点偏高':'待抬升远地点'):'待调整';
+        dom.previewPassChip.textContent=res.timingError?'检查点火时间':isLunar()&&(res.crashed||!res.arrived)?res.status:res.crashed?'进入大气层':res.totalFuelUsed>sc.fuelBudgetKg?'燃料超支':stepReady()?'远地点达标':ok?'满足目标':firstStep()?(res.finalElements.ha>610?'远地点偏高':'待抬升远地点'):'待调整';
         dom.previewPassChip.dataset.good=ok;
         for(const node of [dom.prevVal1,dom.prevVal2,dom.prevFuel]){
           node.innerHTML=node.textContent.replace(/ (kg|km)$/,' <small>$1</small>');
@@ -3021,7 +3964,7 @@ lucide/dist/esm/lucide.js:
       dom.btnResetSim.addEventListener('click', resetToPlanning);
 
       dom.btnAddBurn.addEventListener('click', () => {
-        if (state.burns.length >= 4) return;
+        if (isDock() || isLunar() || state.burns.length >= 4) return;
         beginEdit();
         const newId = `b-${Date.now()}`;
         const defMode = state.scenario.type === 'plane' ? 'dn' : 'apogee';
@@ -3033,8 +3976,8 @@ lucide/dist/esm/lucide.js:
       dom.cameraPresetBar.querySelectorAll('.cam-btn').forEach(btn => {
         btn.addEventListener('click', () => setCameraMode(btn.dataset.cam, true));
       });
-      dom.btnZoomIn.addEventListener('click', () => { threeCtx.targetDist = Math.max(state.cameraMode==="follow"?.4:1.3, threeCtx.targetDist * 0.84); });
-      dom.btnZoomOut.addEventListener('click', () => { threeCtx.targetDist = Math.min(8.5, threeCtx.targetDist * 1.18); });
+      dom.btnZoomIn.addEventListener('click', () => { threeCtx.targetDist = Math.max(zoomMin(), threeCtx.targetDist * 0.84); });
+      dom.btnZoomOut.addEventListener('click', () => { threeCtx.targetDist = Math.min(zoomLimit(), threeCtx.targetDist * 1.18); });
       dom.btnToggleRef.addEventListener('click', toggleReferenceOverlay);
 
       dom.speedButtons.querySelectorAll('.speed-btn').forEach(btn => {
@@ -3052,6 +3995,7 @@ lucide/dist/esm/lucide.js:
         const t=Number(dom.timeScrubber.value);
         if(state.simStatus==='running')pauseSimulation();
         state.simTime=t;
+        if(state.moonView&&t<state.simResult.encounter.t-1800)setMoonView(false);
         if(t>=Math.floor(playbackEnd())){finishSimulation();return}
         if (state.simStatus === 'finished'||state.simStatus === 'planning') { state.simStatus = 'paused'; updatePlaybackButtons(); }
         updateSatellite3D(); updateHUD();
@@ -3062,7 +4006,24 @@ lucide/dist/esm/lucide.js:
         $('axisKey').hidden=!$('axisKey').hidden;
         $('axes').setAttribute('aria-pressed',!$('axisKey').hidden);updateSatellite3D();
       };
-      $('scale').onclick=()=>{exaggerated=!exaggerated;rebuild3DOrbits();setCameraMode(state.cameraMode)};
+      $('scale').onclick=()=>{
+        if(!isLunar()){
+          exaggerated=!exaggerated;rebuild3DOrbits();setCameraMode(state.cameraMode);return;
+        }
+        setMoonView(!state.moonView);
+      };
+      function setMoonView(enabled){
+        state.moonView=enabled;
+        if(enabled){
+          const res=state.simResult;
+          if(state.simTime<res.encounter.t||state.simStatus==='finished'){
+            state.simTime=res.encounter.t;
+            state.simStatus='paused';
+          }
+          state.playbackSpeed=100;
+        }else state.playbackSpeed=15000;
+        rebuild3DOrbits();setCameraMode('3d');updatePlaybackButtons();updateHUD();
+      }
       $('recenter').onclick=()=>setCameraMode('3d');
       $('fullscreen').onclick=async()=>{
         try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}
