@@ -1834,6 +1834,181 @@ body[data-control=pro] #controlPanel .dockControl{grid-template-columns:88px min
 }
 @media(prefers-reduced-motion:reduce){
   #controlPanel .statusBeacon,#controlPanel .ignitionLed{animation:none!important}
+  #settlementHUD,#settlementFX{transition:none!important}
+}
+
+/* ============================================================================
+   SETTLEMENT CINEMA OVERLAY (训练科目结算动画态势层)
+   ============================================================================ */
+#settlementFX{
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  z-index:4;
+  opacity:0;
+  transition:opacity .35s ease;
+}
+#settlementFX.on{opacity:1}
+#settlementFX::before{
+  content:'';
+  position:absolute;
+  inset:0;
+  background:radial-gradient(ellipse at center,transparent 46%,var(--sfx-edge,rgba(16,185,129,.22)) 100%);
+}
+#settlementFX::after{
+  content:'';
+  position:absolute;
+  inset:0;
+  background:radial-gradient(circle at 50% 48%,rgba(255,248,225,.95),rgba(255,155,66,.55) 42%,transparent 78%);
+  opacity:var(--sfx-flash,0);
+  mix-blend-mode:screen;
+}
+#settlementFX[data-tone=success]{--sfx-edge:rgba(36,225,180,.20)}
+#settlementFX[data-tone=catastrophe]{--sfx-edge:rgba(244,63,94,.34)}
+#settlementFX[data-tone=warning]{--sfx-edge:rgba(245,158,11,.24)}
+#settlementFX[data-tone=drift]{--sfx-edge:rgba(99,138,196,.24)}
+#settlementFX[data-tone=shutter]::after{
+  background:radial-gradient(circle at 50% 50%,rgba(220,250,255,.95),rgba(96,214,255,.45) 48%,transparent 82%);
+}
+
+#settlementHUD{
+  position:absolute;
+  left:50%;
+  bottom:50px;
+  transform:translate(-50%,16px);
+  z-index:6;
+  width:min(560px,calc(100% - 28px));
+  padding:11px 14px 13px 16px;
+  border-radius:12px;
+  background:linear-gradient(180deg,rgba(7,14,26,.88),rgba(4,9,18,.93));
+  border:1px solid var(--sh-border,rgba(86,229,210,.45));
+  box-shadow:0 16px 40px rgba(0,0,0,.62),0 0 28px var(--sh-glow,rgba(56,215,185,.18)),inset 0 1px 0 rgba(255,255,255,.09);
+  backdrop-filter:blur(12px);
+  -webkit-backdrop-filter:blur(12px);
+  opacity:0;
+  pointer-events:none;
+  transition:opacity .38s cubic-bezier(.2,.8,.2,1),transform .42s cubic-bezier(.2,.8,.2,1);
+  overflow:hidden;
+}
+#settlementHUD::before{
+  content:'';
+  position:absolute;
+  left:0;top:0;bottom:0;
+  width:4px;
+  background:var(--sh-accent,#34d399);
+  box-shadow:0 0 14px var(--sh-accent,#34d399);
+}
+#settlementHUD.on{
+  opacity:1;
+  transform:translate(-50%,0);
+  pointer-events:auto;
+}
+#settlementHUD[data-tone=success]{
+  --sh-accent:#34d399;--sh-border:rgba(52,211,153,.52);--sh-glow:rgba(16,185,129,.22);--sh-code:#6ee7b7;
+}
+#settlementHUD[data-tone=catastrophe]{
+  --sh-accent:#fb7185;--sh-border:rgba(244,63,94,.58);--sh-glow:rgba(244,63,94,.26);--sh-code:#fda4af;
+}
+#settlementHUD[data-tone=warning]{
+  --sh-accent:#fbbf24;--sh-border:rgba(245,158,11,.54);--sh-glow:rgba(245,158,11,.20);--sh-code:#fde68a;
+}
+#settlementHUD[data-tone=drift]{
+  --sh-accent:#7dd3fc;--sh-border:rgba(125,211,252,.44);--sh-glow:rgba(56,189,248,.18);--sh-code:#bae6fd;
+}
+.settleTop{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  margin-bottom:4px;
+}
+.settleCodeWrap{
+  display:flex;
+  align-items:center;
+  gap:7px;
+  min-width:0;
+}
+.settleLed{
+  width:8px;height:8px;border-radius:50%;flex:none;
+  background:var(--sh-accent,#34d399);
+  box-shadow:0 0 10px var(--sh-accent,#34d399);
+  animation:beaconPulse 1.2s ease-in-out infinite;
+}
+#settleCode{
+  font:700 10.5px/1.1 var(--mono);
+  letter-spacing:.12em;
+  color:var(--sh-code,#6ee7b7);
+  text-transform:uppercase;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.settleActions{
+  display:flex;
+  align-items:center;
+  gap:5px;
+  flex:none;
+}
+.settleActions button{
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  padding:3px 8px;
+  border-radius:6px;
+  border:1px solid rgba(148,163,184,.28);
+  background:rgba(15,23,42,.75);
+  color:#cbd5e1;
+  font-size:11px;
+  font-weight:600;
+  transition:.15s;
+}
+.settleActions button:hover{
+  border-color:var(--sh-accent);
+  color:#fff;
+  background:rgba(30,41,59,.92);
+}
+.settleActions button svg{width:12px;height:12px}
+.settleMain{
+  display:flex;
+  align-items:baseline;
+  justify-content:space-between;
+  gap:10px;
+  flex-wrap:wrap;
+}
+#settleTitle{
+  font-size:16px;
+  font-weight:800;
+  color:#f8fafc;
+  letter-spacing:.02em;
+  line-height:1.25;
+}
+#settlePhase{
+  font:600 11px/1.2 var(--mono);
+  color:#94a3b8;
+  white-space:nowrap;
+}
+#settleSub{
+  margin-top:3px;
+  font:500 12px/1.45 var(--mono);
+  color:#cbd5e1;
+}
+.settleTrack{
+  position:absolute;
+  left:4px;right:0;bottom:0;
+  height:2.5px;
+  background:rgba(148,163,184,.16);
+}
+#settleBar{
+  height:100%;
+  width:0%;
+  background:linear-gradient(90deg,var(--sh-accent),#fff);
+  box-shadow:0 0 8px var(--sh-accent);
+}
+body[data-scenario=docking] #settlementHUD{bottom:86px}
+@media(max-width:620px){
+  #settlementHUD{bottom:46px;padding:9px 11px 11px 13px}
+  #settleTitle{font-size:14px}
+  #settleSub{font-size:11px}
 }
 </style>
 <!--
@@ -2031,6 +2206,20 @@ lucide/dist/esm/lucide.js:
 <section class="stage">
   <div id="viewport3d">
     <div id="labelsOverlay"></div>
+    <div id="settlementFX" aria-hidden="true"></div>
+    <div id="settlementHUD" role="status" aria-live="polite" hidden>
+      <div class="settleTop">
+        <div class="settleCodeWrap"><span class="settleLed"></span><span id="settleCode"></span></div>
+        <div class="settleActions">
+          <button id="btnSettleMute" type="button" title="切换结算音效" aria-pressed="false">音效</button>
+          <button id="btnSettleReplay" type="button" title="重播结算动画">重播</button>
+          <button id="btnSettleFree" type="button" title="释放镜头自由观察">自由观察</button>
+        </div>
+      </div>
+      <div class="settleMain"><div id="settleTitle"></div><div id="settlePhase"></div></div>
+      <div id="settleSub"></div>
+      <div class="settleTrack"><div id="settleBar"></div></div>
+    </div>
     <div class="viewbar">
       <div id="simStateBadge"></div>
       <div id="cameraPresetBar">
@@ -4058,6 +4247,411 @@ lucide/dist/esm/lucide.js:
         return {rows,note};
       }
 
+      // Pure deterministic outcome classifier for every training scenario.
+      function classifyOutcome(sc, res, burns = [], opts = {}) {
+        const mode = opts.mode ?? sc?.mode ?? 'practice';
+        const lessonStage = opts.lessonStage ?? 2;
+        const t = sc.type;
+        const plan = burns[0] || {};
+        const fmtAlt = v => Number.isFinite(v) ? v.toFixed(1) + ' km' : '逃逸';
+        const make = (kind, passed, tone, code, title, subtitle, scene, duration = 5.4, detail = {}) =>
+          ({ kind, passed, tone, code, title, subtitle, scene, duration, detail });
+
+        // Lesson 1 Step 1 (raising apogee only)
+        if (mode === 'lesson' && lessonStage === 1) {
+          if (res.crashed) {
+            return make('atm_burnup', false, 'catastrophe', 'ATMOSPHERIC REENTRY LOSS',
+              '坠入大气层烧毁', `轨道最低高度跌破 ${ATM_ALT_KM} km · 航天器气动烧毁`, 'orbit', 5.6);
+          }
+          if (!res.finalElements.isElliptical) {
+            return make('earth_escape', false, 'drift', 'HYPERBOLIC ESCAPE',
+              '加速过量逃逸地球', '比机械能转正 · 卫星脱离地球引力飘向深空', 'orbit', 5.6);
+          }
+          const ha = res.finalElements.ha;
+          const haOk = !res.fuelFailure && !!res.constraints.find(c => c.key === 'ha')?.passed;
+          if (haOk) {
+            return make('lesson1_step1_pass', true, 'success', 'APOGEE ELEVATED · STAGE 1',
+              '第一步达标：远地点已抬升至目标高度',
+              `远地点 ${ha.toFixed(1)} km · 下一步在远地点二次加速圆化`, 'orbit', 5.0);
+          }
+          return make('lesson1_step1_fail', false, 'warning', 'APOGEE OFF-TARGET',
+            ha > 610 ? '远地点抬升过高' : '远地点尚未到达目标环',
+            `当前远地点 ${ha.toFixed(1)} km · 目标 590–610 km`, 'orbit', 4.8);
+        }
+
+        if (t === 'transfer') {
+          if (res.passed) {
+            return make('transfer_success', true, 'success', 'ORBIT INSERTION LOCKED',
+              '成功进入预定圆轨道',
+              `终态 ${fmtAlt(res.finalElements.hp)} × ${fmtAlt(res.finalElements.ha)} · 目标 ${sc.targetAltKm} ± ${sc.tolKm} km`,
+              'orbit', 5.4);
+          }
+          if (res.crashed) {
+            return make('atm_burnup', false, 'catastrophe', 'ATMOSPHERIC REENTRY LOSS',
+              '制动过量 · 坠入大气层烧毁',
+              res.entryEvent ? `T+${formatTimeMMSS(res.entryEvent.time)} 穿越 120 km 大气界面解体` : `最低高度跌破 120 km 烧毁`,
+              'orbit', 5.8);
+          }
+          if (!res.finalElements.isElliptical) {
+            return make('earth_escape', false, 'drift', 'HYPERBOLIC ESCAPE · LOST',
+              '加速过量 · 脱离地球飘向深空',
+              '速度超越逃逸速度 · 航天器沿双曲线轨道飞离地球', 'orbit', 5.6);
+          }
+          if (res.fuelFailure) {
+            return make('fuel_exhausted', false, 'warning', 'PROPELLANT DEPLETED',
+              '推进剂耗尽 · 变轨机动中止', fuelFailureText(res.fuelFailure), 'orbit', 5.0);
+          }
+          return make('orbit_miss', false, 'drift', 'ORBIT INSERTION MISSED',
+            '未能进入预定轨道 · 偏轨漂行',
+            `终态 ${fmtAlt(res.finalElements.hp)} × ${fmtAlt(res.finalElements.ha)} · 目标 ${sc.targetAltKm} ± ${sc.tolKm} km`,
+            'orbit', 5.2);
+        }
+
+        if (t === 'deorbit') {
+          if (res.passed) {
+            return make('deorbit_success', true, 'success', 'CONTROLLED DEORBIT CONFIRMED',
+              '受控离轨 · 成功再入大气层销毁',
+              `T+${formatTimeMMSS(res.entryEvent.time)} 穿越 120 km · 近地点 ${res.finalElements.hp.toFixed(1)} km`,
+              'orbit', 5.8);
+          }
+          if (!res.finalElements.isElliptical) {
+            return make('earth_escape', false, 'drift', 'PROGRADE ESCAPE · LOST',
+              '反推方向错误 · 加速逃逸深空',
+              '施加了正向过量脉冲 · 卫星脱离地球引力飞走', 'orbit', 5.6);
+          }
+          if (res.fuelFailure && !res.entryEvent) {
+            return make('fuel_exhausted', false, 'warning', 'DEORBIT BURN ABORTED',
+              '推进剂不足 · 滞留在轨未离轨', fuelFailureText(res.fuelFailure), 'orbit', 5.0);
+          }
+          return make('deorbit_stranded', false, 'drift', 'DEORBIT FAILED · STRANDED',
+            '未能按时再入 · 卫星滞留轨道',
+            res.entryEvent ? `近地点 ${res.finalElements.hp.toFixed(1)} km · 超出燃料或指令约束`
+              : `近地点 ${res.finalElements.hp.toFixed(1)} km 仍高于 120 km 大气界限`,
+            'orbit', 5.2);
+        }
+
+        if (t === 'plane') {
+          if (res.passed) {
+            return make('plane_success', true, 'success', 'ORBITAL PLANE ALIGNED',
+              '轨道面精准对齐 · 姿态锁定',
+              `目标面夹角 ${res.planeAngleDeg.toFixed(2)}° · 倾角 ${res.finalElements.incDeg.toFixed(1)}°`,
+              'orbit', 5.4);
+          }
+          if (res.crashed) {
+            return make('atm_burnup', false, 'catastrophe', 'ATMOSPHERIC REENTRY LOSS',
+              '轨高失控 · 坠入大气层烧毁', `最低高度跌破 ${ATM_ALT_KM} km 界面`, 'orbit', 5.8);
+          }
+          if (!res.finalElements.isElliptical) {
+            return make('earth_escape', false, 'drift', 'HYPERBOLIC ESCAPE',
+              '速度增量过大 · 逃逸地球轨道', '合成速度超出地球束缚 · 漂离预定轨道面', 'orbit', 5.6);
+          }
+          if (res.fuelFailure) {
+            return make('fuel_exhausted', false, 'warning', 'PROPELLANT DEPLETED',
+              '推进剂耗尽 · 转面机动中止', fuelFailureText(res.fuelFailure), 'orbit', 5.0);
+          }
+          const angleBad = res.planeAngleDeg > sc.angleTolDeg;
+          return make('plane_misaligned', false, 'warning',
+            angleBad ? 'PLANE INCLINATION MISSED' : 'ORBIT ECCENTRICITY BREACH',
+            angleBad ? '轨道面未对齐 · 倾角偏离目标面' : '轨道面偏心拉长 · 高度超出容差',
+            `面夹角 ${res.planeAngleDeg.toFixed(2)}° · 终态 ${fmtAlt(res.finalElements.hp)} × ${fmtAlt(res.finalElements.ha)}`,
+            'orbit', 5.2, { angleBad });
+        }
+
+        if (t === 'debris') {
+          if (res.passed) {
+            return make('debris_success', true, 'success', 'CONJUNCTION SAFELY CLEARED',
+              '成功规避高速空间碎片',
+              `最近距离 DCA ${res.debrisProfile.dcaKm.toFixed(1)} km ≥ ${sc.safeDistKm} km · 轨带保持良好`,
+              'orbit', 5.6, { tca: res.debrisProfile.tcaSec, dca: res.debrisProfile.dcaKm });
+          }
+          if (res.crashed) {
+            return make('atm_burnup', false, 'catastrophe', 'ATMOSPHERIC REENTRY LOSS',
+              '规避过度 · 坠入大气层烧毁', '轨道压低穿越 120 km 大气层界限', 'orbit', 5.8);
+          }
+          const dca = res.debrisProfile.dcaKm;
+          const speed = res.debrisProfile.best?.speed ?? 10;
+          if (dca < Math.min(5, sc.safeDistKm * 0.25)) {
+            return make('debris_impact', false, 'catastrophe', 'KINETIC IMPACT · LOSS OF VEHICLE',
+              '遭高速碎片正面撞击解体',
+              `DCA 仅 ${dca.toFixed(2)} km · 相对速度 ${speed.toFixed(2)} km/s 发生剧烈碰撞`,
+              'orbit', 6.0, { tca: res.debrisProfile.tcaSec, dca, speed });
+          }
+          if (dca < sc.safeDistKm) {
+            return make('debris_near_miss', false, 'catastrophe', 'COLLISION CORRIDOR BREACHED',
+              '侵入红区 · 碎片贴身险撞',
+              `最小交会距离 ${dca.toFixed(1)} km < 安全门槛 ${sc.safeDistKm} km`,
+              'orbit', 5.6, { tca: res.debrisProfile.tcaSec, dca, speed });
+          }
+          if (res.fuelFailure) {
+            return make('fuel_exhausted', false, 'warning', 'PROPELLANT DEPLETED',
+              '推进剂不足 · 规避点火未执行', fuelFailureText(res.fuelFailure), 'orbit', 5.0);
+          }
+          return make('debris_band_violation', false, 'warning', 'ALTITUDE BAND VIOLATED',
+            '躲过碎片 · 但冲出允许轨道高度带',
+            `全程 ${res.minAltAll.toFixed(0)}–${res.maxAltAll.toFixed(0)} km · 须保持 ${sc.keepAltKm} ± ${sc.keepTolKm} km`,
+            'orbit', 5.2, { tca: res.debrisProfile.tcaSec, dca });
+        }
+
+        if (t === 'lunar') {
+          if (res.passed) {
+            return make('lunar_capture_success', true, 'success', 'LUNAR ORBIT INSERTION LOCKED',
+              '成功被月球捕获 · 稳定环月运行',
+              `环月轨道 ${res.orbit.hp.toFixed(1)} × ${res.orbit.ha.toFixed(1)} km · 捕获验证通过`,
+              'lunar', 6.0);
+          }
+          if (res.status === '撞月') {
+            const rel = moonRelative(sc, res.path.at(-1));
+            const spd = v3Norm(rel.v);
+            return make('lunar_impact', false, 'catastrophe', 'LUNAR SURFACE IMPACT · LOSS',
+              '控制量偏差过大 · 高速撞击月球表面',
+              `月面撞击速率 ${spd.toFixed(2)} km/s · 制动过强或近月高度过低`,
+              'lunar', 6.2, { speed: spd });
+          }
+          if (res.status === '进入大气层') {
+            return make('atm_burnup', false, 'catastrophe', 'EARTH ATMOSPHERIC LOSS',
+              '坠回地球大气层烧毁', '轨迹折返穿越地球 120 km 大气界限', 'orbit', 5.8);
+          }
+          if (res.arrived && (!res.orbit || !res.orbit.isElliptical)) {
+            return make('lunar_flyby_escape', false, 'drift', 'LUNAR CAPTURE FAILED · ESCAPE',
+              '未能被月球捕获 · 掠月飞入深空',
+              res.fuelFailure ? '近月制动推进剂不足 · 双曲线轨迹逃离月球' : '近月制动量不足 · 未能减速束缚而飘走',
+              'lunar', 5.8);
+          }
+          if (!res.arrived) {
+            return make('lunar_miss', false, 'drift', 'LUNAR ENCOUNTER MISSED',
+              '错过月球交会窗 · 飘入地月深空',
+              res.fuelFailure ? '地月转移注入推进剂不足 · 未能启程' : '5 天内未进入月球引力圈 · 偏离目标飘走',
+              'lunar', 5.8);
+          }
+          return make('lunar_orbit_off', false, 'warning',
+            res.status === '安全未确认' ? 'WEAK LUNAR CAPTURE UNVERIFIED' : 'LUNAR ORBIT OUT OF TOLERANCE',
+            res.status === '安全未确认' ? '弱捕获环月 · 轨道稳定性未确认' : '被月球捕获 · 但轨道高度未达标',
+            `制动后 ${res.orbit.hp.toFixed(1)} × ${res.orbit.ha.toFixed(1)} km · 目标 ${sc.lunarAlt} ± ${sc.tolKm} km`,
+            'lunar', 5.6);
+        }
+
+        if (t === 'freeReturn') {
+          if (res.passed) {
+            return make('freereturn_success', true, 'success', 'FREE-RETURN ENTRY LOCKED',
+              '绕月自由返回 · 精准切入再入走廊',
+              `近月飞越 ${res.approachAlt.toFixed(0)} km · 返回入界角 ${res.angle.toFixed(2)}°`,
+              'lunar', 6.0, { angle: res.angle });
+          }
+          if (res.crashed) {
+            const rel = moonRelative(sc, res.path.at(-1));
+            const spd = v3Norm(rel.v);
+            return make('lunar_impact', false, 'catastrophe', 'LUNAR SURFACE IMPACT · LOSS',
+              '注入参数失误 · 撞击月球表面',
+              `月面撞击速率 ${spd.toFixed(2)} km/s · 飞越高度归零`,
+              'lunar', 6.2, { speed: spd });
+          }
+          if (res.entryEvent && res.angle < -6.5 - sc.angleTol) {
+            return make('freereturn_steep_burnup', false, 'catastrophe', 'STEEP ENTRY · THERMAL OVERLOAD',
+              '入界角过陡 · 高温过载解体烧毁',
+              `入界角 ${res.angle.toFixed(2)}°（要求 −6.5° ± ${sc.angleTol}°）陡降烧毁`,
+              'lunar', 5.8, { angle: res.angle });
+          }
+          if (res.entryEvent && res.angle > -6.5 + sc.angleTol) {
+            return make('freereturn_shallow_skip', false, 'drift', 'SHALLOW ENTRY · ATMOSPHERIC SKIP',
+              '入界角过浅 · 擦过大气层弹回太空',
+              `入界角 ${res.angle.toFixed(2)}° 过浅 · 弹跳滑出大气层飘向深空`,
+              'lunar', 5.8, { angle: res.angle });
+          }
+          if (!res.entryEvent) {
+            return make('freereturn_lost', false, 'drift', 'FREE-RETURN FAILED · ADRIFT',
+              res.arrived ? '绕月后错失地球 · 飘入深空失联' : '错失月球引力转向 · 漂泊深空',
+              res.arrived ? '9 天内未能切回地球 120 km 走廊 · 迷失深空' : res.status,
+              'lunar', 5.8);
+          }
+          return make('freereturn_flyby_alt_miss', false, 'warning', 'LUNAR FLYBY ALTITUDE OFF-SPEC',
+            '返回入界成功 · 但近月飞越高度违规',
+            `近月高度 ${res.approachAlt.toFixed(1)} km（要求 100–3000 km）`,
+            'lunar', 5.4, { angle: res.angle });
+        }
+
+        if (t === 'docking') {
+          if (res.passed) {
+            return make('docking_success', true, 'success', 'HARD DOCK · LATCHES LOCKED',
+              '交会对接捕获锁紧 · 组合体建立',
+              `对接口密封气密通过 · 8 组对接锁钩刚性锁紧`,
+              'dock', 6.0);
+          }
+          if (res.fuelFailure) {
+            return make('docking_fuel_abort', false, 'catastrophe', 'RCS PROPELLANT EXHAUSTED',
+              '推进剂耗尽 · 失控漂离空间站',
+              `${res.fuelFailure.name}阶段燃料不足 · 姿控推力器熄火失控`,
+              'dock', 5.6);
+          }
+          if (res.withdrew) {
+            const manual = !!plan.retreat;
+            return make('docking_retreat', false, 'warning',
+              manual ? 'MANUAL ABORT · 30m STANDOFF' : 'SAFETY INTERLOCK · AUTO RETREAT',
+              manual ? '主动中止靠拢 · 反推撤离至 30 m' : '5 m 接口核查超限 · 触发保护撤离',
+              `径向 ${(100*res.offset).toFixed(0)} cm · 夹角 ${res.yaw.toFixed(1)}° · 速度 ${plan.speed ?? '—'} cm/s`,
+              'dock', 5.6, { manual });
+          }
+          return make('docking_timeout', false, 'warning', 'DOCKING WINDOW EXCEEDED',
+            '完成机械锁紧 · 但超出任务时限',
+            `实际用时 ${formatTimeMMSS(res.endTime)} · 超过截止时间 ${formatTimeMMSS(sc.deadlineSec)}`,
+            'dock', 5.4);
+        }
+
+        if (t === 'reentry') {
+          const endAlt = res.stateAt(res.endTime).elements.alt;
+          if (res.passed) {
+            return make('reentry_success', true, 'success', 'TOUCHDOWN NOMINAL · RECOVERY',
+              '返回舱平稳着陆 · 回收信标激活',
+              `触地速率 ${res.landing.speed.toFixed(2)} m/s · 峰值过载 ${res.peakG.toFixed(2)} g`,
+              'return_ground', 6.2);
+          }
+          if (!res.entryEvent) {
+            return make('reentry_no_entry', false, 'drift', 'DEORBIT FAILED · ORBIT STRANDED',
+              '未能进入大气层 · 返回舱滞留太空',
+              res.fuelFailure ? '离轨推进剂不足 · 制动未执行' : '离轨制动量过小 · 无法下降穿越 120 km',
+              'return_orbit', 5.4);
+          }
+          if (!res.landing && endAlt > ATM_ALT_KM) {
+            return make('reentry_skip_out', false, 'drift', 'ATMOSPHERIC SKIP-OUT',
+              '入界过浅 · 擦过大气层弹回太空',
+              `掠过大气层后再次抬升至 ${endAlt.toFixed(0)} km 无法着陆`,
+              'return_orbit', 5.8);
+          }
+          if (res.landing && res.landing.speed > sc.maxTouchSpeed) {
+            const locked = res.openTime === null;
+            return make('reentry_crash', false, 'catastrophe',
+              locked ? 'CHUTE LOCKED · BALLISTIC IMPACT' : 'HARD GROUND IMPACT · LOSS',
+              locked ? '开伞超速锁止 · 返回舱高速坠毁' : '开伞过晚减速不足 · 猛烈撞地坠毁',
+              `触地速率 ${res.landing.speed.toFixed(1)} m/s（安全上限 ${sc.maxTouchSpeed} m/s）`,
+              'return_ground', 6.2, { speed: res.landing.speed, locked });
+          }
+          if (res.landing && res.peakG > sc.maxG) {
+            return make('reentry_overload', false, 'warning', 'PEAK G-LOAD EXCEEDED',
+              '再入过载超限 · 舱体过热结构受损',
+              `峰值过载 ${res.peakG.toFixed(2)} g > 限值 ${sc.maxG} g · 虽触地但乘员安全未达标`,
+              'return_ground', 5.8, { peakG: res.peakG });
+          }
+          return make('reentry_timeout', false, 'warning', 'DESCENT WINDOW EXPIRED',
+            '任务超时 · 返回舱仍滞留高空',
+            `到达截止时间时仍位于 ${(endAlt * 1000).toFixed(0)} m 高空`,
+            'return_ground', 5.2);
+        }
+
+        if (t === 'landing') {
+          if (res.passed) {
+            return make('landing_success', true, 'success', 'LUNAR TOUCHDOWN NOMINAL',
+              '月球精准软着陆成功 · 引擎关机',
+              `触地垂速 ${res.final.down.toFixed(2)} m/s · 水平 ${Math.abs(res.final.vx).toFixed(2)} m/s · 偏差 ${signedValue(res.miss)} m`,
+              'landing', 6.0);
+          }
+          if (!res.landed) {
+            return make('landing_timeout', false, 'warning',
+              res.fuelFailure ? 'FUEL DEPLETED ALOFT' : 'DESCENT TIMEOUT ALOFT',
+              '超时未触地 · 着陆器滞空悬停失败',
+              `90 s 时限结束时仍距月面 ${res.final.h.toFixed(1)} m`,
+              'landing', 5.4);
+          }
+          if (res.crashed) {
+            return make('landing_crash', false, 'catastrophe',
+              res.fuelFailure ? 'PROPELLANT EXHAUSTED · CRASH' : 'HARD LUNAR IMPACT · LOSS',
+              res.fuelFailure ? '推进剂耗尽 · 自由坠落撞毁月面' : '触地垂速超限 · 硬着陆砸毁月面',
+              `触地垂速 ${res.final.down.toFixed(2)} m/s（安全上限 ${sc.speedLimit} m/s）`,
+              'landing', 6.2, { speed: res.final.down });
+          }
+          if (Math.abs(res.final.vx) > 1) {
+            return make('landing_tip_over', false, 'catastrophe', 'LATERAL SKID · LANDER TIP-OVER',
+              '水平滑移速度过大 · 着陆器失衡侧翻',
+              `触地水平速度 ${Math.abs(res.final.vx).toFixed(2)} m/s（限值 ≤ 1.0 m/s）`,
+              'landing', 6.0, { vx: res.final.vx });
+          }
+          return make('landing_off_target', false, 'warning', 'TOUCHDOWN OFF-TARGET ZONE',
+            '平稳着陆 · 但偏离预定月面靶区',
+            `落点偏差 ${signedValue(res.miss)} m（允许靶区 ±${sc.radius} m）`,
+            'landing', 5.8, { miss: res.miss });
+        }
+
+        if (t === 'geo') {
+          if (res.passed) {
+            return make('geo_success', true, 'success', 'GEO LONGITUDE LOCKED',
+              '地球同步定点成功 · 通信波束覆盖上线',
+              `锁定东经 ${(sc.startLon + sc.shift).toFixed(1)}° · 经度偏差仅 ${res.error.toFixed(3)}°`,
+              'orbit', 5.8);
+          }
+          return make('geo_drift_miss', false, 'drift',
+            res.fuelFailure ? 'PROPELLANT DEPLETED' : !res.complete ? 'STATION-KEEPING INCOMPLETE' : 'LONGITUDE DRIFT ERROR',
+            !res.complete ? '未能按时圆化定点 · 卫星持续漂移' : '定点经度偏离目标槽位',
+            res.complete ? `经度偏差 ${res.error.toFixed(2)}°（要求 ≤ ${sc.tol}°）`
+              : res.fuelFailure ? '推进剂不足未能完成同步圆化' : '超出任务时限未能回到同步轨道',
+            'orbit', 5.4);
+        }
+
+        if (t === 'constellation') {
+          if (res.passed) {
+            return make('constellation_success', true, 'success', 'CONSTELLATION MESH ONLINE',
+              '多星星座组网闭环 · 星间链路全通',
+              `${sc.count} 星等距入列 · 最大相位误差 ${res.error.toFixed(2)}°`,
+              'orbit', 6.0);
+          }
+          return make('constellation_gap', false, 'warning',
+            !res.complete ? 'DEPLOYMENT INCOMPLETE' : 'CONSTELLATION COVERAGE GAP',
+            !res.complete ? '部署未完成 · 轨道壳层残缺' : '星间相位不均 · 星座覆盖出现盲区',
+            !res.complete ? `仅完成 ${res.final.positions.length}/${sc.count} 星入列`
+              : `最大间隔误差 ${res.error.toFixed(2)}°（要求 ≤ ${sc.tol}°）`,
+            'orbit', 5.6);
+        }
+
+        if (t === 'l1') {
+          if (res.passed) {
+            return make('l1_success', true, 'success', 'L1 HALO EQUILIBRIUM LOCKED',
+              '日地 L1 点轨道维持稳定',
+              `30 天峰值偏差 ${res.peak.toFixed(1)} km · 末速差 ${res.final.drift.toFixed(3)} m/s`,
+              'deep', 5.6);
+          }
+          return make('l1_diverge', false, 'drift',
+            res.fuelFailure ? 'CORRECTION ABORTED · DRIFT' : 'SADDLE MANIFOLD DIVERGENCE',
+            '滑离日地 L1 平衡区 · 飘向深空',
+            `位置发散至 ${res.peak.toFixed(0)} km · 末速漂移 ${res.final.drift.toFixed(2)} m/s`,
+            'deep', 5.8);
+        }
+
+        if (t === 'asteroid') {
+          if (res.passed) {
+            return make('asteroid_success', true, 'success', 'FLYBY IMAGING CAPTURED',
+              '小行星精准飞越 · 光学成像回传成功',
+              `最近点 ${res.encounter.alt.toFixed(2)} km · 拍摄时差 ${signedValue(res.lag, 2)} s`,
+              'deep', 6.0, { closest: res.encounter.t, photo: res.photo?.t });
+          }
+          if (res.crashed) {
+            return make('asteroid_impact', false, 'catastrophe', 'ASTEROID SURFACE IMPACT · LOSS',
+              '偏航过近 · 高速撞击小行星表面',
+              `轨迹与半径 ${sc.radius} km 小行星碰撞损毁`,
+              'deep', 6.2, { closest: res.encounter.t });
+          }
+          if (res.encounter.alt < 20) {
+            return make('asteroid_unsafe_graze', false, 'warning', 'UNSAFE PROXIMITY GRAZE',
+              '极低空险掠 · 侵入 20 km 安全净空',
+              `最近点仅 ${res.encounter.alt.toFixed(2)} km（安全下限 20 km）`,
+              'deep', 5.6, { closest: res.encounter.t });
+          }
+          const altOk = Math.abs(res.encounter.alt - sc.targetAlt) <= sc.tol;
+          if (altOk && res.photo && Math.abs(res.lag) > sc.windowSec) {
+            return make('asteroid_miss_photo', false, 'warning', 'OPTICAL SHUTTER MISSED WINDOW',
+              '飞越高度合格 · 快门对空错过小行星',
+              `拍摄时差 ${signedValue(res.lag, 1)} s（允许 ±${sc.windowSec} s）`,
+              'deep', 5.8, { closest: res.encounter.t, photo: res.photo.t });
+          }
+          return make('asteroid_far_miss', false, 'drift',
+            res.fuelFailure ? 'CORRECTION ABORTED' : 'FLYBY CORRIDOR MISSED',
+            res.encounter.alt > sc.targetAlt ? '掠过距离过远 · 错失近距探测目标' : '飞越高度偏离预定探测带',
+            `最近点 ${res.encounter.alt.toFixed(2)} km（目标 ${sc.targetAlt} ± ${sc.tol} km）`,
+            'deep', 5.6, { closest: res.encounter.t });
+        }
+
+        return make(res.passed ? 'generic_success' : 'generic_fail', !!res.passed,
+          res.passed ? 'success' : 'warning',
+          res.passed ? 'MISSION COMPLETE' : 'MISSION INCOMPLETE',
+          res.passed ? '实训科目通关' : '未达到科目约束', '', 'orbit', 5.0);
+      }
+
       // =========================================================================
       // 5. APPLICATION STATE & DOM REFERENCES
       // =========================================================================
@@ -4582,10 +5176,11 @@ lucide/dist/esm/lucide.js:
             };
             ctx.fillStyle='#020711';ctx.fillRect(0,0,w,h);
             for(const [x,y,z] of points)dot([w*x,h*y,0],z*.9,'#859bb9');
-            if(isDeep())return paintDeep(ctx,project,dot);
-            if(isLanding())return paintDescent(ctx,project);
-            if(isDock())return paintDockCanvas(ctx,project);
-            if(isReturn()&&scene===threeCtx.landingScene?.scene)return paintReturnCanvas(ctx,0,0,true);
+            const finishCanvas=()=>{if(settlement.active)paintSettlementCanvas(ctx,project,w,h)};
+            if(isDeep()){paintDeep(ctx,project,dot);return finishCanvas()}
+            if(isLanding()){paintDescent(ctx,project);return finishCanvas()}
+            if(isDock()){paintDockCanvas(ctx,project);return finishCanvas()}
+            if(isReturn()&&scene===threeCtx.landingScene?.scene){paintReturnCanvas(ctx,0,0,true);return finishCanvas()}
             const origin=new THREE.Vector3(),center=project(origin);
             const radius=h/(2*Math.tan(camera.fov*DEG2RAD/2)*Math.sqrt(Math.max(.1,camera.position.lengthSq()-1)));
             const [x,y]=center;
@@ -4632,11 +5227,12 @@ lucide/dist/esm/lucide.js:
             const sat=project(threeCtx.satGroup.position);
             if(isReturn()){
               if(Math.abs(sat[2])<=1)paintReturnCanvas(ctx,sat[0],sat[1],false);
-              return;
+              return finishCanvas();
             }
-            if(sat[2]<1){
+            if(sat[2]<1&&threeCtx.satGroup.visible){
               ctx.save();ctx.translate(sat[0],sat[1]);ctx.rotate(-.6);ctx.fillStyle='#4d9cdf';ctx.fillRect(-21,-4,42,8);ctx.fillStyle='#ffbd63';ctx.fillRect(-6,-7,12,14);ctx.restore();
             }
+            finishCanvas();
           }};
       }
 
@@ -4860,15 +5456,18 @@ lucide/dist/esm/lucide.js:
           if (!threeCtx.isDragging) return;
           const dx = x - threeCtx.dragStart.x, dy = y - threeCtx.dragStart.y;
           if(Math.abs(dx)+Math.abs(dy)<2)return;
-          if(state.cameraMode!=='3d')setCameraMode('3d',state.cameraMode==='follow');
+          if(settlement.active&&settlement.cameraLock)releaseSettlementCamera();
+          else if(!settlement.active&&state.cameraMode!=='3d')setCameraMode('3d',state.cameraMode==='follow');
           threeCtx.dragStart = { x, y };
           threeCtx.targetYaw -= dx * 0.007;
           threeCtx.targetPitch = Math.max(-1.45, Math.min(1.48, threeCtx.targetPitch + dy * 0.007));
         };
         let pinch=0;
         const span=e=>Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
+        const settleZoomMin=()=>settlement.active?0.06:zoomMin();
+        const settleZoomMax=()=>settlement.active?Math.max(120,zoomLimit()):zoomLimit();
         el.addEventListener('touchstart',e=>{if(e.touches.length===2){takeControl();pinch=span(e);threeCtx.isDragging=false}},{passive:true});
-        el.addEventListener('touchmove',e=>{if(e.touches.length===2&&pinch){const d=span(e);threeCtx.targetDist=Math.min(zoomLimit(),Math.max(zoomMin(),threeCtx.targetDist*pinch/d));pinch=d}},{passive:true});
+        el.addEventListener('touchmove',e=>{if(e.touches.length===2&&pinch){const d=span(e);threeCtx.targetDist=Math.min(settleZoomMax(),Math.max(settleZoomMin(),threeCtx.targetDist*pinch/d));pinch=d}},{passive:true});
         const endDrag = () => { threeCtx.isDragging = false; };
         el.addEventListener('mousedown', e => startDrag(e.clientX, e.clientY));
         window.addEventListener('mousemove', e => moveDrag(e.clientX, e.clientY));
@@ -4879,7 +5478,7 @@ lucide/dist/esm/lucide.js:
         el.addEventListener('wheel', e => {
           e.preventDefault();
           takeControl();
-          threeCtx.targetDist = Math.max(zoomMin(), Math.min(zoomLimit(), threeCtx.targetDist * (e.deltaY > 0 ? 1.1 : 0.9)));
+          threeCtx.targetDist = Math.max(settleZoomMin(), Math.min(settleZoomMax(), threeCtx.targetDist * (e.deltaY > 0 ? 1.1 : 0.9)));
         }, { passive: false });
       }
 
@@ -6460,6 +7059,7 @@ lucide/dist/esm/lucide.js:
         setCameraMode(autoCamera()?'auto':state.scenario.type==='plane'?'side':'3d');
       }
       function takeControl(){
+        if(settlement.active&&settlement.cameraLock){releaseSettlementCamera();return}
         if(autoCamera())setCameraMode('3d');
       }
       function setCameraMode(mode, updateTargets = true) {
@@ -6517,6 +7117,2689 @@ lucide/dist/esm/lucide.js:
         updateSatellite3D();
       }
 
+      // =========================================================================
+      // 6B. REALISTIC OUTCOME / SETTLEMENT ANIMATION ENGINE (全科目结算动画引擎)
+      // =========================================================================
+      const settlement = {
+        active: false,
+        outcome: null,
+        elapsed: 0,
+        cameraLock: true,
+        muted: false,
+        group: null,
+        hostScene: null,
+        renderScene: null,
+        ticker: null,
+        restore: null,
+        canvasFocus: null,
+        flashLevel: 0,
+        phaseText: '',
+        audioCtx: null,
+        cuesFired: new Set(),
+        tex: null
+      };
+
+      function getSettlementTextures() {
+        if (settlement.tex) return settlement.tex;
+        // 1. Soft radial glow for sparks, plasma embers, beacons & flashes
+        const gc = document.createElement('canvas');
+        gc.width = gc.height = 128;
+        const gg = gc.getContext('2d');
+        const gGrad = gg.createRadialGradient(64, 64, 1, 64, 64, 64);
+        gGrad.addColorStop(0, 'rgba(255,255,255,1)');
+        gGrad.addColorStop(0.24, 'rgba(255,250,235,0.85)');
+        gGrad.addColorStop(0.55, 'rgba(255,220,170,0.28)');
+        gGrad.addColorStop(1, 'rgba(0,0,0,0)');
+        gg.fillStyle = gGrad;
+        gg.fillRect(0, 0, 128, 128);
+        const softGlow = new THREE.CanvasTexture(gc);
+
+        // 2. Soft billowing puff for steppe dust, smoke plumes, docking vent vapor & lunar regolith
+        const dc = document.createElement('canvas');
+        dc.width = dc.height = 128;
+        const dg = dc.getContext('2d');
+        const rng = mulberry32(4471);
+        for (let i = 0; i < 24; i++) {
+          const a = rng() * TWO_PI, r = rng() * 24;
+          const cx = 64 + Math.cos(a) * r, cy = 64 + Math.sin(a) * r;
+          const rad = 22 + rng() * 26;
+          const gr = dg.createRadialGradient(cx, cy, 2, cx, cy, rad);
+          gr.addColorStop(0, 'rgba(255,255,255,0.28)');
+          gr.addColorStop(0.6, 'rgba(235,235,235,0.11)');
+          gr.addColorStop(1, 'rgba(200,200,200,0)');
+          dg.fillStyle = gr;
+          dg.beginPath(); dg.arc(cx, cy, rad, 0, TWO_PI); dg.fill();
+        }
+        const dustPuff = new THREE.CanvasTexture(dc);
+
+        // 3. Procedural crater & radial ejecta rays decal
+        const cc = document.createElement('canvas');
+        cc.width = cc.height = 256;
+        const cg = cc.getContext('2d');
+        const cGrad = cg.createRadialGradient(128, 128, 4, 128, 128, 124);
+        cGrad.addColorStop(0, 'rgba(20,14,12,0.96)');
+        cGrad.addColorStop(0.28, 'rgba(42,26,20,0.88)');
+        cGrad.addColorStop(0.46, 'rgba(130,96,76,0.52)');
+        cGrad.addColorStop(0.75, 'rgba(165,152,140,0.18)');
+        cGrad.addColorStop(1, 'rgba(0,0,0,0)');
+        cg.fillStyle = cGrad;
+        cg.fillRect(0, 0, 256, 256);
+        const crng = mulberry32(9917);
+        for (let i = 0; i < 36; i++) {
+          const ang = crng() * TWO_PI, len = 54 + crng() * 68;
+          cg.save();
+          cg.translate(128, 128);
+          cg.rotate(ang);
+          const ray = cg.createLinearGradient(18, 0, len, 0);
+          ray.addColorStop(0, 'rgba(230,220,208,0.42)');
+          ray.addColorStop(1, 'rgba(230,220,208,0)');
+          cg.fillStyle = ray;
+          cg.beginPath();
+          cg.moveTo(18, -2.5); cg.lineTo(len, -(1 + crng() * 4));
+          cg.lineTo(len, 1 + crng() * 4); cg.lineTo(18, 2.5);
+          cg.closePath(); cg.fill();
+          cg.restore();
+        }
+        const craterTex = new THREE.CanvasTexture(cc);
+        settlement.tex = { softGlow, dustPuff, craterTex };
+        return settlement.tex;
+      }
+
+      // Subtle, tasteful procedural aerospace WebAudio feedback (zero external files)
+      function playSettleCue(cueId, type) {
+        if (settlement.muted || settlement.cuesFired.has(cueId)) return;
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        settlement.cuesFired.add(cueId);
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          if (!settlement.audioCtx) settlement.audioCtx = new AC();
+          const ctx = settlement.audioCtx;
+          if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+          const now = ctx.currentTime;
+          const gainMaster = ctx.createGain();
+          gainMaster.gain.value = 0.16;
+          gainMaster.connect(ctx.destination);
+
+          const tone = (freq, start, dur, vol = 0.4, wave = 'sine', endFreq = freq) => {
+            const osc = ctx.createOscillator();
+            const g = ctx.createGain();
+            osc.type = wave;
+            osc.frequency.setValueAtTime(freq, now + start);
+            if (endFreq !== freq) osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + start + dur);
+            g.gain.setValueAtTime(0.0001, now + start);
+            g.gain.linearRampToValueAtTime(vol, now + start + Math.min(0.02, dur * 0.2));
+            g.gain.exponentialRampToValueAtTime(0.0001, now + start + dur);
+            osc.connect(g); g.connect(gainMaster);
+            osc.start(now + start); osc.stop(now + start + dur + 0.02);
+          };
+          const noiseBurst = (start, dur, cutoff, vol = 0.55) => {
+            const len = Math.floor(ctx.sampleRate * dur);
+            const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+            const data = buf.getChannelData(0);
+            for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.38));
+            const src = ctx.createBufferSource();
+            src.buffer = buf;
+            const flt = ctx.createBiquadFilter();
+            flt.type = 'lowpass'; flt.frequency.setValueAtTime(cutoff, now + start);
+            flt.frequency.exponentialRampToValueAtTime(140, now + start + dur);
+            const g = ctx.createGain();
+            g.gain.setValueAtTime(vol, now + start);
+            g.gain.exponentialRampToValueAtTime(0.0001, now + start + dur);
+            src.connect(flt); flt.connect(g); g.connect(gainMaster);
+            src.start(now + start);
+          };
+
+          if (type === 'success') {
+            // Crisp Quindar-inspired harmonic lock confirmation
+            tone(587.33, 0.0, 0.24, 0.32, 'sine');
+            tone(880.0, 0.14, 0.42, 0.36, 'sine');
+            tone(1174.66, 0.28, 0.55, 0.22, 'triangle');
+          } else if (type === 'dock_lock') {
+            // Mechanical latch thump + soft equalization hiss + confirmation chirp
+            tone(125, 0.0, 0.16, 0.7, 'triangle', 48);
+            noiseBurst(0.06, 0.45, 2800, 0.22);
+            tone(659.25, 0.32, 0.22, 0.28, 'sine');
+            tone(987.77, 0.46, 0.48, 0.32, 'sine');
+          } else if (type === 'impact') {
+            // Deep sub-bass kinetic thud + crater rumble
+            tone(110, 0.0, 0.65, 0.95, 'sine', 26);
+            tone(72, 0.02, 0.85, 0.7, 'triangle', 22);
+            noiseBurst(0.0, 1.15, 1600, 0.75);
+          } else if (type === 'burnup') {
+            // Atmospheric roar + incandescent crackle
+            noiseBurst(0.0, 1.8, 1200, 0.52);
+            tone(160, 0.0, 1.2, 0.35, 'sawtooth', 55);
+          } else if (type === 'warning') {
+            // Dual-pulse aerospace caution tone
+            tone(520, 0.0, 0.16, 0.32, 'triangle');
+            tone(415, 0.20, 0.28, 0.30, 'triangle');
+          } else if (type === 'drift') {
+            // Descending lost-carrier tone
+            tone(490, 0.0, 0.55, 0.26, 'sine', 260);
+            tone(310, 0.45, 0.65, 0.18, 'sine', 195);
+          } else if (type === 'shutter') {
+            // Optical shutter click + telemetry chirp
+            noiseBurst(0.0, 0.06, 5200, 0.35);
+            tone(1320, 0.06, 0.12, 0.25, 'sine');
+            tone(1760, 0.15, 0.22, 0.22, 'sine');
+          } else if (type === 'touchdown') {
+            // Soft contact thump + dust settle + nominal lock
+            tone(92, 0.0, 0.22, 0.55, 'sine', 42);
+            noiseBurst(0.02, 0.55, 900, 0.26);
+            tone(660, 0.42, 0.26, 0.26, 'sine');
+            tone(990, 0.56, 0.46, 0.28, 'sine');
+          }
+        } catch { /* audio optional */ }
+      }
+
+      function disposeGroupDeep(group) {
+        if (!group) return;
+        const shared = settlement.tex ? Object.values(settlement.tex) : [];
+        const keepMaps = new Set([...shared, glowMap]);
+        group.traverse(obj => {
+          if (obj.geometry) obj.geometry.dispose();
+          if (obj.material) {
+            const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+            for (const m of mats) {
+              if (m.map && !keepMaps.has(m.map)) m.map.dispose();
+              m.dispose();
+            }
+          }
+        });
+        group.parent?.remove(group);
+      }
+
+      // Reusable 3D particle system (zero per-frame allocations)
+      function makeParticles(parent, count, cfg) {
+        const pos = new Float32Array(count * 3);
+        const col = new Float32Array(count * 3);
+        const vel = new Float32Array(count * 3);
+        const basePos = new Float32Array(count * 3);
+        const baseCol = new Float32Array(count * 3);
+        const life = new Float32Array(count);
+        const delay = new Float32Array(count);
+        const rng = mulberry32(cfg.seed || 7731);
+        const grav = cfg.gravity || new THREE.Vector3();
+        const origin = cfg.origin || new THREE.Vector3();
+        const normal = (cfg.normal || new THREE.Vector3(0, 1, 0)).clone().normalize();
+        const upRef = Math.abs(normal.y) > 0.92 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0);
+        const t1 = new THREE.Vector3().crossVectors(upRef, normal).normalize();
+        const t2 = new THREE.Vector3().crossVectors(normal, t1).normalize();
+        const cStart = new THREE.Color(cfg.colorStart ?? 0xfff0c8);
+        const cEnd = new THREE.Color(cfg.colorEnd ?? 0xff5a22);
+        const tmpC = new THREE.Color();
+
+        for (let i = 0; i < count; i++) {
+          const i3 = i * 3;
+          const spread = cfg.originSpread || 0;
+          const a0 = rng() * TWO_PI, r0 = Math.sqrt(rng()) * spread;
+          basePos[i3] = origin.x + (t1.x * Math.cos(a0) + t2.x * Math.sin(a0)) * r0;
+          basePos[i3 + 1] = origin.y + (t1.y * Math.cos(a0) + t2.y * Math.sin(a0)) * r0;
+          basePos[i3 + 2] = origin.z + (t1.z * Math.cos(a0) + t2.z * Math.sin(a0)) * r0;
+
+          const az = rng() * TWO_PI;
+          const elevMin = cfg.elevMin ?? 0.15, elevMax = cfg.elevMax ?? 1.25;
+          const elev = elevMin + Math.pow(rng(), cfg.elevPow ?? 1) * (elevMax - elevMin);
+          const spd = (cfg.speedMin ?? 0.2) + rng() * ((cfg.speedMax ?? 1.0) - (cfg.speedMin ?? 0.2));
+          const cE = Math.cos(elev), sE = Math.sin(elev);
+          const dirX = normal.x * sE + (t1.x * Math.cos(az) + t2.x * Math.sin(az)) * cE;
+          const dirY = normal.y * sE + (t1.y * Math.cos(az) + t2.y * Math.sin(az)) * cE;
+          const dirZ = normal.z * sE + (t1.z * Math.cos(az) + t2.z * Math.sin(az)) * cE;
+          vel[i3] = dirX * spd + (cfg.biasVel?.x || 0);
+          vel[i3 + 1] = dirY * spd + (cfg.biasVel?.y || 0);
+          vel[i3 + 2] = dirZ * spd + (cfg.biasVel?.z || 0);
+
+          life[i] = (cfg.lifeMin ?? 1.0) + rng() * ((cfg.lifeMax ?? 2.6) - (cfg.lifeMin ?? 1.0));
+          delay[i] = rng() * (cfg.spawnWindow ?? 0.12);
+          tmpC.copy(cStart).lerp(cEnd, rng() * 0.45);
+          baseCol[i3] = tmpC.r; baseCol[i3 + 1] = tmpC.g; baseCol[i3 + 2] = tmpC.b;
+          pos[i3] = basePos[i3]; pos[i3 + 1] = basePos[i3 + 1]; pos[i3 + 2] = basePos[i3 + 2];
+        }
+
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+        geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+        const tex = getSettlementTextures();
+        const mat = new THREE.PointsMaterial({
+          size: (cfg.size ?? 0.05) * (cfg.worldScale ?? 1),
+          map: cfg.dust ? tex.dustPuff : tex.softGlow,
+          vertexColors: true,
+          transparent: true,
+          opacity: cfg.opacity ?? 0.95,
+          depthWrite: false,
+          blending: cfg.additive === false ? THREE.NormalBlending : THREE.AdditiveBlending,
+          toneMapped: false
+        });
+        const points = new THREE.Points(geo, mat);
+        points.frustumCulled = false;
+        parent.add(points);
+
+        const drag = cfg.drag ?? 0;
+        const loop = !!cfg.loop;
+        const floorPlane = cfg.floorPlane; // optional { point, normal }
+        function update(age) {
+          if (age < 0) { points.visible = false; return; }
+          points.visible = true;
+          let alive = 0;
+          for (let i = 0; i < count; i++) {
+            const i3 = i * 3;
+            let t = age - delay[i];
+            if (loop && t > 0) t = t % life[i];
+            if (t < 0 || t > life[i]) {
+              pos[i3] = 1e6; pos[i3 + 1] = 1e6; pos[i3 + 2] = 1e6;
+              col[i3] = col[i3 + 1] = col[i3 + 2] = 0;
+              continue;
+            }
+            alive++;
+            const u = t / life[i];
+            const k = drag > 0 ? (1 - Math.exp(-drag * t)) / drag : t;
+            let px = basePos[i3] + vel[i3] * k + 0.5 * grav.x * t * t;
+            let py = basePos[i3 + 1] + vel[i3 + 1] * k + 0.5 * grav.y * t * t;
+            let pz = basePos[i3 + 2] + vel[i3 + 2] * k + 0.5 * grav.z * t * t;
+            if (floorPlane) {
+              const d = (px - floorPlane.point.x) * floorPlane.normal.x +
+                        (py - floorPlane.point.y) * floorPlane.normal.y +
+                        (pz - floorPlane.point.z) * floorPlane.normal.z;
+              if (d < 0) {
+                px -= floorPlane.normal.x * d;
+                py -= floorPlane.normal.y * d;
+                pz -= floorPlane.normal.z * d;
+              }
+            }
+            pos[i3] = px; pos[i3 + 1] = py; pos[i3 + 2] = pz;
+            const fade = Math.sin(Math.min(1, u * 5) * Math.PI * 0.5) * Math.pow(1 - u, cfg.fadePow ?? 1.35);
+            const r = THREE.MathUtils.lerp(baseCol[i3], cEnd.r, u);
+            const g = THREE.MathUtils.lerp(baseCol[i3 + 1], cEnd.g, u);
+            const b = THREE.MathUtils.lerp(baseCol[i3 + 2], cEnd.b, u);
+            col[i3] = r * fade; col[i3 + 1] = g * fade; col[i3 + 2] = b * fade;
+          }
+          geo.attributes.position.needsUpdate = true;
+          geo.attributes.color.needsUpdate = true;
+          if (!loop && alive === 0) points.visible = false;
+        }
+        return { points, update, mat };
+      }
+
+      // Physical 3D tumbling debris fragments (solar panels, gold foil, titanium plates, rocks)
+      function makeShards(parent, count, origin, normal, scale, cfg = {}) {
+        const group = new THREE.Group();
+        parent.add(group);
+        const rng = mulberry32(cfg.seed || 3319);
+        const n = normal.clone().normalize();
+        const ref = Math.abs(n.y) > 0.9 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0);
+        const t1 = new THREE.Vector3().crossVectors(ref, n).normalize();
+        const t2 = new THREE.Vector3().crossVectors(n, t1).normalize();
+        const palette = cfg.palette || [0x1b4d9e, 0xe8a738, 0x9aa6b5, 0x3a2e2a, 0xff7c38];
+        const grav = cfg.gravity || new THREE.Vector3();
+        const items = [];
+        for (let i = 0; i < count; i++) {
+          const isSolar = !cfg.rocky && i % 4 === 0;
+          const isFoil = !cfg.rocky && i % 4 === 1;
+          const geo = cfg.rocky
+            ? new THREE.DodecahedronGeometry(scale * (0.24 + rng() * 0.38), 0)
+            : isSolar
+              ? new THREE.BoxGeometry(scale * (1.15 + rng() * 0.85), scale * 0.055, scale * (0.55 + rng() * 0.45))
+              : isFoil
+                ? new THREE.BoxGeometry(scale * (0.55 + rng() * 0.55), scale * 0.04, scale * (0.45 + rng() * 0.45))
+                : new THREE.BoxGeometry(scale * (0.75 + rng() * 0.65), scale * 0.09, scale * (0.14 + rng() * 0.16));
+          const c = palette[i % palette.length];
+          const hot = i % 3 === 0;
+          const mat = new THREE.MeshStandardMaterial({
+            color: c,
+            metalness: cfg.rocky ? 0.1 : isFoil ? 0.65 : 0.45,
+            roughness: cfg.rocky ? 0.9 : 0.38,
+            emissive: hot ? new THREE.Color(0xff5a1f) : new THREE.Color(0x000000),
+            emissiveIntensity: hot ? 1.4 : 0
+          });
+          const mesh = new THREE.Mesh(geo, mat);
+          group.add(mesh);
+          const az = rng() * TWO_PI;
+          const elev = (cfg.elevMin ?? -0.1) + rng() * ((cfg.elevMax ?? 1.2) - (cfg.elevMin ?? -0.1));
+          const spd = (cfg.speedMin ?? 0.4) + rng() * ((cfg.speedMax ?? 1.8) - (cfg.speedMin ?? 0.4));
+          const dir = new THREE.Vector3()
+            .addScaledVector(n, Math.sin(elev))
+            .addScaledVector(t1, Math.cos(elev) * Math.cos(az))
+            .addScaledVector(t2, Math.cos(elev) * Math.sin(az));
+          items.push({
+            mesh, mat, hot,
+            vel: dir.multiplyScalar(spd).add(cfg.biasVel || new THREE.Vector3()),
+            spin: new THREE.Vector3((rng() - 0.5) * 9, (rng() - 0.5) * 9, (rng() - 0.5) * 9),
+            rot0: new THREE.Vector3(rng() * 6, rng() * 6, rng() * 6)
+          });
+        }
+        group.visible = false;
+        function update(age) {
+          if (age < 0) { group.visible = false; return; }
+          group.visible = true;
+          const cool = Math.exp(-age * 0.9);
+          for (const it of items) {
+            const p = origin.clone().addScaledVector(it.vel, age).addScaledVector(grav, 0.5 * age * age);
+            if (cfg.floorY != null && p.y < cfg.floorY) p.y = cfg.floorY;
+            it.mesh.position.copy(p);
+            it.mesh.rotation.set(it.rot0.x + it.spin.x * age, it.rot0.y + it.spin.y * age, it.rot0.z + it.spin.z * age);
+            if (it.hot) it.mat.emissiveIntensity = 1.6 * cool;
+          }
+        }
+        return { group, update };
+      }
+
+      // Complete hypervelocity impact & crater bundle (flash + shockwave + molten crater + ejecta + shards)
+      function makeImpactBundle(parent, origin, normal, scale, opts = {}) {
+        const g = new THREE.Group();
+        parent.add(g);
+        const n = normal.clone().normalize();
+        const qAlign = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), n);
+        const tex = getSettlementTextures();
+
+        // Blinding white-gold plasma core + outer orange fireball
+        const core = new THREE.Mesh(
+          new THREE.SphereGeometry(scale * 0.45, 24, 16),
+          new THREE.MeshBasicMaterial({ color: 0xfff8dc, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })
+        );
+        core.position.copy(origin);
+        const halo = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: tex.softGlow, color: 0xff8a30, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false
+        }));
+        halo.position.copy(origin).addScaledVector(n, scale * 0.15);
+        g.add(core, halo);
+
+        // Expanding radial shockwave ring tangent to impact surface
+        const ring = new THREE.Mesh(
+          new THREE.RingGeometry(scale * 0.52, scale * 0.72, 64),
+          new THREE.MeshBasicMaterial({ color: 0xffd28a, transparent: true, opacity: 0.9, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })
+        );
+        ring.position.copy(origin).addScaledVector(n, scale * 0.04);
+        ring.quaternion.copy(qAlign);
+        g.add(ring);
+
+        // Dynamic impact point light
+        const ws = opts.worldScale ?? 1;
+        const light = new THREE.PointLight(0xff9b40, 0, scale * 18 * ws);
+        light.position.copy(origin).addScaledVector(n, scale * 0.6);
+        g.add(light);
+
+        // Surface crater & cooling molten glow (for Moon, Asteroid, Lunar surface, Steppe ground)
+        let crater = null, molten = null;
+        if (opts.crater !== false) {
+          crater = new THREE.Mesh(
+            new THREE.PlaneGeometry(scale * 3.4, scale * 3.4),
+            new THREE.MeshBasicMaterial({ map: tex.craterTex, transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })
+          );
+          crater.position.copy(origin).addScaledVector(n, scale * 0.025);
+          crater.quaternion.copy(qAlign);
+          molten = new THREE.Mesh(
+            new THREE.PlaneGeometry(scale * 1.85, scale * 1.85),
+            new THREE.MeshBasicMaterial({ map: tex.softGlow, color: 0xff621a, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })
+          );
+          molten.position.copy(origin).addScaledVector(n, scale * 0.038);
+          molten.quaternion.copy(qAlign);
+          g.add(crater, molten);
+        }
+
+        const grav = opts.gravity || new THREE.Vector3();
+        // Incandescent sparks / plasma spray
+        const sparks = makeParticles(g, opts.sparkCount ?? 150, {
+          origin, normal: n, gravity: grav, worldScale: ws,
+          speedMin: scale * (opts.speedMul ?? 2.4), speedMax: scale * (opts.speedMul ?? 2.4) * 3.8,
+          elevMin: opts.vacuum ? 0.25 : 0.1, elevMax: opts.space ? Math.PI : 1.45,
+          size: scale * (opts.sparkSize ?? 0.55),
+          colorStart: 0xfff5cc, colorEnd: 0xff4512,
+          lifeMin: 0.9, lifeMax: 2.8, drag: opts.drag ?? 0,
+          floorPlane: opts.floorPlane
+        });
+        // Dust / smoke / regolith ejecta cone
+        const ejecta = makeParticles(g, opts.dustCount ?? 130, {
+          origin, normal: n, gravity: opts.smokeUp ? n.clone().multiplyScalar(scale * 0.35) : grav, worldScale: ws,
+          speedMin: scale * (opts.dustSpeed ?? 1.1), speedMax: scale * (opts.dustSpeed ?? 1.1) * 3.2,
+          elevMin: opts.vacuum ? 0.38 : 0.15, elevMax: opts.vacuum ? 1.12 : 1.35,
+          size: scale * (opts.dustSize ?? 1.65),
+          colorStart: opts.dustColorStart ?? 0xc8c0b4, colorEnd: opts.dustColorEnd ?? 0x524c47,
+          lifeMin: 1.6, lifeMax: 4.5, drag: opts.smokeUp ? 0.65 : (opts.drag ?? 0),
+          dust: true, additive: false, opacity: opts.dustOpacity ?? 0.68,
+          floorPlane: opts.floorPlane, seed: 5123
+        });
+        // Physical tumbling hardware & rock shards
+        const shards = makeShards(g, opts.shardCount ?? 14, origin, n, scale * 0.32, {
+          gravity: grav,
+          speedMin: scale * 1.4, speedMax: scale * 4.4,
+          elevMin: opts.space ? -1.4 : 0.32, elevMax: 1.4,
+          rocky: !!opts.rocky, palette: opts.shardPalette,
+          floorY: opts.floorY
+        });
+
+        g.visible = false;
+        function update(age) {
+          if (age < 0) { g.visible = false; return; }
+          g.visible = true;
+          const flash = Math.exp(-age * 4.2);
+          core.scale.setScalar(1 + easeShot(Math.min(1, age / 0.35)) * 3.8);
+          core.material.opacity = flash;
+          core.visible = flash > 0.015;
+          const hScale = scale * (2.6 + easeShot(Math.min(1, age / 0.55)) * 6.5);
+          halo.scale.set(hScale, hScale, 1);
+          halo.material.opacity = Math.exp(-age * 2.1) * 0.95;
+          halo.visible = halo.material.opacity > 0.015;
+          light.intensity = Math.exp(-age * 2.6) * (opts.lightPower ?? 8);
+
+          const sw = Math.min(1, age / 0.95);
+          ring.scale.setScalar(0.4 + Math.pow(sw, 0.55) * 8.2);
+          ring.material.opacity = Math.max(0, (1 - sw) * 0.85);
+          ring.visible = sw < 1;
+
+          if (crater) {
+            crater.material.opacity = easeShot(age / 0.3) * 0.92;
+            const cool = Math.exp(-age * 0.42);
+            molten.material.opacity = easeShot(age / 0.12) * (0.22 + 0.78 * cool);
+            molten.material.color.setRGB(1.0, 0.22 + 0.58 * cool, 0.04 + 0.25 * cool * cool);
+          }
+          sparks.update(age);
+          ejecta.update(age);
+          shards.update(age);
+        }
+        return { group: g, update };
+      }
+
+      // Glowing bow-shock plasma & ablation streak for orbital reentry / burnup / skip-out
+      function makeOrbitalPlasma(parent, scale, intense = true) {
+        const g = new THREE.Group();
+        parent.add(g);
+        const tex = getSettlementTextures();
+        // Oriented so +Z is forward velocity; nose glow at +Z, plasma tail streaming toward -Z
+        const shellMat = new THREE.ShaderMaterial({
+          transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false,
+          uniforms: { uTime: { value: 0 }, uInt: { value: 0 }, uHot: { value: intense ? 1.0 : 0.65 } },
+          vertexShader: `varying vec2 vUv; varying vec3 vN, vV; void main(){ vUv=uv; vN=normalize(normalMatrix*normal); vec4 mv=modelViewMatrix*vec4(position,1.); vV=normalize(-mv.xyz); gl_Position=projectionMatrix*mv; }`,
+          fragmentShader: `uniform float uTime, uInt, uHot; varying vec2 vUv; varying vec3 vN, vV;
+            void main(){
+              float edge = pow(1.0 - abs(dot(vN, vV)), 1.35);
+              float flicker = 0.78 + 0.22 * sin(vUv.y * 26.0 - uTime * 18.0) * cos(vUv.x * 14.0 + uTime * 9.0);
+              float nose = smoothstep(0.0, 0.72, vUv.y) * smoothstep(1.0, 0.92, vUv.y);
+              vec3 cCore = mix(vec3(1.0, 0.36, 0.08), vec3(1.0, 0.93, 0.72), pow(smoothstep(0.15, 0.92, vUv.y), 1.8) * uHot);
+              vec3 col = mix(vec3(0.95, 0.18, 0.05), cCore, smoothstep(0.0, 0.85, vUv.y));
+              float a = nose * (0.28 + 0.72 * edge) * flicker * uInt;
+              gl_FragColor = vec4(col * (1.2 + 0.8 * uHot), a);
+            }`
+        });
+        const cone = new THREE.Mesh(new THREE.CylinderGeometry(scale * 0.48, scale * 1.48, scale * 6.5, 32, 1, true), shellMat);
+        cone.rotation.x = Math.PI / 2;
+        cone.position.z = -scale * 2.6;
+        const cap = new THREE.Mesh(new THREE.SphereGeometry(scale * 0.48, 24, 16, 0, TWO_PI, 0, Math.PI * 0.5), shellMat);
+        cap.rotation.x = Math.PI / 2;
+        cap.position.z = scale * 0.65;
+        const flare = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: tex.softGlow, color: intense ? 0xffae4a : 0xff8b38, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false
+        }));
+        flare.position.z = scale * 0.75;
+        flare.scale.set(scale * 3.8, scale * 3.8, 1);
+        const light = new THREE.PointLight(0xff7828, 0, scale * 12);
+        light.position.z = scale * 0.8;
+        g.add(cone, cap, flare, light);
+
+        const sparks = makeParticles(g, 140, {
+          origin: new THREE.Vector3(0, 0, scale * 0.35),
+          normal: new THREE.Vector3(0, 0, -1),
+          originSpread: scale * 0.42,
+          speedMin: scale * 3.5, speedMax: scale * 9.5,
+          elevMin: 1.25, elevMax: 1.56,
+          size: scale * 0.52,
+          colorStart: 0xfff3c4, colorEnd: 0xff3b12,
+          lifeMin: 0.45, lifeMax: 1.25, spawnWindow: 1.1, loop: true
+        });
+        function update(t, intensity) {
+          g.visible = intensity > 0.01;
+          shellMat.uniforms.uTime.value = t;
+          shellMat.uniforms.uInt.value = intensity;
+          flare.material.opacity = intensity * 0.92;
+          light.intensity = intensity * 4.5;
+          sparks.mat.opacity = intensity;
+          sparks.update(t);
+        }
+        return { group: g, update };
+      }
+
+      // Luminous traveling comet-pulse racing along any 3D curve of Vector3 points
+      function makeCometPulse(parent, points, colorHex, headSize = 0.06) {
+        const g = new THREE.Group();
+        parent.add(g);
+        const tex = getSettlementTextures();
+        const trailN = 48;
+        const pos = new Float32Array(trailN * 3);
+        const col = new Float32Array(trailN * 3);
+        const baseC = new THREE.Color(colorHex);
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+        geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+        const mat = new THREE.PointsMaterial({
+          size: headSize * 1.15, map: tex.softGlow, vertexColors: true,
+          transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false
+        });
+        const trail = new THREE.Points(geo, mat);
+        trail.frustumCulled = false;
+        const head = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: tex.softGlow, color: 0xffffff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false
+        }));
+        head.scale.set(headSize * 2.8, headSize * 2.8, 1);
+        const halo = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: tex.softGlow, color: colorHex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false
+        }));
+        halo.scale.set(headSize * 5.2, headSize * 5.2, 1);
+        g.add(trail, halo, head);
+
+        function samplePoint(u) {
+          const idx = ((u % 1) + 1) % 1 * (points.length - 1);
+          const i = Math.floor(idx), f = idx - i;
+          const a = points[i], b = points[Math.min(points.length - 1, i + 1)];
+          return new THREE.Vector3().lerpVectors(a, b, f);
+        }
+        function update(u, opacity = 1) {
+          g.visible = opacity > 0.01 && points.length > 1;
+          if (!g.visible) return;
+          const pHead = samplePoint(u);
+          head.position.copy(pHead);
+          halo.position.copy(pHead);
+          head.material.opacity = opacity;
+          halo.material.opacity = opacity * 0.72;
+          for (let i = 0; i < trailN; i++) {
+            const k = i / (trailN - 1);
+            const pt = samplePoint(u - k * 0.24);
+            pos[i * 3] = pt.x; pos[i * 3 + 1] = pt.y; pos[i * 3 + 2] = pt.z;
+            const fade = Math.pow(1 - k, 1.9) * opacity;
+            col[i * 3] = baseC.r * fade; col[i * 3 + 1] = baseC.g * fade; col[i * 3 + 2] = baseC.b * fade;
+          }
+          geo.attributes.position.needsUpdate = true;
+          geo.attributes.color.needsUpdate = true;
+        }
+        return { group: g, update };
+      }
+
+      // Soft-faded volumetric RF / LIDAR / Communications cone
+      function makeBeamCone(parent, topR, botR, height, colorHex, maxOpacity = 0.34) {
+        const geo = new THREE.CylinderGeometry(topR, botR, height, 40, 1, true);
+        geo.translate(0, -height / 2, 0);
+        const mat = new THREE.ShaderMaterial({
+          transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false,
+          uniforms: { uColor: { value: new THREE.Color(colorHex) }, uOpacity: { value: maxOpacity }, uTime: { value: 0 } },
+          vertexShader: `varying vec2 vUv; varying vec3 vN, vV; void main(){ vUv=uv; vN=normalize(normalMatrix*normal); vec4 mv=modelViewMatrix*vec4(position,1.); vV=normalize(-mv.xyz); gl_Position=projectionMatrix*mv; }`,
+          fragmentShader: `uniform vec3 uColor; uniform float uOpacity, uTime; varying vec2 vUv; varying vec3 vN, vV;
+            void main(){
+              float rim = 0.35 + 0.65 * pow(abs(dot(vN, vV)), 0.75);
+              float wave = 0.72 + 0.28 * sin(vUv.y * 28.0 + uTime * 7.0);
+              float grad = smoothstep(0.0, 0.22, vUv.y) * smoothstep(1.0, 0.15, vUv.y * 0.85);
+              gl_FragColor = vec4(uColor, uOpacity * rim * wave * (0.28 + 0.72 * grad));
+            }`
+        });
+        const mesh = new THREE.Mesh(geo, mat);
+        parent.add(mesh);
+        return { mesh, mat };
+      }
+
+      // Expanding signal / radar / lock-on ring
+      function makeRingPulse(parent, innerR, outerR, colorHex) {
+        const mesh = new THREE.Mesh(
+          new THREE.RingGeometry(innerR, outerR, 64),
+          new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.85, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })
+        );
+        parent.add(mesh);
+        return mesh;
+      }
+
+      function applyShake(vec, age, amp, decay = 4.6) {
+        if (age < 0 || age > 1.8) return;
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const e = Math.exp(-age * decay) * amp;
+        vec.x += Math.sin(age * 67) * e;
+        vec.y += Math.cos(age * 53) * e * 0.85;
+        vec.z += Math.sin(age * 83 + 1.3) * e * 0.7;
+      }
+
+      function setSettlePhase(text) {
+        if (settlement.phaseText === text) return;
+        settlement.phaseText = text;
+        const el = $('settlePhase');
+        if (el) el.textContent = text;
+      }
+
+      function setSettleFlash(val, toneOverride) {
+        const fx = $('settlementFX');
+        if (!fx) return;
+        settlement.flashLevel = val;
+        fx.style.setProperty('--sfx-flash', Math.max(0, Math.min(1, val)).toFixed(3));
+        if (toneOverride) fx.dataset.tone = toneOverride;
+      }
+
+      function releaseSettlementCamera() {
+        if (!settlement.active || !settlement.cameraLock) return;
+        settlement.cameraLock = false;
+        const f = settlement.canvasFocus || new THREE.Vector3();
+        const rel = threeCtx.camera.position.clone().sub(f);
+        const dist = Math.max(0.08, rel.length());
+        threeCtx.camYaw = threeCtx.targetYaw = Math.atan2(rel.x, rel.z);
+        threeCtx.camPitch = threeCtx.targetPitch = Math.asin(THREE.MathUtils.clamp(rel.y / dist, -0.96, 0.96));
+        threeCtx.camDist = threeCtx.targetDist = dist;
+        const btn = $('btnSettleFree');
+        if (btn) btn.hidden = true;
+        setSettlePhase('自由视角 · 拖动旋转 / 滚轮缩放');
+      }
+
+      function stopSettlement(restoreNow = true) {
+        if (!settlement.active && !settlement.group) return;
+        settlement.active = false;
+        settlement.cameraLock = false;
+        settlement.ticker = null;
+        settlement.canvasFocus = null;
+        settlement.phaseText = '';
+        settlement.cuesFired.clear();
+        if (settlement.group) {
+          disposeGroupDeep(settlement.group);
+          settlement.group = null;
+        }
+        if (settlement.restore) {
+          try { settlement.restore(); } catch {}
+          settlement.restore = null;
+        }
+        const hud = $('settlementHUD'), fx = $('settlementFX');
+        if (hud) { hud.classList.remove('on'); hud.hidden = true; }
+        if (fx) { fx.classList.remove('on'); fx.style.setProperty('--sfx-flash', '0'); }
+        dom.viewport3d?.classList.remove('landing');
+        if (restoreNow && state.simResult && state.scenario) {
+          threeCtx.dirty = true;
+          updateSatellite3D();
+        }
+      }
+
+      function startSettlement() {
+        if (!state.scenario || !state.simResult || !threeCtx.renderer) return;
+        stopSettlement(false);
+
+        const sc = state.scenario, res = state.simResult;
+        const outcome = classifyOutcome(sc, res, state.burns, { mode: state.mode, lessonStage: state.lessonStage });
+        const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        settlement.active = true;
+        settlement.outcome = outcome;
+        settlement.elapsed = reduced ? Math.min(outcome.duration * 0.78, 3.6) : 0;
+        settlement.cameraLock = true;
+        settlement.cuesFired.clear();
+        settlement.phaseText = '';
+
+        // Configure HUD banner & atmospheric vignette
+        const hud = $('settlementHUD'), fx = $('settlementFX');
+        if (hud) {
+          hud.dataset.tone = outcome.tone;
+          $('settleCode').textContent = outcome.code;
+          $('settleTitle').textContent = outcome.title;
+          $('settleSub').textContent = outcome.subtitle;
+          $('settleBar').style.width = '0%';
+          const freeBtn = $('btnSettleFree');
+          if (freeBtn) freeBtn.hidden = false;
+          hud.hidden = false;
+          requestAnimationFrame(() => hud.classList.add('on'));
+        }
+        if (fx) {
+          fx.dataset.tone = outcome.tone;
+          fx.style.setProperty('--sfx-flash', '0');
+          fx.classList.add('on');
+        }
+
+        // Determine active 3D scene host & create disposable VFX group
+        const group = new THREE.Group();
+        settlement.group = group;
+        const kind = outcome.kind;
+
+        // Helper: save & restore key orbital scene states cleanly
+        const restoreOrbital = () => {
+          threeCtx.satGroup.visible = !isReturn();
+          threeCtx.satGroup.rotation.set(0, 0, 0);
+          threeCtx.plumeGroup.visible = false;
+          threeCtx.dynamicGroup.visible = true;
+          threeCtx.debrisMesh.visible = sc.type === 'debris';
+          threeCtx.debrisLinkLine.visible = false;
+          threeCtx.moonMesh.scale.setScalar(lunarOverview() ? 2.5 : 1);
+          if (threeCtx.capsule) {
+            threeCtx.capsule.root.visible = isReturn();
+            threeCtx.capsule.chute.rotation.set(0, 0, 0);
+            threeCtx.capsule.chute.position.set(0, 0.84, 0);
+            threeCtx.capsule.wake.group.visible = false;
+            threeCtx.capsule.glow.material.opacity = 0;
+            threeCtx.capsule.shield.emissive.setRGB(0, 0, 0);
+            threeCtx.capsule.skin.emissive.setRGB(0, 0, 0);
+          }
+          dom.viewport3d.classList.remove('landing', 'detail');
+        };
+
+        // -----------------------------------------------------------------------
+        // SCENE A: LUNAR SOFT LANDING (threeCtx.site — local metre coordinates × 0.05)
+        // -----------------------------------------------------------------------
+        if (outcome.scene === 'landing') {
+          const d = threeCtx.site ??= createMoonSite();
+          settlement.hostScene = d.scene;
+          settlement.renderScene = d.scene;
+          // Attach inside d.lander.parent (site group scaled 0.05 -> coordinates in metres!)
+          const siteGroup = d.lander.parent;
+          siteGroup.add(group);
+          const sFinal = res.final;
+          const xTouch = sFinal.x;
+          const saved = { rot: d.lander.rotation.clone(), vis: d.lander.visible, tracksVis: d.tracks.visible };
+          settlement.restore = () => {
+            d.lander.rotation.copy(saved.rot);
+            d.lander.visible = saved.vis;
+            d.tracks.visible = saved.tracksVis;
+            d.flame.visible = false;
+          };
+          d.tracks.visible = false;
+
+          if (kind === 'landing_success' || kind === 'landing_off_target') {
+            const touchT = 1.15;
+            // Vacuum Apollo-style ballistic regolith dust spray (low flat radial sheet)
+            const dust = makeParticles(group, 220, {
+              origin: new THREE.Vector3(xTouch, 0.25, 0),
+              normal: new THREE.Vector3(0, 1, 0),
+              originSpread: 1.6, worldScale: 0.05,
+              gravity: new THREE.Vector3(0, -1.62 * 2.2, 0),
+              speedMin: 8.5, speedMax: 24,
+              elevMin: 0.04, elevMax: 0.22,
+              size: 1.45, colorStart: 0xd8d3cc, colorEnd: 0x6f7077,
+              lifeMin: 0.8, lifeMax: 2.1, spawnWindow: 1.15,
+              dust: true, additive: false, opacity: 0.65,
+              floorPlane: { point: new THREE.Vector3(0, 0.05, 0), normal: new THREE.Vector3(0, 1, 0) }
+            });
+            const topLamp = beacon(group, kind === 'landing_success' ? 0x38ffbc : 0xffbe4a, 2.8, xTouch, 4.15, 0);
+            const surveyRing = makeRingPulse(group, 2.26, 2.48, kind === 'landing_success' ? 0x4bffce : 0xffbe4a);
+            surveyRing.rotation.x = -Math.PI / 2;
+            surveyRing.position.set(xTouch, 0.14, 0);
+
+            // For off-target landing: glowing amber distance vector to target circle
+            let missLine = null, targetPulse = null;
+            if (kind === 'landing_off_target') {
+              const pts = [new THREE.Vector3(xTouch, 0.35, 0), new THREE.Vector3(sc.targetX, 0.35, 0)];
+              missLine = missionLine(group, pts, 0xffae3d, 2.2);
+              targetPulse = makeRingPulse(group, sc.radius * 0.92, sc.radius * 1.14, 0x4bffce);
+              targetPulse.rotation.x = -Math.PI / 2;
+              targetPulse.position.set(sc.targetX, 0.15, 0);
+            }
+
+            settlement.ticker = (t) => {
+              const downU = Math.min(1, t / touchT);
+              const h = (1 - easeShot(downU)) * 6.5;
+              const post = t - touchT;
+              const bounce = post > 0 ? Math.exp(-post * 6.5) * Math.abs(Math.sin(post * 12)) * 0.18 : 0;
+              d.lander.scale.setScalar(1);
+              d.lander.position.set(xTouch, h + bounce, 0);
+              d.lander.rotation.set(0, 0, post > 0 ? Math.exp(-post * 4) * Math.sin(post * 9) * 0.04 : 0);
+              d.flame.visible = downU < 0.98;
+              d.flame.scale.y = Math.max(0.4, (1 - downU) * 4.5 + 0.9);
+              d.flame.position.y = 0.61 - d.flame.scale.y / 2;
+              d.shadow.position.set(xTouch + h * 0.78, 0.06, -h * 0.45);
+              d.shadow.scale.set(3.2, 1.75, 1);
+              d.shadow.material.opacity = 0.76 / (1 + h / 35);
+              dust.update(t);
+
+              if (post >= 0) {
+                playSettleCue('land_ok', kind === 'landing_success' ? 'touchdown' : 'warning');
+                const pulseU = (post % 2.2) / 2.2;
+                surveyRing.visible = true;
+                surveyRing.scale.setScalar(0.8 + pulseU * (kind === 'landing_success' ? 4.2 : 2.6));
+                surveyRing.material.opacity = (1 - pulseU) * 0.72;
+                topLamp.visible = true;
+                topLamp.material.opacity = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(post * 6));
+              } else {
+                surveyRing.visible = false;
+                topLamp.visible = false;
+              }
+              if (targetPulse) {
+                const p2 = ((t * 0.7) % 1);
+                targetPulse.scale.setScalar(1 + p2 * 0.32);
+                targetPulse.material.opacity = (1 - p2) * 0.85;
+              }
+              setSettlePhase(post < 0 ? '最终悬停触月' : kind === 'landing_success' ? '软着陆成功 · 引擎关机' : `安全触地 · 偏离靶心 ${Math.abs(res.miss).toFixed(1)} m`);
+              if (settlement.cameraLock) {
+                const aspect = threeCtx.camera.aspect;
+                if (kind === 'landing_off_target' && post > 0.6) {
+                  const pan = easeShot((post - 0.6) / 2.4);
+                  const midX = THREE.MathUtils.lerp(xTouch, (xTouch + sc.targetX) * 0.5, pan);
+                  const span = Math.max(22, Math.abs(sc.targetX - xTouch) * 1.35 + sc.radius * 2.2);
+                  const dist = THREE.MathUtils.lerp(18, span, pan) * Math.max(1, 1.05 / aspect);
+                  const yaw = 0.35 + 0.25 * pan + 0.12 * Math.sin(t * 0.25);
+                  const pitch = THREE.MathUtils.lerp(0.24, 0.52, pan);
+                  const center = new THREE.Vector3(midX, 2.2, 0).multiplyScalar(0.05);
+                  const offset = new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(dist * 0.05);
+                  pointCamera(center, offset, new THREE.Vector3(0, 1, 0), 0, 40);
+                } else {
+                  const arc = Math.min(1, t / outcome.duration);
+                  const yaw = -0.55 + arc * 1.45 + Math.max(0, t - outcome.duration) * 0.14;
+                  const pitch = 0.16 + 0.14 * easeShot(arc);
+                  const dist = (15 + 7 * easeShot(arc)) * Math.max(1, 1.05 / aspect);
+                  const center = new THREE.Vector3(xTouch, 1.8 + h * 0.4, 0).multiplyScalar(0.05);
+                  const offset = new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(dist * 0.05);
+                  pointCamera(center, offset, new THREE.Vector3(0, 1, 0), 0, 38);
+                }
+              }
+              settlement.canvasFocus = new THREE.Vector3(xTouch, 2, 0).multiplyScalar(0.05);
+            };
+          } else if (kind === 'landing_crash') {
+            const hitT = 0.65;
+            const impact = makeImpactBundle(group, new THREE.Vector3(xTouch, 0.12, 0), new THREE.Vector3(0, 1, 0), 3.4, {
+              vacuum: true, worldScale: 0.05, gravity: new THREE.Vector3(0, -1.62 * 3.5, 0),
+              sparkCount: 190, dustCount: 160, shardCount: 16,
+              dustColorStart: 0xe2ded6, dustColorEnd: 0x868890, dustOpacity: 0.56,
+              floorY: 0.12, floorPlane: { point: new THREE.Vector3(0, 0.08, 0), normal: new THREE.Vector3(0, 1, 0) },
+              lightPower: 18
+            });
+            const vent = makeParticles(group, 65, {
+              origin: new THREE.Vector3(xTouch + 0.9, 0.9, 0.2),
+              normal: new THREE.Vector3(0.4, 0.9, 0.1), worldScale: 0.05,
+              speedMin: 1.8, speedMax: 4.5, elevMin: 1.0, elevMax: 1.5,
+              size: 1.2, colorStart: 0xff9b4a, colorEnd: 0x555860,
+              lifeMin: 0.9, lifeMax: 2.0, spawnWindow: 1.6, loop: true, dust: true, additive: false, opacity: 0.45
+            });
+            const distress = beacon(group, 0xff3048, 3.2, xTouch + 1.4, 1.4, 0.3);
+            settlement.ticker = (t) => {
+              const pre = t < hitT;
+              const age = t - hitT;
+              d.lander.scale.setScalar(1);
+              if (pre) {
+                const u = t / hitT;
+                const h = (1 - u * u) * 26;
+                d.lander.position.set(xTouch, h, 0);
+                d.lander.rotation.set(0, 0, -0.08 * u);
+                d.flame.visible = !res.fuelFailure;
+                d.flame.scale.y = 2.4;
+                d.flame.position.y = 0.61 - 1.2;
+                d.shadow.position.set(xTouch + h * 0.78, 0.06, -h * 0.45);
+                d.shadow.scale.set(3.2, 1.75, 1);
+                d.shadow.material.opacity = 0.75 / (1 + h / 35);
+                setSettlePhase(res.fuelFailure ? '推进剂耗尽 · 自由坠落' : '下降速率失控 · 撞击预警');
+              } else {
+                playSettleCue('land_crash', 'impact');
+                setSettleFlash(Math.exp(-age * 7.5) * 0.92);
+                d.flame.visible = false;
+                // Crumpled/tilted wreckage embedded in crater
+                const settle = easeShot(Math.min(1, age / 0.45));
+                d.lander.position.set(xTouch + settle * 1.1, 0.85 - settle * 0.25, settle * 0.35);
+                d.lander.rotation.set(0.32 * settle, 0.24 * settle, -1.18 * settle);
+                d.shadow.position.set(xTouch + 1.1, 0.06, 0.35);
+                d.shadow.scale.set(4.5, 2.4, 1);
+                d.shadow.material.opacity = 0.78;
+                distress.visible = Math.sin(age * 9) > 0;
+                setSettlePhase(age < 1.8 ? '撞击月面！着陆器损毁' : '月面残骸 · 通信中断');
+              }
+              impact.update(age);
+              vent.update(age - 0.3);
+              if (settlement.cameraLock) {
+                const aspect = threeCtx.camera.aspect;
+                const yaw = 0.38 + Math.min(1.1, t * 0.22);
+                const pitch = pre ? 0.22 : 0.26 + 0.12 * easeShot(age / 3);
+                const dist = (pre ? 26 : 22 + 9 * easeShot(age / 3.5)) * Math.max(1, 1.05 / aspect);
+                const center = new THREE.Vector3(xTouch, pre ? d.lander.position.y * 0.55 + 2 : 2.1, 0).multiplyScalar(0.05);
+                const offset = new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(dist * 0.05);
+                applyShake(center, age, 0.095, 5.2);
+                pointCamera(center, offset, new THREE.Vector3(0, 1, 0), 0, 40);
+              }
+              settlement.canvasFocus = new THREE.Vector3(xTouch, 1.5, 0).multiplyScalar(0.05);
+            };
+          } else if (kind === 'landing_tip_over') {
+            const hitT = 0.72;
+            const dirX = Math.sign(sFinal.vx || 1);
+            const skidDust = makeParticles(group, 190, {
+              origin: new THREE.Vector3(xTouch, 0.25, 0),
+              normal: new THREE.Vector3(dirX * 0.85, 0.52, 0), worldScale: 0.05,
+              gravity: new THREE.Vector3(0, -1.62 * 2.6, 0),
+              speedMin: 6, speedMax: 18, elevMin: 0.3, elevMax: 1.05,
+              size: 1.5, colorStart: 0xd0cbc4, colorEnd: 0x6a6b72,
+              lifeMin: 0.9, lifeMax: 2.3, spawnWindow: 0.8, dust: true, additive: false, opacity: 0.72,
+              floorPlane: { point: new THREE.Vector3(0, 0.05, 0), normal: new THREE.Vector3(0, 1, 0) }
+            });
+            const sparks = makeParticles(group, 90, {
+              origin: new THREE.Vector3(xTouch + dirX * 1.8, 0.3, 0),
+              normal: new THREE.Vector3(dirX * 0.6, 0.8, 0), worldScale: 0.05,
+              gravity: new THREE.Vector3(0, -3.5, 0),
+              speedMin: 4, speedMax: 13, size: 0.65,
+              colorStart: 0xfff0b2, colorEnd: 0xff5a22, lifeMin: 0.4, lifeMax: 1.3, spawnWindow: 0.65
+            });
+            const distress = beacon(group, 0xff3b52, 3.0, xTouch + dirX * 3.8, 1.8, 0);
+            settlement.ticker = (t) => {
+              const age = t - hitT;
+              d.lander.scale.setScalar(1);
+              if (age < 0) {
+                const u = t / hitT;
+                const h = (1 - u) * 5.2;
+                const x = xTouch - dirX * (1 - u) * Math.min(12, Math.abs(sFinal.vx) * 2.6);
+                d.lander.position.set(x, h, 0);
+                d.lander.rotation.set(0, 0, -dirX * 0.14);
+                d.flame.visible = true;
+                d.flame.scale.y = 2.6;
+                d.flame.position.y = 0.61 - 1.3;
+                d.shadow.position.set(x + h * 0.78, 0.06, -h * 0.45);
+                d.shadow.scale.set(3.2, 1.75, 1);
+                distress.visible = false;
+                setSettlePhase('末段水平滑移未消除');
+              } else {
+                playSettleCue('tip_hit', 'warning');
+                if (age > 0.95) playSettleCue('tip_slam', 'impact');
+                d.flame.visible = false;
+                const slip = easeShot(Math.min(1, age / 1.35));
+                const tipU = easeShot(Math.min(1, age / 1.15));
+                const slamBounce = age > 1.05 ? Math.exp(-(age - 1.05) * 6) * Math.abs(Math.sin((age - 1.05) * 14)) * 0.18 : 0;
+                const angle = -dirX * (0.14 + tipU * 1.32 - slamBounce);
+                const x = xTouch + dirX * slip * 3.4;
+                const y = Math.max(1.22, 1.22 + (1 - tipU) * 0.45 + slamBounce * 0.5);
+                d.lander.position.set(x, y * tipU, 0);
+                d.lander.rotation.set(0, 0, angle);
+                d.shadow.position.set(x, 0.06, 0);
+                d.shadow.scale.set(4.6, 2.2, 1);
+                distress.position.set(x + dirX * 2.9, 1.5, 0);
+                distress.visible = Math.sin(age * 8) > 0;
+                setSettlePhase(age < 1.15 ? '足垫剐蹭月面 · 着陆器倾覆！' : '着陆器侧翻倒地 · 无法起飞');
+              }
+              skidDust.update(age);
+              sparks.update(age);
+              if (settlement.cameraLock) {
+                const aspect = threeCtx.camera.aspect;
+                const yaw = 0.25 + Math.min(0.95, t * 0.22);
+                const pitch = 0.21;
+                const dist = 20 * Math.max(1, 1.05 / aspect);
+                const center = new THREE.Vector3(d.lander.position.x, 1.8, 0).multiplyScalar(0.05);
+                const offset = new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(dist * 0.05);
+                applyShake(center, age - 1.0, 0.055, 6);
+                pointCamera(center, offset, new THREE.Vector3(0, 1, 0), 0, 40);
+              }
+              settlement.canvasFocus = d.lander.position.clone().multiplyScalar(0.05);
+            };
+          } else {
+            // landing_timeout: suspended above lunar ground, engine cuts out
+            const warnLamp = beacon(group, 0xffae3d, 3.6, xTouch, sFinal.h + 4.2, 0);
+            const dropLine = missionLine(group, [new THREE.Vector3(xTouch, sFinal.h, 0), new THREE.Vector3(xTouch, 0.1, 0)], 0xffae3d, 2.5);
+            settlement.ticker = (t) => {
+              playSettleCue('land_to', 'warning');
+              const sputter = t < 1.1 && Math.sin(t * 28) > 0.25;
+              d.lander.scale.setScalar(1);
+              d.lander.position.set(xTouch, sFinal.h, 0);
+              d.lander.rotation.set(0, 0, Math.sin(t * 1.4) * 0.05);
+              d.flame.visible = sputter;
+              d.flame.scale.y = 1.4;
+              d.flame.position.y = 0.61 - 0.7;
+              d.shadow.position.set(xTouch + sFinal.h * 0.78, 0.06, -sFinal.h * 0.45);
+              d.shadow.scale.set(3.2, 1.75, 1);
+              d.shadow.material.opacity = 0.74 / (1 + sFinal.h / 35);
+              warnLamp.visible = Math.sin(t * 7) > 0;
+              dropLine.visible = true;
+              setSettlePhase(`到达 90 s 时限 · 距月面尚余 ${sFinal.h.toFixed(1)} m`);
+              if (settlement.cameraLock) {
+                const aspect = threeCtx.camera.aspect;
+                const yaw = 0.35 + t * 0.18;
+                const dist = Math.max(24, sFinal.h * 1.85 + 16) * Math.max(1, 1.05 / aspect);
+                const center = new THREE.Vector3(xTouch, sFinal.h * 0.55, 0).multiplyScalar(0.05);
+                const offset = new THREE.Vector3(Math.sin(yaw) * 0.92, 0.36, Math.cos(yaw) * 0.92).multiplyScalar(dist * 0.05);
+                pointCamera(center, offset, new THREE.Vector3(0, 1, 0), 0, 42);
+              }
+              settlement.canvasFocus = new THREE.Vector3(xTouch, sFinal.h, 0).multiplyScalar(0.05);
+            };
+          }
+
+        // -----------------------------------------------------------------------
+        // SCENE B: RENDEZVOUS & DOCKING (threeCtx.dock — local metres)
+        // -----------------------------------------------------------------------
+        } else if (outcome.scene === 'dock') {
+          const d = threeCtx.dock ??= createDockScene();
+          settlement.hostScene = d.scene;
+          settlement.renderScene = d.scene;
+          d.scene.add(group);
+          const savedTrack = d.track.visible;
+          const savedShipRot = d.ship.rotation.clone();
+          settlement.restore = () => {
+            d.track.visible = savedTrack;
+            d.ship.rotation.copy(savedShipRot);
+            d.ship.scale.setScalar(1);
+            d.station.scale.setScalar(1);
+          };
+          d.track.visible = false;
+
+          if (kind === 'docking_success' || kind === 'docking_timeout') {
+            const lockT = 1.35;
+            const isOk = kind === 'docking_success';
+            // 8 radial docking lock indicator beacons around the collar seam
+            const lockLamps = [];
+            for (let i = 0; i < 8; i++) {
+              const a = i * Math.PI / 4;
+              const lamp = beacon(group, isOk ? 0x3affc8 : 0xffbe4a, 0.95, 0.22, 0.86 * Math.sin(a), 0.86 * Math.cos(a));
+              lamp.visible = false;
+              lockLamps.push(lamp);
+            }
+            // Sunlit vacuum equalization/vent mist puffing radially out from the docking seam!
+            const ventMist = makeParticles(group, 110, {
+              origin: new THREE.Vector3(0.22, 0, 0),
+              normal: new THREE.Vector3(1, 0, 0),
+              originSpread: 0.72,
+              speedMin: 1.2, speedMax: 4.0,
+              elevMin: -0.22, elevMax: 0.22,
+              size: 0.92, colorStart: 0xe6fbff, colorEnd: 0x72c8f0,
+              lifeMin: 1.2, lifeMax: 2.8, spawnWindow: 0.55,
+              dust: true, additive: true, opacity: 0.42
+            });
+            const sealRing = makeRingPulse(group, 0.76, 0.90, isOk ? 0x3effcf : 0xffbe4a);
+            sealRing.rotation.y = Math.PI / 2;
+            sealRing.position.set(0.22, 0, 0);
+
+            settlement.ticker = (t) => {
+              const pullU = easeShot(Math.min(1, t / lockT));
+              const lockVal = 0.52 + 0.48 * pullU;
+              const post = t - lockT;
+              d.ship.scale.setScalar(1);
+              d.station.scale.setScalar(1);
+              d.ship.position.set(0.08 + 0.14 * pullU, 0, 0);
+              d.ship.rotation.set(0, 0, 0);
+              d.collar.position.x = 0.08 + 0.14 * pullU;
+              for (const { hook, y, z } of d.hooks) {
+                hook.position.set(0.16 - 0.22 * lockVal, y * (0.88 - 0.13 * lockVal), z * (0.88 - 0.13 * lockVal));
+              }
+              if (post >= 0) {
+                playSettleCue('dock_latch', isOk ? 'dock_lock' : 'warning');
+                setSettleFlash(Math.exp(-post * 10) * (isOk ? 0.32 : 0.22), isOk ? 'shutter' : 'warning');
+                for (const lamp of lockLamps) {
+                  lamp.visible = true;
+                  lamp.material.opacity = isOk ? (0.72 + 0.28 * Math.sin(post * 4)) : (0.35 + 0.65 * (Math.sin(post * 7) > 0 ? 1 : 0));
+                }
+                const rU = Math.min(1, post / 1.4);
+                sealRing.visible = rU < 1;
+                sealRing.scale.setScalar(1 + rU * 2.6);
+                sealRing.material.opacity = (1 - rU) * 0.85;
+              } else {
+                sealRing.visible = false;
+              }
+              ventMist.update(post - 0.15);
+              d.earth.rotation.y = -3.24 + (state.simTime + t * 8) * 0.0011;
+              d.clouds.rotation.y = (state.simTime + t * 8) * 0.00115;
+              setSettlePhase(post < 0 ? '对接机构拉紧中' : post < 1.3 ? '8 组锁钩刚性锁定 · 通道气密检漏' : isOk ? '组合体稳定在轨飞行' : '机械锁紧完成 · 超出任务时限');
+
+              if (settlement.cameraLock) {
+                const aspect = threeCtx.camera.aspect;
+                const fit = Math.max(1, 1.25 / aspect);
+                const pullback = easeShot(Math.max(0, post - 0.35) / 3.2);
+                const center = new THREE.Vector3(THREE.MathUtils.lerp(0.2, 2.8, pullback), 0, 0);
+                const yaw = THREE.MathUtils.lerp(0.24, -0.45, pullback) + Math.max(0, t - outcome.duration) * 0.1;
+                const pitch = THREE.MathUtils.lerp(0.14, 0.29, pullback);
+                const dist = THREE.MathUtils.lerp(3.6, 25.5, pullback) * fit;
+                const off = new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(dist);
+                applyShake(center, post, 0.065, 11);
+                pointCamera(center, off, new THREE.Vector3(0, 1, 0), -0.06 + 0.12 * pullback, THREE.MathUtils.lerp(34, 40, pullback));
+              }
+              d.earth.position.set(threeCtx.camera.position.x, threeCtx.camera.position.y - 150, threeCtx.camera.position.z);
+              d.clouds.position.copy(d.earth.position); d.air.position.copy(d.earth.position);
+              d.sky.position.copy(threeCtx.camera.position);
+              settlement.canvasFocus = new THREE.Vector3(0.22, 0, 0);
+            };
+          } else if (kind === 'docking_retreat') {
+            // Retro RCS nitrogen plumes firing forward (+X) as visiting vehicle backs cleanly away!
+            const rcsGroup = new THREE.Group();
+            group.add(rcsGroup);
+            const rcsCones = [];
+            for (const [y, z] of [[0.92, 0.7], [-0.92, 0.7], [0.92, -0.7], [-0.92, -0.7]]) {
+              const cone = makeBeamCone(rcsGroup, 0.05, 0.42, 2.8, 0xb8f3ff, 0.65);
+              cone.mesh.rotation.z = Math.PI / 2;
+              cone.mesh.position.set(-0.75, y, z);
+              rcsCones.push(cone);
+            }
+            const warnStrobe = beacon(rcsGroup, 0xffaa2b, 1.8, -0.2, 1.15, 0);
+            const stationStrobe = beacon(group, 0xffaa2b, 1.9, 0.2, 1.2, 0);
+            // Alignment mismatch laser if safety auto-abort
+            let alignGuide = null;
+            if (!outcome.detail.manual) {
+              alignGuide = missionLine(group, [new THREE.Vector3(0, 0, 0), new THREE.Vector3(-26, 0, 0)], 0xff5a6e, 0.8);
+            }
+            const startY = res.offset, startAng = res.yaw * DEG2RAD;
+            settlement.ticker = (t) => {
+              playSettleCue('dock_retreat', 'warning');
+              const u = easeShot(Math.min(1, t / 4.2));
+              const xShip = THREE.MathUtils.lerp(-5.0, -24.0, u);
+              const yShip = THREE.MathUtils.lerp(startY, 0, Math.min(1, u * 1.4));
+              const ang = THREE.MathUtils.lerp(startAng, 0, Math.min(1, u * 1.4));
+              d.ship.scale.setScalar(1); d.station.scale.setScalar(1);
+              d.ship.position.set(xShip, yShip, 0);
+              d.ship.rotation.set(0, 0, ang);
+              d.collar.position.x = 0;
+              for (const { hook, y, z } of d.hooks) hook.position.set(0.16, y * 0.88, z * 0.88);
+              rcsGroup.position.copy(d.ship.position);
+              rcsGroup.rotation.copy(d.ship.rotation);
+              const firing = t < 2.2;
+              for (const c of rcsCones) {
+                c.mesh.visible = firing;
+                c.mat.uniforms.uTime.value = t * 4;
+                c.mat.uniforms.uOpacity.value = firing ? (0.45 + 0.25 * Math.sin(t * 24)) * (1 - t / 2.4) : 0;
+              }
+              const blink = Math.sin(t * 7.5) > 0;
+              warnStrobe.visible = blink;
+              stationStrobe.visible = !blink;
+              d.earth.rotation.y = -3.24 + (state.simTime + t * 8) * 0.0011;
+              d.clouds.rotation.y = (state.simTime + t * 8) * 0.00115;
+              setSettlePhase(firing ? '前向姿控反推点火 · 中止靠拢' : '已撤离至 30 m 安全停泊位');
+
+              if (settlement.cameraLock) {
+                const aspect = threeCtx.camera.aspect;
+                const center = new THREE.Vector3(xShip * 0.48 + 1.5, 0, 0);
+                const yaw = -0.35 + 0.35 * u;
+                const pitch = 0.22 + 0.08 * u;
+                const dist = Math.max(20, Math.abs(xShip) * 1.45 + 10) * Math.max(1, 1.2 / aspect);
+                const off = new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(dist);
+                pointCamera(center, off, new THREE.Vector3(0, 1, 0), -0.05, 40);
+              }
+              d.earth.position.set(threeCtx.camera.position.x, threeCtx.camera.position.y - 150, threeCtx.camera.position.z);
+              d.clouds.position.copy(d.earth.position); d.air.position.copy(d.earth.position);
+              d.sky.position.copy(threeCtx.camera.position);
+              settlement.canvasFocus = d.ship.position.clone();
+            };
+          } else {
+            // docking_fuel_abort: sputtering thruster dies, vehicle tumbles powerlessly past station
+            const live0 = res.stateAt(res.endTime);
+            const startPos = new THREE.Vector3(Math.max(-24, Math.min(-6, live0.y)), Math.max(-5, Math.min(5, live0.x)), 0);
+            const cough = makeParticles(group, 45, {
+              origin: startPos.clone().add(new THREE.Vector3(-5.2, 0, 0)),
+              normal: new THREE.Vector3(-1, 0, 0),
+              speedMin: 1.5, speedMax: 5.5, elevMin: 1.1, elevMax: 1.55,
+              size: 0.85, colorStart: 0xaadfff, colorEnd: 0x3b6891,
+              lifeMin: 0.4, lifeMax: 1.0, spawnWindow: 0.7, dust: true, additive: true, opacity: 0.5
+            });
+            const deadLamp = beacon(group, 0xff2b48, 2.0, 0, 0, 0);
+            settlement.ticker = (t) => {
+              playSettleCue('dock_fuel', 'drift');
+              d.ship.scale.setScalar(1); d.station.scale.setScalar(1);
+              d.ship.position.set(startPos.x - t * 1.45, startPos.y + t * 0.58, t * 0.42);
+              d.ship.rotation.set(t * 0.19, -t * 0.14, t * 0.24);
+              d.collar.position.x = 0;
+              cough.update(t);
+              deadLamp.position.copy(d.ship.position).add(new THREE.Vector3(0, 1.3, 0));
+              deadLamp.visible = Math.sin(t * 8) > 0.2;
+              setSettlePhase(t < 1.1 ? '推进剂耗尽 · 姿控熄火' : '飞船失稳翻滚 · 漂离目标站');
+              if (settlement.cameraLock) {
+                const aspect = threeCtx.camera.aspect;
+                const center = d.ship.position.clone().lerp(new THREE.Vector3(2, 0, 0), 0.35);
+                const dist = (22 + t * 2.2) * Math.max(1, 1.2 / aspect);
+                pointCamera(center, new THREE.Vector3(-0.35, 0.26, 0.9).normalize().multiplyScalar(dist), new THREE.Vector3(0, 1, 0), 0.04, 41);
+              }
+              d.earth.position.set(threeCtx.camera.position.x, threeCtx.camera.position.y - 150, threeCtx.camera.position.z);
+              d.clouds.position.copy(d.earth.position); d.air.position.copy(d.earth.position);
+              d.sky.position.copy(threeCtx.camera.position);
+              settlement.canvasFocus = d.ship.position.clone();
+            };
+          }
+
+        // -----------------------------------------------------------------------
+        // SCENE C: REENTRY GROUND TOUCHDOWN / CRASH / OVERLOAD (threeCtx.landingScene)
+        // -----------------------------------------------------------------------
+        } else if (outcome.scene === 'return_ground') {
+          threeCtx.capsule ??= createReturnVehicle();
+          const ls = threeCtx.landingScene ??= createLandingScene();
+          settlement.hostScene = ls.scene;
+          settlement.renderScene = ls.scene;
+          ls.scene.add(group);
+          const cap = threeCtx.capsule;
+          if (cap.root.parent !== ls.scene) ls.scene.add(cap.root);
+          dom.viewport3d.classList.add('landing');
+          settlement.restore = () => {
+            cap.chute.rotation.set(0, 0, 0);
+            cap.chute.position.set(0, 0.84, 0);
+            cap.chute.scale.set(1, 1, 1);
+            cap.root.rotation.set(0, 0, 0);
+            cap.shield.emissive.setRGB(0, 0, 0);
+            cap.skin.emissive.setRGB(0, 0, 0);
+            cap.glow.material.opacity = 0;
+            cap.wake.group.visible = false;
+            dom.viewport3d.classList.remove('landing');
+          };
+
+          const entry = res.entryEvent;
+          const liveEnd = res.stateAt(res.endTime);
+          const lonEnd = entry ? Math.atan2(liveEnd.r[1], liveEnd.r[0]) - Math.atan2(entry.r[1], entry.r[0]) : 0;
+          const baseTravel = entry ? -RE * (lonEnd - EARTH_RATE * (liveEnd.t - entry.time)) : 0;
+          cap.root.visible = true;
+          cap.root.scale.setScalar(1);
+          cap.service.visible = false;
+          cap.jet.visible = false;
+          cap.wake.group.visible = false;
+          cap.glow.material.opacity = 0;
+          cap.skin.color.setRGB(0.45, 0.38, 0.33); // charred post-reentry skin
+
+          if (kind === 'reentry_success') {
+            const touchT = 1.4;
+            const steppeDust = makeParticles(group, 150, {
+              origin: new THREE.Vector3(0, 0.25, 0),
+              normal: new THREE.Vector3(0, 1, 0),
+              originSpread: 0.9,
+              gravity: new THREE.Vector3(0.45, -0.35, 0.15), // gentle steppe breeze + settling
+              speedMin: 1.6, speedMax: 5.2, elevMin: 0.08, elevMax: 0.42,
+              size: 2.0, colorStart: 0xf5e5c8, colorEnd: 0xcab38b,
+              lifeMin: 1.8, lifeMax: 3.8, spawnWindow: 0.55, drag: 0.72,
+              dust: true, additive: false, opacity: 0.44,
+              floorPlane: { point: new THREE.Vector3(0, 0.12, 0), normal: new THREE.Vector3(0, 1, 0) }
+            });
+            const recBeacon = beacon(group, 0x3dffbe, 2.2, 0, 2.0, 0);
+            const recRing = makeRingPulse(group, 1.72, 1.88, 0x4bffce);
+            recRing.rotation.x = -Math.PI / 2;
+            recRing.position.set(0, 0.09, 0);
+            settlement.ticker = (t) => {
+              const downU = Math.min(1, t / touchT);
+              const post = t - touchT;
+              const clearance = (1 - easeShot(downU)) * 4.4;
+              const rock = post > 0 ? Math.exp(-post * 3.2) * Math.sin(post * 8.5) * 0.14 : Math.sin(t * 2.2) * 0.05;
+              cap.root.position.set(0, 0.898 + clearance, 0);
+              cap.root.rotation.set(0.05 * Math.cos(t), 0.35, rock, 'ZXY');
+              // Parachute billows downwind and deflates gracefully onto the steppe grass after touchdown!
+              cap.chute.visible = true;
+              const collapse = post > 0 ? easeShot(Math.min(1, post / 2.5)) : 0;
+              cap.chute.position.set(collapse * 0.45, 0.84 - collapse * 0.22, 0);
+              cap.chute.rotation.set(0, 0, -collapse * 1.28);
+              cap.chute.scale.set(1 - collapse * 0.18, 1 - collapse * 0.72, 1 - collapse * 0.24);
+              cap.shield.emissive.setRGB(0.18 * Math.exp(-t * 0.3), 0.03 * Math.exp(-t * 0.3), 0);
+              ls.ground.material.uniforms.alt.value = clearance;
+              ls.ground.visible = true;
+              ls.tufts.material.opacity = 1;
+              ls.fill.intensity = 1.35;
+              ls.bounce.intensity = 0;
+              ls.sky.material.uniforms.heightKm.value = clearance * 0.001;
+              ls.sky.material.uniforms.travel.value = baseTravel;
+
+              steppeDust.update(post);
+              if (post >= 0) {
+                playSettleCue('reentry_ok', 'touchdown');
+                recBeacon.visible = Math.sin(post * 7) > -0.2;
+                const pU = (post % 2.1) / 2.1;
+                recRing.visible = true;
+                recRing.scale.setScalar(0.8 + pU * 3.8);
+                recRing.material.opacity = (1 - pU) * 0.72;
+              } else {
+                recBeacon.visible = false; recRing.visible = false;
+              }
+              setSettlePhase(post < 0 ? '伞降末段 · 即将触地' : post < 2.2 ? '平稳触地 · 主伞随风放气倒伏' : '着陆安全 · 回收信标已开启');
+              if (settlement.cameraLock) {
+                const aspect = threeCtx.camera.aspect;
+                const pull = easeShot(Math.max(0, post) / 3.4);
+                const yaw = -0.35 + 1.15 * easeShot(t / outcome.duration) + Math.max(0, t - outcome.duration) * 0.14;
+                const pitch = THREE.MathUtils.lerp(0.18, 0.12, pull);
+                const dist = THREE.MathUtils.lerp(18.5, 9.2, pull) * Math.max(1, 1.08 / aspect);
+                const center = new THREE.Vector3(collapse * 2.2, 0.9 + clearance + (1 - collapse) * 3.4, 0);
+                const off = new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(dist);
+                applyShake(center, post, 0.12, 7.5);
+                pointCamera(center, off, new THREE.Vector3(0, 1, 0), 0, 39);
+              }
+              ls.sky.position.copy(threeCtx.camera.position);
+              settlement.canvasFocus = cap.root.position.clone();
+            };
+          } else if (kind === 'reentry_crash') {
+            const hitT = 0.58;
+            const impact = makeImpactBundle(group, new THREE.Vector3(0, 0.15, 0), new THREE.Vector3(0, 1, 0), 2.4, {
+              gravity: new THREE.Vector3(0, -9.8, 0), smokeUp: true,
+              sparkCount: 160, dustCount: 190, shardCount: 16,
+              dustColorStart: 0x8a6d4b, dustColorEnd: 0x262220, dustOpacity: 0.78, dustSize: 2.3,
+              shardPalette: [0x2a1f1c, 0x8f8880, 0xb83a1b, 0x3b3532],
+              floorY: 0.12, floorPlane: { point: new THREE.Vector3(0, 0.08, 0), normal: new THREE.Vector3(0, 1, 0) },
+              lightPower: 16
+            });
+            const smoke = makeParticles(group, 110, {
+              origin: new THREE.Vector3(0, 0.4, 0),
+              normal: new THREE.Vector3(0.18, 1, 0.08),
+              originSpread: 1.2,
+              gravity: new THREE.Vector3(0.4, 0.7, 0.1),
+              speedMin: 1.1, speedMax: 3.4, elevMin: 0.75, elevMax: 1.52,
+              size: 2.8, colorStart: 0x3d3531, colorEnd: 0x161414,
+              lifeMin: 1.8, lifeMax: 3.6, spawnWindow: 2.5, loop: true, drag: 0.45,
+              dust: true, additive: false, opacity: 0.62
+            });
+            settlement.ticker = (t) => {
+              const age = t - hitT;
+              cap.chute.visible = !outcome.detail.locked && age < 0;
+              if (cap.chute.visible) cap.chute.scale.set(0.35, 0.25, 0.35);
+              if (age < 0) {
+                const u = t / hitT;
+                const h = (1 - u * u) * 38;
+                cap.root.position.set(-h * 0.22, 0.898 + h, 0);
+                cap.root.rotation.set(0, 0.3, -0.24, 'ZXY');
+                ls.ground.material.uniforms.alt.value = h;
+                setSettlePhase(outcome.detail.locked ? '开伞锁止 · 无伞高速俯冲！' : '开伞过晚 · 减速不足坠落！');
+              } else {
+                playSettleCue('ret_crash', 'impact');
+                setSettleFlash(Math.exp(-age * 7) * 0.95);
+                const k = easeShot(Math.min(1, age / 0.25));
+                cap.root.position.set(0.25, 0.46, 0);
+                cap.root.rotation.set(0.22 * k, 0.4, 0.74 * k, 'ZXY');
+                cap.shield.emissive.setRGB(1.4 * Math.exp(-age * 0.5), 0.24 * Math.exp(-age * 0.5), 0.02);
+                ls.ground.material.uniforms.alt.value = 0;
+                setSettlePhase(age < 1.8 ? `猛烈撞地！触地速率 ${outcome.detail.speed.toFixed(0)} m/s` : '返回舱坠毁 · 地面起烟损毁');
+              }
+              ls.ground.visible = true; ls.tufts.material.opacity = 1; ls.fill.intensity = 1.2;
+              ls.bounce.position.set(0, 1.5, 0);
+              ls.bounce.intensity = age >= 0 ? Math.exp(-age * 2.4) * 5 : 0;
+              ls.sky.material.uniforms.heightKm.value = Math.max(0, cap.root.position.y - 0.9) * 0.001;
+              ls.sky.material.uniforms.travel.value = baseTravel;
+              impact.update(age);
+              smoke.update(age - 0.25);
+              if (settlement.cameraLock) {
+                const aspect = threeCtx.camera.aspect;
+                const yaw = -0.3 + Math.min(1.1, t * 0.22);
+                const dist = (age < 0 ? 15 : 11.5 + 4.5 * easeShot(age / 3.5)) * Math.max(1, 1.08 / aspect);
+                const center = new THREE.Vector3(0, age < 0 ? Math.min(18, cap.root.position.y * 0.75) : 1.8, 0);
+                const off = new THREE.Vector3(Math.sin(yaw) * 0.94, 0.28, Math.cos(yaw) * 0.94).multiplyScalar(dist);
+                applyShake(center, age, 0.42, 4.8);
+                pointCamera(center, off, new THREE.Vector3(0, 1, 0), 0, 42);
+              }
+              ls.sky.position.copy(threeCtx.camera.position);
+              settlement.canvasFocus = cap.root.position.clone();
+            };
+          } else if (kind === 'reentry_overload') {
+            const scorchSmoke = makeParticles(group, 95, {
+              origin: new THREE.Vector3(0, 0.35, 0),
+              normal: new THREE.Vector3(0.15, 1, 0),
+              originSpread: 0.95,
+              gravity: new THREE.Vector3(0.35, 0.5, 0.08),
+              speedMin: 0.8, speedMax: 2.2, elevMin: 0.85, elevMax: 1.5,
+              size: 1.9, colorStart: 0x453935, colorEnd: 0x1a1718,
+              lifeMin: 1.6, lifeMax: 3.2, spawnWindow: 2.2, loop: true, drag: 0.4,
+              dust: true, additive: false, opacity: 0.52
+            });
+            const warnLamp = beacon(group, 0xff3a48, 2.4, 0, 1.9, 0);
+            settlement.ticker = (t) => {
+              playSettleCue('ret_over', 'warning');
+              cap.root.position.set(0, 0.898, 0);
+              cap.root.rotation.set(0.08, 0.3, 0.14, 'ZXY');
+              cap.chute.visible = true;
+              cap.chute.position.set(0.45, 0.62, 0);
+              cap.chute.rotation.set(0, 0, -1.28);
+              cap.chute.scale.set(0.82, 0.26, 0.78);
+              cap.skin.color.setRGB(0.25, 0.20, 0.18); // heavily charred!
+              const glow = 0.65 + 0.35 * Math.sin(t * 4.5);
+              cap.shield.emissive.setRGB(2.2 * glow, 0.34 * glow, 0.04);
+              warnLamp.visible = Math.sin(t * 7.5) > 0;
+              ls.ground.material.uniforms.alt.value = 0; ls.ground.visible = true; ls.tufts.material.opacity = 1;
+              ls.fill.intensity = 1.25; ls.bounce.position.set(0, 0.6, 0.8); ls.bounce.intensity = 1.8 * glow;
+              ls.sky.material.uniforms.heightKm.value = 0; ls.sky.material.uniforms.travel.value = baseTravel;
+              scorchSmoke.update(t);
+              setSettlePhase(`峰值过载达 ${outcome.detail.peakG.toFixed(1)} g · 防热盾严重烧蚀`);
+              if (settlement.cameraLock) {
+                const yaw = -0.5 + t * 0.32;
+                const dist = 7.4 * Math.max(1, 1.08 / threeCtx.camera.aspect);
+                pointCamera(new THREE.Vector3(0, 1.05, 0), new THREE.Vector3(Math.sin(yaw) * 0.96, 0.22, Math.cos(yaw) * 0.96).multiplyScalar(dist), new THREE.Vector3(0, 1, 0), 0, 38);
+              }
+              ls.sky.position.copy(threeCtx.camera.position);
+              settlement.canvasFocus = cap.root.position.clone();
+            };
+          } else {
+            // reentry_timeout: suspended aloft when clock expired
+            const hKm = liveEnd.elements.alt;
+            const clearance = 32 * Math.log1p(hKm * 1000 / 32);
+            const warnLamp = beacon(group, 0xffbe4a, 2.6, 0, 0.9 + clearance + 1.2, 0);
+            settlement.ticker = (t) => {
+              playSettleCue('ret_to', 'warning');
+              cap.root.position.set(0, 0.898 + clearance, 0);
+              cap.root.rotation.set(0.05 * Math.cos(t), 0.3, 0.06 * Math.sin(t * 1.2), 'ZXY');
+              cap.chute.visible = liveEnd.inflation > 0;
+              cap.chute.scale.set(liveEnd.inflation, easeShot(liveEnd.inflation * 2.1), liveEnd.inflation);
+              warnLamp.visible = Math.sin(t * 7) > 0;
+              ls.ground.material.uniforms.alt.value = clearance;
+              ls.ground.visible = clearance < 118;
+              ls.tufts.material.opacity = 1 - easeShot(clearance / 25);
+              ls.fill.intensity = 0.95; ls.bounce.intensity = 0;
+              ls.sky.material.uniforms.heightKm.value = hKm; ls.sky.material.uniforms.travel.value = baseTravel;
+              setSettlePhase(`到达时限 · 仍滞空于 ${(hKm * 1000).toFixed(0)} m`);
+              if (settlement.cameraLock) {
+                const yaw = -0.3 + t * 0.25;
+                const dist = (14 + liveEnd.inflation * 12) * Math.max(1, 1.08 / threeCtx.camera.aspect);
+                pointCamera(new THREE.Vector3(0, clearance + 3.5 * liveEnd.inflation, 0),
+                  new THREE.Vector3(Math.sin(yaw) * 0.92, 0.34, Math.cos(yaw) * 0.92).multiplyScalar(dist), new THREE.Vector3(0, 1, 0), 0, 40);
+              }
+              ls.sky.position.copy(threeCtx.camera.position);
+              settlement.canvasFocus = cap.root.position.clone();
+            };
+          }
+
+        // -----------------------------------------------------------------------
+        // SCENE D: DEEP SPACE — L1 HALO & ASTEROID FLYBY (threeCtx.deep)
+        // -----------------------------------------------------------------------
+        } else if (outcome.scene === 'deep') {
+          const d = threeCtx.deep ??= createDeepView();
+          settlement.hostScene = d.scene;
+          settlement.renderScene = d.scene;
+          d.scene.add(group);
+          const savedCraftVis = d.craft.visible;
+          const savedCraftRot = d.craft.rotation.clone();
+          const hiddenMarkers = [];
+          for (const ch of d.tracks.children) {
+            if (ch.isMesh && ch.visible) { ch.visible = false; hiddenMarkers.push(ch); }
+          }
+          settlement.restore = () => {
+            d.craft.visible = savedCraftVis;
+            d.craft.rotation.copy(savedCraftRot);
+            for (const ch of hiddenMarkers) ch.visible = true;
+          };
+
+          if (kind === 'l1_success') {
+            const pts = Array.from({ length: 181 }, (_, i) => d.pos(l1Model.orbit(TWO_PI * i / 180)));
+            const comet = makeCometPulse(group, pts, 0x45ffce, 0.045);
+            const lockRing = makeRingPulse(group, 0.04, 0.055, 0x45ffce);
+            lockRing.rotation.x = -Math.PI / 2;
+            const dlRing = makeRingPulse(group, 0.015, 0.025, 0x62d9ff);
+            dlRing.rotation.y = Math.PI / 2;
+            settlement.ticker = (t) => {
+              playSettleCue('l1_ok', 'success');
+              const s = res.stateAt(res.endTime);
+              const p = d.pos(s);
+              d.craft.visible = true;
+              d.craft.position.copy(p);
+              d.craft.scale.setScalar(0.45);
+              d.craft.up.set(0, 1, 0);
+              d.craft.lookAt(-3, 0, p.z);
+              comet.update((t * 0.22) % 1, 0.95);
+              const lU = (t * 0.55) % 1;
+              lockRing.position.copy(p);
+              lockRing.scale.setScalar(0.6 + lU * 2.5);
+              lockRing.material.opacity = (1 - lU) * 0.85;
+              const dU = (t * 0.7) % 1;
+              dlRing.position.set(p.x + dU * 0.45, 0, p.z);
+              dlRing.scale.setScalar(0.8 + dU * 4.0);
+              dlRing.material.opacity = (1 - dU) * 0.75;
+              setSettlePhase(t < 2.2 ? '30 天日地 L1 标称环锁定' : '微弱平衡态稳定保持 · 遥测回传');
+              if (settlement.cameraLock) {
+                const yaw = 1.05 + t * 0.22;
+                const pitch = 0.82 - 0.22 * easeShot(t / outcome.duration);
+                const dist = THREE.MathUtils.lerp(2.6, 1.55, easeShot(t / outcome.duration)) * Math.max(1, 1.1 / threeCtx.camera.aspect);
+                const center = p.clone().multiplyScalar(0.45);
+                const off = new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(dist);
+                pointCamera(center, off, new THREE.Vector3(0, 1, 0), 0, 42);
+              }
+              settlement.canvasFocus = p;
+            };
+          } else if (kind === 'l1_diverge') {
+            const sEnd = res.stateAt(res.endTime);
+            const p0 = d.pos(sEnd);
+            const pNom = d.pos(sEnd.nominal);
+            const driftDir = p0.clone().sub(pNom);
+            if (driftDir.lengthSq() < 1e-6) driftDir.set(1, 0, 0.4);
+            driftDir.normalize();
+            const divLine = new THREE.Line(
+              new THREE.BufferGeometry().setFromPoints([pNom.clone(), p0.clone()]),
+              new THREE.LineBasicMaterial({ color: 0xff5a6e, toneMapped: false })
+            );
+            group.add(divLine);
+            const distress = beacon(group, 0xff4560, 0.14, p0.x, p0.y, p0.z);
+            settlement.ticker = (t) => {
+              playSettleCue('l1_div', 'drift');
+              const p = p0.clone().addScaledVector(driftDir, t * 0.18);
+              d.craft.visible = true;
+              d.craft.position.copy(p);
+              d.craft.scale.setScalar(0.42);
+              d.craft.rotation.set(t * 0.45, t * 0.62, t * 0.31);
+              divLine.geometry.setFromPoints([pNom, p]);
+              distress.position.copy(p);
+              distress.visible = Math.sin(t * 7) > 0;
+              setSettlePhase(t < 2.0 ? '残差沿不稳定流形指数放大' : '脱离 L1 鞍点 · 飘向深空失联');
+              if (settlement.cameraLock) {
+                const yaw = 1.1 + t * 0.12;
+                const dist = (2.2 + t * 0.25) * Math.max(1, 1.1 / threeCtx.camera.aspect);
+                const center = p.clone().lerp(new THREE.Vector3(), 0.4);
+                pointCamera(center, new THREE.Vector3(Math.sin(yaw) * 0.65, 0.72, Math.cos(yaw) * 0.65).multiplyScalar(dist), new THREE.Vector3(0, 1, 0), 0, 42);
+              }
+              settlement.canvasFocus = p;
+            };
+          } else if (kind === 'asteroid_impact') {
+            const hitT = 0.78;
+            const sHit = res.encounter;
+            const hitPos = d.pos(sHit);
+            const rockR = sc.radius / d.unit;
+            const n = hitPos.clone().normalize();
+            const surfPos = n.clone().multiplyScalar(rockR);
+            const vPre = d.pos(res.stateAt(Math.max(0, sHit.t - 120)));
+            const appDir = surfPos.clone().sub(vPre).normalize();
+            const impact = makeImpactBundle(group, surfPos, n, rockR * 0.65, {
+              space: true, vacuum: true, rocky: true,
+              sparkCount: 190, dustCount: 140, shardCount: 18,
+              dustColorStart: 0xd9c2ae, dustColorEnd: 0x5c4e46,
+              speedMul: 3.2, lightPower: 14
+            });
+            settlement.ticker = (t) => {
+              const age = t - hitT;
+              if (age < 0) {
+                const u = t / hitT;
+                const p = surfPos.clone().addScaledVector(appDir, -(1 - u) * rockR * 5.2);
+                d.craft.visible = true;
+                d.craft.position.copy(p);
+                d.craft.scale.setScalar(rockR * 3.8);
+                d.craft.up.set(0, 1, 0);
+                d.craft.lookAt(surfPos);
+                setSettlePhase('末段高速迫近小行星表面！');
+              } else {
+                playSettleCue('ast_hit', 'impact');
+                setSettleFlash(Math.exp(-age * 7) * 0.92);
+                d.craft.visible = false;
+                setSettlePhase(age < 1.8 ? '剧烈撞击小行星！探测器解体' : '表面新撞击坑 · 碎屑向深空扩散');
+              }
+              impact.update(age);
+              if (settlement.cameraLock) {
+                const side = new THREE.Vector3(-n.z, 0.45, n.x).normalize();
+                const dist = rockR * (age < 0 ? 7.8 : 6.4 + 3.2 * easeShot(age / 3.5)) * Math.max(1, 1.1 / threeCtx.camera.aspect);
+                const center = surfPos.clone().multiplyScalar(0.72);
+                const off = n.clone().multiplyScalar(0.55).addScaledVector(side, 0.85).normalize().multiplyScalar(dist);
+                applyShake(center, age, rockR * 0.35, 5.2);
+                pointCamera(center, off, new THREE.Vector3(0, 1, 0), 0, 38);
+              }
+              settlement.canvasFocus = surfPos;
+            };
+          } else if (kind === 'asteroid_success' || kind === 'asteroid_miss_photo') {
+            const isOk = kind === 'asteroid_success';
+            const tClose = res.encounter.t;
+            const tPhoto = res.photo?.t ?? tClose;
+            const tStart = Math.max(0, Math.min(tClose, tPhoto) - 210);
+            const tEnd = Math.min(res.endTime, Math.max(tClose, tPhoto) + 220);
+            const spanT = Math.max(120, tEnd - tStart);
+            const photoRealT = Math.max(0.6, Math.min(3.4, ((tPhoto - tStart) / spanT) * 3.8));
+            const rockR = sc.radius / d.unit;
+            const coneDist = d.pos(res.stateAt(tPhoto)).length();
+            const lidar = makeBeamCone(group, rockR * 0.14, rockR * 1.55, Math.max(0.05, coneDist), isOk ? 0x52ffe0 : 0xffaa38, isOk ? 0.44 : 0.34);
+            const shutterFlare = beacon(group, isOk ? 0xd0ffff : 0xffcf70, rockR * 2.4, 0, 0, 0);
+            const scanRing = makeRingPulse(group, rockR * 1.04, rockR * 1.18, isOk ? 0x52ffe0 : 0xff6262);
+            const dlRing = makeRingPulse(group, rockR * 0.4, rockR * 0.6, 0x62d9ff);
+
+            settlement.ticker = (t) => {
+              const flyU = Math.min(1, t / 4.2);
+              const simT = tStart + flyU * spanT;
+              const p = d.pos(res.stateAt(simT));
+              d.craft.visible = true;
+              d.craft.position.copy(p);
+              d.craft.scale.setScalar(Math.max(0.08, p.length() * 0.45));
+              d.craft.up.set(0, 1, 0);
+              // On success, optics point straight at asteroid; on miss_photo, camera fires sideways along -Y into empty space!
+              if (isOk) {
+                d.craft.lookAt(0, 0, 0);
+              } else {
+                d.craft.lookAt(p.x, 0, 0);
+              }
+              const photoAge = t - photoRealT;
+              if (photoAge >= 0) {
+                playSettleCue('ast_shutter', isOk ? 'shutter' : 'warning');
+                if (isOk) setSettleFlash(Math.exp(-photoAge * 11) * 0.55, 'shutter');
+                const coneFade = Math.exp(-photoAge * 1.15);
+                lidar.mesh.visible = coneFade > 0.02;
+                lidar.mat.uniforms.uTime.value = photoAge * 3;
+                lidar.mat.uniforms.uOpacity.value = (isOk ? 0.52 : 0.40) * coneFade;
+                const targetPt = isOk ? new THREE.Vector3(0, 0, 0) : new THREE.Vector3(p.x, 0, 0);
+                const dirToTgt = targetPt.clone().sub(p);
+                const len = Math.max(0.04, dirToTgt.length());
+                lidar.mesh.position.copy(p);
+                lidar.mesh.scale.set(1, len / Math.max(0.05, coneDist), 1);
+                lidar.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), dirToTgt.normalize());
+
+                shutterFlare.position.copy(p);
+                shutterFlare.visible = photoAge < 0.35;
+                shutterFlare.material.opacity = Math.exp(-photoAge * 9);
+
+                scanRing.visible = isOk && photoAge < 2.2;
+                scanRing.position.set(0, 0, 0);
+                scanRing.lookAt(threeCtx.camera.position);
+                scanRing.scale.setScalar(1 + photoAge * 0.65);
+                scanRing.material.opacity = Math.max(0, 1 - photoAge / 2.2) * 0.85;
+
+                const dU = Math.max(0, photoAge - 0.8);
+                dlRing.visible = isOk && dU > 0;
+                const dLoop = (dU * 0.8) % 1;
+                dlRing.position.copy(p).add(new THREE.Vector3(0, dLoop * 0.14, 0));
+                dlRing.rotation.x = Math.PI / 2;
+                dlRing.scale.setScalar(0.5 + dLoop * 3.5);
+                dlRing.material.opacity = (1 - dLoop) * 0.8;
+              } else {
+                lidar.mesh.visible = false; shutterFlare.visible = false; scanRing.visible = false; dlRing.visible = false;
+              }
+              setSettlePhase(photoAge < 0 ? '接近最近飞越点 · 光学相机预备'
+                : isOk ? (photoAge < 1.5 ? '快门曝光！小行星地形扫描中' : '高清图像获取完成 · 深空回传')
+                : '快门触发 · 视场偏离小行星对空曝光！');
+              if (settlement.cameraLock) {
+                const aspect = threeCtx.camera.aspect;
+                const center = p.clone().multiplyScalar(0.45);
+                const dist = Math.max(rockR * 10, p.length() * 2.45) * Math.max(1, 1.15 / aspect);
+                const yaw = 0.25 + flyU * 0.55;
+                const off = new THREE.Vector3(Math.sin(yaw) * 0.65, 0.72, Math.cos(yaw) * 0.65).multiplyScalar(dist);
+                pointCamera(center, off, new THREE.Vector3(0, 1, 0), 0, 40);
+              }
+              settlement.canvasFocus = p;
+            };
+          } else {
+            // asteroid_unsafe_graze or asteroid_far_miss
+            const isGraze = kind === 'asteroid_unsafe_graze';
+            const rockR = sc.radius / d.unit;
+            const dangerR = (sc.radius + 20) / d.unit;
+            const dangerSphere = new THREE.Mesh(
+              new THREE.SphereGeometry(dangerR, 28, 18),
+              new THREE.MeshBasicMaterial({ color: 0xf43f5e, transparent: true, opacity: isGraze ? 0.22 : 0.08, wireframe: true, toneMapped: false })
+            );
+            group.add(dangerSphere);
+            const tClose = res.encounter.t;
+            const pClose = d.pos(res.encounter);
+            const gaugeLine = missionLine(group, [new THREE.Vector3(), pClose], isGraze ? 0xff4560 : 0xffbe4a, 0.008);
+            const warnHalo = makeRingPulse(group, rockR * 0.6, rockR * 0.8, isGraze ? 0xff3b52 : 0xffbe4a);
+            settlement.ticker = (t) => {
+              playSettleCue('ast_miss', isGraze ? 'warning' : 'drift');
+              const u = Math.min(1, t / 4.2);
+              const simT = Math.max(0, Math.min(res.endTime, tClose - 180 + u * 360));
+              const p = d.pos(res.stateAt(simT));
+              d.craft.visible = true;
+              d.craft.position.copy(p);
+              d.craft.scale.setScalar(Math.max(0.08, p.length() * 0.42));
+              d.craft.up.set(0, 1, 0);
+              d.craft.lookAt(0, 0, 0);
+              const wU = (t * 1.1) % 1;
+              warnHalo.position.copy(p);
+              warnHalo.lookAt(threeCtx.camera.position);
+              warnHalo.scale.setScalar(0.5 + wU * 2.8);
+              warnHalo.material.opacity = (1 - wU) * 0.85;
+              gaugeLine.visible = true;
+              setSettlePhase(isGraze ? `极近擦掠！距星体表面仅 ${res.encounter.alt.toFixed(1)} km` : `掠过高度 ${res.encounter.alt.toFixed(1)} km · 偏离预定探测走廊`);
+              if (settlement.cameraLock) {
+                const center = p.clone().multiplyScalar(0.45);
+                const dist = Math.max(dangerR * 3.8, p.length() * 2.55) * Math.max(1, 1.15 / threeCtx.camera.aspect);
+                const off = new THREE.Vector3(0.45 + 0.35 * u, 0.78, 0.72).normalize().multiplyScalar(dist);
+                if (isGraze && Math.abs(u - 0.5) < 0.12) applyShake(center, Math.abs(u - 0.5) * 4, rockR * 0.2, 5);
+                pointCamera(center, off, new THREE.Vector3(0, 1, 0), 0, 40);
+              }
+              settlement.canvasFocus = p;
+            };
+          }
+
+        // -----------------------------------------------------------------------
+        // SCENE E: MAIN ORBITAL SCENE (threeCtx.scene — Earth, Moon, Spacecraft, Debris)
+        // Covers: transfer, lesson1, deorbit, plane, debris, lunar, freeReturn, geo, constellation, return_orbit
+        // -----------------------------------------------------------------------
+        } else {
+          settlement.hostScene = threeCtx.scene;
+          settlement.renderScene = threeCtx.scene;
+          threeCtx.scene.add(group);
+          settlement.restore = restoreOrbital;
+
+          const sat = threeCtx.satGroup;
+          const moon = threeCtx.moonMesh;
+          const liveEnd = res.stateAt(res.endTime);
+
+          // ---- E1. LUNAR SURFACE IMPACT (lunar & freeReturn) ----
+          if (kind === 'lunar_impact') {
+            const hitT = 0.72;
+            const endPt = res.path.at(-1);
+            const moonPos = eciToThree(moonAt(sc, endPt.t).r);
+            const rel = moonRelative(sc, endPt);
+            const outN = eciDirToThree(rel.r);
+            const moonRad = MOON_R / RE;
+            const surfPos = moonPos.clone().addScaledVector(outN, moonRad);
+            const vInDir = eciDirToThree(rel.v);
+            const impact = makeImpactBundle(group, surfPos, outN, 0.048, {
+              vacuum: true,
+              gravity: outN.clone().multiplyScalar(-0.085),
+              sparkCount: 200, dustCount: 160, shardCount: 16,
+              dustColorStart: 0xd4d0ca, dustColorEnd: 0x585a62, dustOpacity: 0.78,
+              lightPower: 14
+            });
+            threeCtx.dynamicGroup.visible = false;
+            threeCtx.trailLine.visible = false;
+            settlement.ticker = (t) => {
+              const age = t - hitT;
+              moon.scale.setScalar(1);
+              moon.position.copy(moonPos);
+              threeCtx.sunLight.position.copy(surfPos).addScaledVector(SUN_DIR, 10);
+              threeCtx.sunLight.castShadow = false;
+              if (age < 0) {
+                const u = t / hitT;
+                const p = surfPos.clone().addScaledVector(vInDir, -(1 - u) * 0.14);
+                sat.visible = true;
+                sat.position.copy(p);
+                sat.scale.setScalar(0.11);
+                sat.up.copy(outN);
+                sat.lookAt(surfPos);
+                threeCtx.plumeGroup.visible = false;
+                setSettlePhase('高度失控 · 冲向月球表面！');
+              } else {
+                playSettleCue('moon_hit', 'impact');
+                setSettleFlash(Math.exp(-age * 6.8) * 0.96);
+                sat.visible = false;
+                setSettlePhase(age < 2.0 ? `剧烈撞击月面！速率 ${outcome.detail.speed.toFixed(2)} km/s` : '月面新撞击坑 · 抛射物沿弹道沉降');
+              }
+              impact.update(age);
+              if (settlement.cameraLock) {
+                const aspect = threeCtx.camera.aspect;
+                const side = new THREE.Vector3(-outN.z, 0.35, outN.x).normalize();
+                const up = new THREE.Vector3().crossVectors(side, outN).normalize();
+                const zoomOut = easeShot(Math.max(0, age) / 3.8);
+                const center = surfPos.clone().lerp(moonPos, 0.18 + 0.24 * zoomOut);
+                const dist = THREE.MathUtils.lerp(0.24, 0.62, zoomOut) * Math.max(1, 1.15 / aspect);
+                const off = outN.clone().multiplyScalar(0.45 + 0.25 * zoomOut)
+                  .addScaledVector(side, 0.75 * Math.cos(t * 0.22))
+                  .addScaledVector(up, 0.55 * Math.sin(t * 0.22) + 0.22).normalize().multiplyScalar(dist);
+                applyShake(center, age, 0.016, 4.8);
+                pointCamera(center, off, new THREE.Vector3(0, 1, 0), 0, 38);
+              }
+              threeCtx.sky.position.copy(threeCtx.camera.position);
+              settlement.canvasFocus = surfPos;
+            };
+
+          // ---- E2. LUNAR ORBIT CAPTURE SUCCESS ----
+          } else if (kind === 'lunar_capture_success') {
+            const endPt = res.path.at(-1);
+            const moonPos = eciToThree(moonAt(sc, endPt.t).r);
+            const rel0 = moonRelative(sc, endPt);
+            const moonRad = MOON_R / RE;
+            const orbitR = (MOON_R + sc.lunarAlt) / RE;
+            // Emerald captured ring around Moon + comet lock pulse
+            const ringPts = Array.from({ length: 181 }, (_, i) => {
+              const a = TWO_PI * i / 180;
+              return new THREE.Vector3(orbitR * Math.cos(a), 0, -orbitR * Math.sin(a)).add(moonPos);
+            });
+            const capRing = missionLine(group, ringPts, 0x4bffce, 0);
+            const comet = makeCometPulse(group, ringPts, 0x52ffe0, 0.022);
+            const earthDir = moonPos.clone().negate().normalize();
+            const dlRings = [0, 1, 2].map(() => {
+              const r = makeRingPulse(group, 0.008, 0.012, 0x62d9ff);
+              r.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), earthDir);
+              return r;
+            });
+            const theta0 = Math.atan2(rel0.r[1], rel0.r[0]);
+            const angSign = (rel0.r[0] * rel0.v[1] - rel0.r[1] * rel0.v[0]) >= 0 ? 1 : -1;
+            threeCtx.dynamicGroup.visible = false;
+            threeCtx.trailLine.visible = false;
+            settlement.ticker = (t) => {
+              playSettleCue('moon_cap', 'success');
+              moon.scale.setScalar(1);
+              moon.position.copy(moonPos);
+              const th = theta0 + angSign * t * 0.42;
+              const p = new THREE.Vector3(orbitR * Math.cos(th), 0, -orbitR * Math.sin(th)).add(moonPos);
+              const vDir = new THREE.Vector3(-angSign * Math.sin(th), 0, -angSign * Math.cos(th)).normalize();
+              const rDir = p.clone().sub(moonPos).normalize();
+              sat.visible = true;
+              sat.position.copy(p);
+              sat.scale.setScalar(0.105);
+              sat.up.copy(rDir);
+              sat.lookAt(p.clone().add(vDir));
+              threeCtx.plumeGroup.visible = false;
+              threeCtx.sunLight.position.copy(p).addScaledVector(SUN_DIR, 10);
+              threeCtx.sunLight.castShadow = false;
+              capRing.material.opacity = 0.85;
+              comet.update((t * 0.26) % 1, 0.95);
+              dlRings.forEach((r, idx) => {
+                const u = ((t * 0.65 + idx / 3) % 1);
+                r.position.copy(p).addScaledVector(earthDir, 0.025 + u * 0.22);
+                r.scale.setScalar(0.6 + u * 4.5);
+                r.material.opacity = (1 - u) * 0.78;
+              });
+              setSettlePhase(t < 2.2 ? '近月制动完成 · 月球引力捕获锁定' : '稳定环月运行 · 对地遥测链路畅通');
+              if (settlement.cameraLock) {
+                const aspect = threeCtx.camera.aspect;
+                const arc = easeShot(Math.min(1, t / outcome.duration));
+                const center = p.clone().lerp(moonPos, 0.35 + 0.45 * arc);
+                const dist = THREE.MathUtils.lerp(0.24, Math.max(moonRad * 3.8, orbitR * 3.2), arc) * Math.max(1, 1.15 / aspect);
+                const yaw = th + 0.55 - 0.75 * arc + Math.max(0, t - outcome.duration) * 0.14;
+                const pitch = 0.22 + 0.42 * arc;
+                const off = new THREE.Vector3(Math.cos(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.sin(yaw) * Math.cos(pitch)).multiplyScalar(dist);
+                pointCamera(center, off, new THREE.Vector3(0, 1, 0), 0, 38);
+              }
+              threeCtx.sky.position.copy(threeCtx.camera.position);
+              settlement.canvasFocus = p;
+            };
+
+          // ---- E3. LUNAR FLYBY ESCAPE / LUNAR MISS / FREE-RETURN LOST ----
+          } else if (kind === 'lunar_flyby_escape' || kind === 'lunar_miss' || kind === 'freereturn_lost') {
+            const isFlyby = kind === 'lunar_flyby_escape';
+            const refPt = isFlyby ? res.encounter : res.path.at(-1);
+            const moonPos = eciToThree(moonAt(sc, refPt.t).r);
+            const rel = moonRelative(sc, refPt);
+            const moonRad = MOON_R / RE;
+            // Position spacecraft near Moon for flyby escape, or in cislunar void with distant Moon for miss/lost
+            const startPos = isFlyby
+              ? moonPos.clone().addScaledVector(eciDirToThree(rel.r), Math.min(0.85, Math.max(moonRad + 0.08, v3Norm(rel.r) / RE)))
+              : eciToThree(refPt.r);
+            const escDir = isFlyby ? eciDirToThree(rel.v) : eciDirToThree(refPt.v);
+            const driftTrailPts = [];
+            const driftTrail = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xff6b7d, transparent: true, opacity: 0.78, toneMapped: false }));
+            group.add(driftTrail);
+            const distress = beacon(group, 0xff5a6e, isFlyby ? 0.065 : 0.45, startPos.x, startPos.y, startPos.z);
+            const sigRing = makeRingPulse(group, isFlyby ? 0.014 : 0.12, isFlyby ? 0.020 : 0.16, 0xff7b88);
+            // Miss vector to distant Moon/Earth
+            let missLine = null;
+            if (!isFlyby) {
+              const targetBody = kind === 'freereturn_lost' && res.arrived ? new THREE.Vector3() : moonPos;
+              missLine = missionLine(group, [startPos.clone(), targetBody], 0xff6b7d, 0.8);
+            }
+            threeCtx.dynamicGroup.visible = false;
+            threeCtx.trailLine.visible = false;
+            settlement.ticker = (t) => {
+              playSettleCue('moon_esc', 'drift');
+              moon.scale.setScalar(isFlyby ? 1 : 2.2);
+              moon.position.copy(moonPos);
+              const speedVis = isFlyby ? 0.13 : 0.65;
+              const p = startPos.clone().addScaledVector(escDir, t * speedVis);
+              sat.visible = true;
+              sat.position.copy(p);
+              sat.scale.setScalar(isFlyby ? 0.11 : 1.1);
+              sat.rotation.set(t * 0.48, t * 0.65, t * 0.34);
+              threeCtx.plumeGroup.visible = false;
+              threeCtx.sunLight.position.copy(p).addScaledVector(SUN_DIR, 10);
+              threeCtx.sunLight.castShadow = false;
+
+              if (driftTrailPts.length < 120) {
+                driftTrailPts.push(p.clone());
+                driftTrail.geometry.dispose();
+                driftTrail.geometry = new THREE.BufferGeometry().setFromPoints(driftTrailPts);
+              }
+              distress.position.copy(p);
+              const blink = Math.sin(t * 6.5) > 0.15;
+              distress.visible = blink;
+              distress.material.opacity = Math.max(0.25, 1 - t * 0.1);
+              const sU = (t * 0.55) % 1;
+              sigRing.position.copy(p);
+              sigRing.lookAt(threeCtx.camera.position);
+              sigRing.scale.setScalar(1 + sU * 4.5);
+              sigRing.material.opacity = (1 - sU) * Math.max(0.18, 0.72 - t * 0.08);
+              if (missLine) {
+                const targetBody = kind === 'freereturn_lost' && res.arrived ? new THREE.Vector3() : moonPos;
+                missLine.geometry.setFromPoints([p, targetBody]);
+                missLine.computeLineDistances();
+              }
+              setSettlePhase(isFlyby ? (t < 2.2 ? '近月制动不足 · 未能减速捕获' : '双曲线掠月逃逸 · 飘向深空')
+                : (t < 2.2 ? '错失目标引力交会窗' : '航天器飘入深空 · 载波信号衰减'));
+              if (settlement.cameraLock) {
+                const aspect = threeCtx.camera.aspect;
+                if (isFlyby) {
+                  // Frame both receding Moon and drifting spacecraft!
+                  const center = p.clone().lerp(moonPos, 0.38);
+                  const sep = p.distanceTo(moonPos);
+                  const side = new THREE.Vector3(-escDir.z, 0.45, escDir.x).normalize();
+                  const dist = Math.max(0.42, sep * 1.45) * Math.max(1, 1.15 / aspect);
+                  pointCamera(center, side.multiplyScalar(dist), new THREE.Vector3(0, 1, 0), 0.04, 40);
+                } else {
+                  const targetBody = kind === 'freereturn_lost' && res.arrived ? new THREE.Vector3() : moonPos;
+                  const toTarget = targetBody.clone().sub(p).normalize();
+                  const side = new THREE.Vector3(-toTarget.z, 0.38, toTarget.x).normalize();
+                  const off = toTarget.clone().multiplyScalar(-1.6).addScaledVector(side, 1.25).normalize().multiplyScalar((1.6 + t * 0.18) * Math.max(1, 1.1 / aspect));
+                  pointCamera(p.clone().addScaledVector(toTarget, 0.45), off, new THREE.Vector3(0, 1, 0), 0.05, 42);
+                }
+              }
+              threeCtx.sky.position.copy(threeCtx.camera.position);
+              settlement.canvasFocus = p;
+            };
+
+          // ---- E4. LUNAR ORBIT OFF-SPEC (captured, wrong altitude or unverified) ----
+          } else if (kind === 'lunar_orbit_off') {
+            const endPt = res.path.at(-1);
+            const moonPos = eciToThree(moonAt(sc, res.encounter.t).r);
+            const tgtR = (MOON_R + sc.lunarAlt) / RE;
+            const tgtPts = Array.from({ length: 181 }, (_, i) => {
+              const a = TWO_PI * i / 180;
+              return new THREE.Vector3(tgtR * Math.cos(a), 0, -tgtR * Math.sin(a)).add(moonPos);
+            });
+            missionLine(group, tgtPts, 0x4bffce, 0.016);
+            // Plot actual post-encounter lunar-relative orbit in amber-coral!
+            const postPts = res.path.filter(pt => pt.t >= res.encounter.t).map(pt =>
+              eciToThree(v3Sub(pt.r, moonAt(sc, pt.t).r)).add(moonPos)
+            );
+            if (postPts.length > 2) missionLine(group, postPts, 0xff9b42, 0);
+            const maxSpan = postPts.reduce((m, pt) => Math.max(m, pt.distanceTo(moonPos)), tgtR);
+            const warnRing = makeRingPulse(group, 0.015, 0.022, 0xffaa38);
+            threeCtx.dynamicGroup.visible = false;
+            threeCtx.trailLine.visible = false;
+            settlement.ticker = (t) => {
+              playSettleCue('moon_off', 'warning');
+              moon.scale.setScalar(1);
+              moon.position.copy(moonPos);
+              const idx = postPts.length > 1 ? Math.floor(((t * 0.25) % 1) * (postPts.length - 1)) : 0;
+              const p = postPts[idx] || tgtPts[0];
+              const pNext = postPts[(idx + 1) % postPts.length] || p;
+              sat.visible = true;
+              sat.position.copy(p);
+              sat.scale.setScalar(Math.max(0.11, maxSpan * 0.14));
+              sat.up.set(0, 1, 0);
+              if (pNext.distanceToSquared(p) > 1e-8) sat.lookAt(pNext);
+              threeCtx.plumeGroup.visible = false;
+              const wU = (t * 0.8) % 1;
+              warnRing.position.copy(p);
+              warnRing.lookAt(threeCtx.camera.position);
+              warnRing.scale.setScalar(0.8 + wU * 3.2);
+              warnRing.material.opacity = (1 - wU) * 0.85;
+              setSettlePhase('环月椭圆偏离目标圆轨容差');
+              if (settlement.cameraLock) {
+                const yaw = 0.4 + t * 0.22;
+                const dist = Math.max(MOON_R / RE * 4.5, maxSpan * 3.1) * Math.max(1, 1.15 / threeCtx.camera.aspect);
+                pointCamera(moonPos, new THREE.Vector3(Math.sin(yaw) * 0.58, 0.82, Math.cos(yaw) * 0.58).multiplyScalar(dist), new THREE.Vector3(0, 1, 0), 0, 40);
+              }
+              threeCtx.sky.position.copy(threeCtx.camera.position);
+              settlement.canvasFocus = p;
+            };
+
+          // ---- E5. ATMOSPHERIC ENTRY / DEORBIT / BURNUP / FREE-RETURN ENTRY / SKIP-OUT ----
+          } else if (['deorbit_success', 'atm_burnup', 'freereturn_success', 'freereturn_steep_burnup', 'freereturn_shallow_skip', 'reentry_skip_out', 'freereturn_flyby_alt_miss'].includes(kind)) {
+            const isSkip = kind === 'freereturn_shallow_skip' || kind === 'reentry_skip_out';
+            const isNominal = kind === 'freereturn_success' || kind === 'freereturn_flyby_alt_miss';
+            const isBreakup = kind === 'deorbit_success' || kind === 'atm_burnup' || kind === 'freereturn_steep_burnup';
+            const useCapsule = isReturn();
+            const tEntry = res.entryEvent?.time ?? res.endTime;
+            const sEntry = res.stateAt(tEntry);
+            const entryPos = eciToThree(sEntry.r);
+            const rHat = entryPos.clone().normalize();
+            const vHat = eciDirToThree(sEntry.v);
+            // Tangent along atmospheric limb (horizontal)
+            const tHat = vHat.clone().addScaledVector(rHat, -vHat.dot(rHat)).normalize();
+            const sideHat = new THREE.Vector3().crossVectors(rHat, tHat).normalize();
+            const vScale = isLunar() ? 0.085 : 0.44;
+            const clampAboveEarth = (vec, minR = 1.009) => {
+              const len = vec.length();
+              if (len < minR) vec.multiplyScalar(minR / Math.max(1e-6, len));
+              return vec;
+            };
+
+            // Optional 3D Entry Corridor Gate Ring for Free Return
+            let gateRing = null;
+            if (sc.type === 'freeReturn') {
+              const gateColor = kind === 'freereturn_success' ? 0x45ffce : kind === 'freereturn_steep_burnup' ? 0xff4560 : 0xffbe4a;
+              gateRing = makeRingPulse(group, vScale * 0.24, vScale * 0.30, gateColor);
+              gateRing.position.copy(entryPos);
+              gateRing.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), vHat);
+            }
+
+            // Custom bow-shock plasma envelope attached to spacecraft/capsule!
+            const plasmaHolder = new THREE.Group();
+            group.add(plasmaHolder);
+            const plasma = makeOrbitalPlasma(plasmaHolder, vScale * 0.18, !isNominal);
+
+            // Meteoric breakup embers & tumbling burning fragments (for deorbit_success, atm_burnup, freereturn_steep_burnup)
+            const breakupT = kind === 'deorbit_success' ? 1.85 : 1.55;
+            let breakupSparks = null, breakupShards = null, breakupFlash = null;
+            if (isBreakup) {
+              breakupFlash = beacon(group, kind === 'deorbit_success' ? 0xffb85c : 0xff6228, vScale * 1.4, entryPos.x, entryPos.y, entryPos.z);
+              breakupFlash.visible = false;
+              const bOrigin = clampAboveEarth(entryPos.clone().addScaledVector(tHat, vScale * 0.55).addScaledVector(rHat, -vScale * 0.06), 1.011);
+              breakupSparks = makeParticles(group, 190, {
+                origin: bOrigin, normal: tHat,
+                originSpread: vScale * 0.06,
+                speedMin: vScale * 0.35, speedMax: vScale * 1.35,
+                elevMin: 1.0, elevMax: 1.56,
+                size: vScale * 0.11,
+                colorStart: 0xfff8dc, colorEnd: 0xff3b10,
+                lifeMin: 1.1, lifeMax: 2.8, spawnWindow: 0.9
+              });
+              breakupShards = makeShards(group, 16, bOrigin, tHat, vScale * 0.045, {
+                speedMin: vScale * 0.22, speedMax: vScale * 0.95,
+                elevMin: 0.7, elevMax: 1.55,
+                biasVel: tHat.clone().multiplyScalar(vScale * 0.45)
+              });
+            }
+            const skipStrobe = isSkip ? beacon(group, 0xffaa38, vScale * 0.45, entryPos.x, entryPos.y, entryPos.z) : null;
+
+            threeCtx.dynamicGroup.visible = false;
+            threeCtx.trailLine.visible = false;
+            if (useCapsule) {
+              threeCtx.capsule ??= createReturnVehicle();
+              if (threeCtx.capsule.root.parent !== threeCtx.scene) threeCtx.scene.add(threeCtx.capsule.root);
+              threeCtx.capsule.root.visible = true;
+              threeCtx.capsule.service.visible = false;
+              threeCtx.capsule.chute.visible = false;
+              threeCtx.capsule.wake.group.visible = false;
+              sat.visible = false;
+            }
+            settlement.ticker = (t) => {
+              let p, dir, heatInt = 0;
+              if (isSkip) {
+                // Approach atmospheric limb, graze with intense orange spark flash, then RICHOCHET upward into cold dark space!
+                const u = t / 4.8;
+                const graze = t - 1.5;
+                const altOff = (0.045 + 0.042 * graze * graze) * vScale * 2.2;
+                p = clampAboveEarth(entryPos.clone().addScaledVector(tHat, (u - 0.32) * vScale * 2.6).addScaledVector(rHat, altOff), 1.012);
+                dir = tHat.clone().addScaledVector(rHat, Math.max(-0.22, graze * 0.24)).normalize();
+                heatInt = Math.exp(-Math.pow((t - 1.55) / 0.65, 2));
+                if (t > 1.2) playSettleCue('skip_graze', 'drift');
+                if (skipStrobe) {
+                  skipStrobe.position.copy(p);
+                  skipStrobe.visible = t > 2.3 && Math.sin(t * 7) > 0;
+                }
+                setSettlePhase(t < 1.2 ? '浅角接近 120 km 大气界限' : t < 2.2 ? '擦过高层大气 · 产生气动闪燃' : '弹跳滑出大气层 · 飘回深空失控！');
+              } else if (isNominal) {
+                // Clean glorious passage through the emerald 120 km corridor ring into glowing plasma!
+                const u = Math.min(1.4, t / 3.8);
+                p = clampAboveEarth(entryPos.clone().addScaledVector(tHat, (u - 0.36) * vScale * 2.1).addScaledVector(rHat, -(u - 0.36) * vScale * 0.14), 1.010);
+                dir = vHat.clone();
+                heatInt = easeShot((t - 1.1) / 1.4) * (0.78 + 0.14 * Math.sin(t * 9));
+                if (t > 1.35) {
+                  playSettleCue('fr_ok', kind === 'freereturn_success' ? 'success' : 'warning');
+                  if (gateRing) {
+                    const gU = Math.min(1, (t - 1.35) / 1.2);
+                    gateRing.scale.setScalar(1 + gU * 1.9);
+                    gateRing.material.opacity = (1 - gU) * 0.9;
+                  }
+                }
+                setSettlePhase(t < 1.35 ? '返航冲刺 · 对准 120 km 再入走廊' : kind === 'freereturn_success' ? '精准切入走廊！气动减速建立' : '已切入地球走廊 · 近月高度超出规范');
+              } else {
+                // Controlled disposal (deorbit_success) or Catastrophic Burnup (atm_burnup / freereturn_steep_burnup)
+                const pre = t < breakupT;
+                const age = t - breakupT;
+                const steepMul = kind === 'freereturn_steep_burnup' ? 0.58 : 0.26;
+                p = clampAboveEarth(entryPos.clone()
+                  .addScaledVector(tHat, (Math.min(t, breakupT) / breakupT) * vScale * 0.55)
+                  .addScaledVector(rHat, -(Math.min(t, breakupT) / breakupT) * vScale * 0.06 * (steepMul / 0.26)), 1.010);
+                dir = tHat.clone().addScaledVector(rHat, -steepMul).normalize();
+                if (pre) {
+                  heatInt = easeShot(t / (breakupT * 0.85));
+                  if (t > 0.35) playSettleCue('entry_roar', 'burnup');
+                  setSettlePhase(kind === 'deorbit_success' ? '受控穿越 120 km · 气动烧蚀启动' : kind === 'freereturn_steep_burnup' ? '入界角过陡！气动热流急剧飙升' : '跌破 120 km · 剧烈气动加热！');
+                } else {
+                  playSettleCue('entry_break', kind === 'deorbit_success' ? 'success' : 'impact');
+                  setSettleFlash(Math.exp(-age * 6.5) * (kind === 'deorbit_success' ? 0.55 : 0.92));
+                  heatInt = Math.exp(-age * 1.6);
+                  if (breakupFlash) {
+                    breakupFlash.position.copy(p);
+                    breakupFlash.visible = age < 0.7;
+                    breakupFlash.material.opacity = Math.exp(-age * 5.2);
+                  }
+                  breakupSparks?.update(age);
+                  breakupShards?.update(age);
+                  setSettlePhase(kind === 'deorbit_success' ? '大气层受控解体销毁 · 离轨任务完成' : '超温过载解体 · 化作流星坠毁！');
+                }
+              }
+
+              const aliveVehicle = !isBreakup || t < breakupT;
+              if (useCapsule) {
+                const cap = threeCtx.capsule;
+                cap.root.visible = aliveVehicle;
+                cap.root.position.copy(p);
+                cap.root.scale.setScalar(vScale * 0.075);
+                cap.root.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), dir);
+                cap.shield.emissive.setRGB(heatInt * 3.2, heatInt * 0.45, heatInt * 0.05);
+              } else {
+                sat.visible = aliveVehicle;
+                sat.position.copy(p);
+                sat.scale.setScalar(vScale * 0.65);
+                sat.up.copy(rHat);
+                sat.lookAt(p.clone().add(dir));
+                threeCtx.plumeGroup.visible = false;
+              }
+              plasmaHolder.position.copy(p);
+              plasmaHolder.up.copy(rHat);
+              plasmaHolder.lookAt(p.clone().add(dir));
+              plasma.update(t, heatInt);
+
+              if (settlement.cameraLock) {
+                const aspect = threeCtx.camera.aspect;
+                const center = p.clone();
+                const yawShift = easeShot(Math.min(1, t / outcome.duration));
+                const off = sideHat.clone().multiplyScalar(0.76 - 0.3 * yawShift)
+                  .addScaledVector(tHat, 0.32 - 0.65 * yawShift)
+                  .addScaledVector(rHat, 0.34).normalize().multiplyScalar(vScale * (1.28 + 0.35 * yawShift) * Math.max(1, 1.25 / aspect));
+                if (isBreakup) applyShake(center, t - breakupT, vScale * 0.045, 5.0);
+                pointCamera(center, off, rHat, 0.06, 38);
+                if (threeCtx.camera.position.length() < 1.025) {
+                  threeCtx.camera.position.setLength(1.025);
+                  threeCtx.camera.lookAt(center);
+                }
+              }
+              settlement.canvasFocus = p;
+            };
+
+          // ---- E6. SPACE DEBRIS — KINETIC IMPACT / NEAR MISS / CLEAN AVOIDANCE / BAND VIOLATION ----
+          } else if (['debris_impact', 'debris_near_miss', 'debris_success', 'debris_band_violation'].includes(kind)) {
+            const tca = res.debrisProfile.tcaSec;
+            const dca = res.debrisProfile.dcaKm;
+            const satAtTca = res.stateAt(tca);
+            const debAtTca = propagateTwoBody3D(sc.debrisR0, sc.debrisV0, tca);
+            const satPosTca = eciToThree(satAtTca.r);
+            const debPosTca = eciToThree(debAtTca.r);
+            const rHat = satPosTca.clone().normalize();
+            const tHat = eciDirToThree(satAtTca.v);
+            const nHat = new THREE.Vector3().crossVectors(rHat, tHat).normalize();
+
+            if (kind === 'debris_band_violation') {
+              // Pull back to orbital overview showing upper & lower altitude corridor shells breached!
+              const mkBand = (altKm, color) => {
+                const rB = displayRadius(altKm);
+                const pts = Array.from({ length: 129 }, (_, i) => {
+                  const a = TWO_PI * i / 128;
+                  return new THREE.Vector3(rB * Math.cos(a), 0.002, -rB * Math.sin(a));
+                });
+                return missionLine(group, pts, color, 0.035);
+              };
+              mkBand(sc.keepAltKm + sc.keepTolKm, 0xffaa38);
+              mkBand(sc.keepAltKm - sc.keepTolKm, 0xffaa38);
+              threeCtx.dynamicGroup.visible = true;
+              const pEnd = eciToThree(liveEnd.r);
+              const warnHalo = makeRingPulse(group, 0.04, 0.055, 0xffaa38);
+              settlement.ticker = (t) => {
+                playSettleCue('deb_band', 'warning');
+                sat.visible = true;
+                sat.position.copy(pEnd);
+                sat.scale.setScalar(1.0);
+                threeCtx.debrisMesh.visible = true;
+                const dSt = propagateTwoBody3D(sc.debrisR0, sc.debrisV0, res.endTime);
+                threeCtx.debrisMesh.position.copy(eciToThree(dSt.r));
+                const wU = (t * 0.85) % 1;
+                warnHalo.position.copy(pEnd);
+                warnHalo.lookAt(threeCtx.camera.position);
+                warnHalo.scale.setScalar(0.8 + wU * 3.4);
+                warnHalo.material.opacity = (1 - wU) * 0.85;
+                setSettlePhase(`成功避撞 (DCA ${dca.toFixed(1)} km) · 但突破允许轨带`);
+                if (settlement.cameraLock) {
+                  const yaw = 0.35 + t * 0.25;
+                  const dist = Math.max(3.6, displayRadius(res.maxAltAll) * 2.55) * Math.max(1, 1.15 / threeCtx.camera.aspect);
+                  pointCamera(new THREE.Vector3(), new THREE.Vector3(Math.sin(yaw) * 0.72, 0.7, Math.cos(yaw) * 0.72).multiplyScalar(dist), new THREE.Vector3(0, 1, 0), 0, 42);
+                }
+                settlement.canvasFocus = pEnd;
+              };
+            } else {
+              // Dramatic real-time replay right through Closest Approach (tca)!
+              const isImpact = kind === 'debris_impact';
+              const isNear = kind === 'debris_near_miss';
+              const hitT = 1.45;
+              const visScale = isImpact ? 0.32 : THREE.MathUtils.clamp(dca / RE * 4.5, 0.14, 0.34);
+              const relVelDir = eciDirToThree(v3Sub(debAtTca.v, satAtTca.v));
+              const impact = isImpact ? makeImpactBundle(group, satPosTca, relVelDir.clone().negate(), visScale * 0.42, {
+                space: true, crater: false, sparkCount: 220, dustCount: 95, shardCount: 20,
+                dustColorStart: 0xffc680, dustColorEnd: 0x3b4859, dustOpacity: 0.55,
+                speedMul: 3.4, lightPower: 18
+              }) : null;
+              // Protective/Danger safety envelope sphere around spacecraft
+              const safeVisR = isImpact ? 0.001 : Math.max(visScale * 0.35, sc.safeDistKm * heightFactor() / RE * 0.95);
+              const envSphere = !isImpact ? new THREE.Mesh(
+                new THREE.SphereGeometry(safeVisR, 28, 18),
+                new THREE.MeshBasicMaterial({
+                  color: isNear ? 0xf43f5e : 0x34d399, transparent: true, opacity: isNear ? 0.24 : 0.16, wireframe: true, toneMapped: false
+                })
+              ) : null;
+              if (envSphere) group.add(envSphere);
+              const okRing = !isImpact ? makeRingPulse(group, visScale * 0.28, visScale * 0.35, isNear ? 0xff4560 : 0x45ffce) : null;
+
+              threeCtx.dynamicGroup.visible = false;
+              threeCtx.trailLine.visible = false;
+              settlement.ticker = (t) => {
+                const age = t - hitT;
+                // Map real time to simulation time around TCA (14 sec window before/after TCA)
+                const simT = Math.max(0, Math.min(res.endTime, tca + age * (isImpact ? 7.5 : 10.5)));
+                const sCur = res.stateAt(simT);
+                const dCur = propagateTwoBody3D(sc.debrisR0, sc.debrisV0, simT);
+                const pSat = eciToThree(sCur.r);
+                const pDeb = eciToThree(dCur.r);
+
+                threeCtx.debrisMesh.visible = !isImpact || age < 0.04;
+                threeCtx.debrisMesh.position.copy(isImpact && age >= 0 ? satPosTca : pDeb);
+                threeCtx.debrisMesh.rotation.set(t * 5.2, t * 6.8, t * 3.1);
+                threeCtx.debrisMesh.scale.setScalar(visScale * 1.15);
+
+                if (isImpact) {
+                  if (age < 0) {
+                    sat.visible = true;
+                    sat.position.copy(pSat);
+                    sat.scale.setScalar(visScale);
+                    sat.up.copy(rHat);
+                    sat.lookAt(pSat.clone().add(tHat));
+                    threeCtx.debrisLinkLine.visible = true;
+                    threeCtx.debrisLinkLine.geometry.setFromPoints([pSat, pDeb]);
+                    setSettlePhase('碰撞倒计时！高速碎片迎面袭来');
+                  } else {
+                    playSettleCue('deb_hit', 'impact');
+                    setSettleFlash(Math.exp(-age * 6.8) * 0.98);
+                    sat.visible = false;
+                    threeCtx.debrisLinkLine.visible = false;
+                    setSettlePhase(age < 1.8 ? `高速动能撞击！相对速率 ${outcome.detail.speed.toFixed(1)} km/s` : '卫星解体 · 残骸碎片云沿轨扩散');
+                  }
+                  impact.update(age);
+                } else {
+                  sat.visible = true;
+                  sat.position.copy(pSat);
+                  sat.scale.setScalar(visScale);
+                  sat.up.copy(rHat);
+                  sat.lookAt(pSat.clone().add(tHat));
+                  threeCtx.debrisLinkLine.visible = true;
+                  threeCtx.debrisLinkLine.geometry.setFromPoints([pSat, pDeb]);
+                  envSphere.position.copy(pSat);
+                  envSphere.material.opacity = isNear ? (0.16 + 0.14 * Math.abs(Math.sin(t * 9))) : 0.14;
+                  if (age >= 0) {
+                    playSettleCue('deb_pass', isNear ? 'warning' : 'success');
+                    if (isNear) setSettleFlash(Math.exp(-age * 8) * 0.35);
+                    const rU = (age % 1.8) / 1.8;
+                    okRing.visible = true;
+                    okRing.position.copy(pSat);
+                    okRing.lookAt(threeCtx.camera.position);
+                    okRing.scale.setScalar(0.8 + rU * 3.5);
+                    okRing.material.opacity = (1 - rU) * 0.85;
+                  } else okRing.visible = false;
+                  setSettlePhase(age < 0 ? '碎片逼近交汇窗口'
+                    : isNear ? `侵入安全红区！最近仅 ${dca.toFixed(1)} km 险撞`
+                    : `碎片安全掠过！保持 ${dca.toFixed(1)} km 安全净空`);
+                }
+
+                if (settlement.cameraLock) {
+                  const aspect = threeCtx.camera.aspect;
+                  const focus = isImpact && age >= 0 ? satPosTca.clone() : pSat.clone().lerp(pDeb, isImpact ? 0.3 : 0.25);
+                  const sep = isImpact && age >= 0 ? visScale * (1.25 + easeShot(age / 3.5) * 1.15) : Math.max(visScale * 0.85, pSat.distanceTo(pDeb) * 1.45);
+                  const yawS = Math.min(1, t / outcome.duration);
+                  const off = nHat.clone().multiplyScalar(0.75)
+                    .addScaledVector(rHat, 0.55)
+                    .addScaledVector(tHat, -0.35 + 0.72 * yawS).normalize()
+                    .multiplyScalar(sep * 1.65 * Math.max(1, 1.18 / aspect));
+                  if (isImpact) applyShake(focus, age, visScale * 0.14, 4.6);
+                  else if (isNear) applyShake(focus, age, visScale * 0.045, 7.5);
+                  pointCamera(focus, off, rHat, 0.08 - 0.14 * yawS, 38);
+                }
+                settlement.canvasFocus = isImpact ? satPosTca : pSat;
+              };
+            }
+
+          // ---- E7. GEO STATION-KEEPING SUCCESS & DRIFT ----
+          } else if (kind === 'geo_success' || kind === 'geo_drift_miss') {
+            const isOk = kind === 'geo_success';
+            const rGeo = displayRadius(sc.radius - RE);
+            const sEnd = res.stateAt(res.endTime);
+            const theta0 = Math.atan2(sEnd.r[1], sEnd.r[0]);
+            const tgtTheta0 = TWO_PI * res.endTime / sc.period + sc.shift * DEG2RAD;
+            // RF Communications footprint beam cone reaching down from GEO satellite onto Earth's surface!
+            const beamLen = rGeo - 0.98;
+            const beam = makeBeamCone(group, 0.08, isOk ? 0.52 : 0.36, beamLen, isOk ? 0x38ffcf : 0xff8a3d, isOk ? 0.42 : 0.30);
+            const surfRipples = [0, 1, 2].map(() => makeRingPulse(group, 0.08, 0.11, isOk ? 0x4bffce : 0xff5a6e));
+            const driftArc = !isOk ? new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xff5a6e, toneMapped: false })) : null;
+            if (driftArc) group.add(driftArc);
+
+            threeCtx.dynamicGroup.visible = true;
+            settlement.ticker = (t) => {
+              playSettleCue('geo_cue', isOk ? 'success' : 'drift');
+              const spin = t * 0.24;
+              const thTgt = tgtTheta0 + spin;
+              const slip = isOk ? 0 : (Math.sign(sEnd.delta || 1) * 0.12 * t);
+              const thSat = theta0 + spin + slip;
+              const pSat = new THREE.Vector3(rGeo * Math.cos(thSat), 0, -rGeo * Math.sin(thSat));
+              const pTgt = new THREE.Vector3(rGeo * Math.cos(thTgt), 0, -rGeo * Math.sin(thTgt));
+              if (threeCtx.geoTarget) threeCtx.geoTarget.position.copy(pTgt);
+              if (threeCtx.geoRay) threeCtx.geoRay.rotation.y = thTgt;
+              if (threeCtx.earthMesh) threeCtx.earthMesh.rotation.y = TWO_PI * res.endTime / sc.period - sc.startLon * DEG2RAD + spin;
+
+              sat.visible = true;
+              sat.position.copy(pSat);
+              sat.scale.setScalar(3.4);
+              sat.up.set(0, 1, 0);
+              sat.lookAt(0, 0, 0);
+              threeCtx.plumeGroup.visible = false;
+
+              const toEarth = pSat.clone().negate().normalize();
+              beam.mesh.position.copy(pSat);
+              beam.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), toEarth);
+              beam.mat.uniforms.uTime.value = t * 2.5;
+              beam.mat.uniforms.uOpacity.value = isOk ? (0.36 + 0.12 * Math.sin(t * 3.5)) : (0.18 + 0.14 * (Math.sin(t * 7) > 0 ? 1 : 0));
+
+              const subSat = pSat.clone().normalize().multiplyScalar(1.018);
+              surfRipples.forEach((rp, idx) => {
+                const u = (t * 0.65 + idx / 3) % 1;
+                rp.position.copy(subSat);
+                rp.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), subSat.clone().normalize());
+                rp.scale.setScalar(0.5 + u * (isOk ? 3.8 : 2.2));
+                rp.material.opacity = (1 - u) * 0.78;
+              });
+              if (driftArc) {
+                const arcPts = [];
+                for (let i = 0; i <= 32; i++) {
+                  const a = THREE.MathUtils.lerp(thTgt, thSat, i / 32);
+                  arcPts.push(new THREE.Vector3(rGeo * Math.cos(a), 0.04, -rGeo * Math.sin(a)));
+                }
+                driftArc.geometry.dispose();
+                driftArc.geometry = new THREE.BufferGeometry().setFromPoints(arcPts);
+              }
+              setSettlePhase(isOk ? `锁定东经 ${(sc.startLon + sc.shift).toFixed(1)}° · 波束覆盖地面` : '星下点偏离目标经度槽位 · 持续漂移');
+              if (settlement.cameraLock) {
+                const aspect = threeCtx.camera.aspect;
+                const arc = easeShot(Math.min(1, t / outcome.duration));
+                const center = pSat.clone().multiplyScalar(0.45);
+                const camAng = thSat + 0.65 + 0.45 * arc;
+                const dist = rGeo * THREE.MathUtils.lerp(1.45, 2.1, arc) * Math.max(1, 1.15 / aspect);
+                const off = new THREE.Vector3(Math.cos(camAng) * 0.78, 0.52, -Math.sin(camAng) * 0.78).multiplyScalar(dist);
+                pointCamera(center, off, new THREE.Vector3(0, 1, 0), 0, 40);
+              }
+              settlement.canvasFocus = pSat;
+            };
+
+          // ---- E8. CONSTELLATION MESH ONLINE & COVERAGE GAP ----
+          } else if (kind === 'constellation_success' || kind === 'constellation_gap') {
+            const isOk = kind === 'constellation_success';
+            const rOrb = displayRadius(sc.radius - RE);
+            const rawAngles = res.final.positions.map(p => Math.atan2(p[1], p[0])).sort((a, b) => a - b);
+            const nSats = rawAngles.length;
+            const nodeRings = rawAngles.map(() => {
+              const r = makeRingPulse(group, 0.032, 0.046, isOk ? 0x4bffce : 0x62d9ff);
+              r.rotation.x = -Math.PI / 2;
+              return r;
+            });
+            // Inter-Satellite Laser Link (ISL) beams connecting adjacent satellites!
+            const links = [];
+            const idealGap = TWO_PI / sc.count;
+            for (let i = 0; i < nSats; i++) {
+              const j = (i + 1) % nSats;
+              let gap = rawAngles[j] - rawAngles[i];
+              if (gap <= 0) gap += TWO_PI;
+              const badGap = !isOk && (Math.abs(gap - idealGap) > sc.tol * DEG2RAD || nSats < sc.count);
+              const line = new THREE.Line(
+                new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]),
+                new THREE.LineBasicMaterial({ color: badGap ? 0xff4d64 : 0x45ffce, transparent: true, opacity: 0, toneMapped: false })
+              );
+              group.add(line);
+              links.push({ i, j, badGap, line, gap });
+            }
+            threeCtx.dynamicGroup.visible = true;
+            settlement.ticker = (t) => {
+              playSettleCue('const_cue', isOk ? 'success' : 'warning');
+              const rot = t * 0.22;
+              const pts = rawAngles.map(a => new THREE.Vector3(rOrb * Math.cos(a + rot), 0, -rOrb * Math.sin(a + rot)));
+              if (threeCtx.fleet) {
+                threeCtx.fleet.forEach((m, idx) => {
+                  m.visible = idx < pts.length;
+                  if (m.visible) m.position.copy(pts[idx]);
+                });
+              }
+              sat.visible = true;
+              sat.position.copy(pts[0] || new THREE.Vector3(rOrb, 0, 0));
+              sat.scale.setScalar(0.82);
+              threeCtx.plumeGroup.visible = false;
+
+              // Sequentially fire laser links around the orbital shell!
+              links.forEach((lk, idx) => {
+                const startT = 0.35 + idx * 0.32;
+                const u = Math.max(0, Math.min(1, (t - startT) / 0.45));
+                const a = pts[lk.i], b = pts[lk.j];
+                if (a && b && u > 0) {
+                  const mid = a.clone().lerp(b, u);
+                  lk.line.geometry.setFromPoints([a, mid]);
+                  lk.line.material.opacity = lk.badGap ? (0.35 + 0.65 * Math.abs(Math.sin(t * 7))) * u : (0.85 + 0.15 * Math.sin(t * 4 - idx)) * u;
+                }
+              });
+              nodeRings.forEach((nr, idx) => {
+                const startT = 0.25 + idx * 0.32;
+                const age = t - startT;
+                if (age > 0 && pts[idx]) {
+                  nr.visible = true;
+                  nr.position.copy(pts[idx]);
+                  const pU = (age % 1.8) / 1.8;
+                  nr.scale.setScalar(0.7 + pU * 2.4);
+                  nr.material.opacity = (1 - pU) * 0.85;
+                } else nr.visible = false;
+              });
+              const allDone = t > 0.35 + nSats * 0.32 + 0.4;
+              setSettlePhase(!allDone ? '逐星建立星间激光链路...' : isOk ? `${sc.count} 星闭环组网成功 · 全球覆盖上线` : '轨道壳层未闭合 · 存在明显覆盖盲区');
+              if (settlement.cameraLock) {
+                const aspect = threeCtx.camera.aspect;
+                const yaw = 0.2 + t * 0.22;
+                const pitch = THREE.MathUtils.lerp(0.65, 1.05, easeShot(t / outcome.duration));
+                const dist = Math.max(3.8, rOrb * 3.05) * Math.max(1, 1.15 / aspect);
+                pointCamera(new THREE.Vector3(), new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(dist), new THREE.Vector3(0, 1, 0), 0, 42);
+              }
+              settlement.canvasFocus = new THREE.Vector3();
+            };
+
+          // ---- E9. PLANE ALIGNMENT SUCCESS & MISALIGNMENT ----
+          } else if (kind === 'plane_success' || kind === 'plane_misaligned') {
+            const isOk = kind === 'plane_success';
+            const tgtSt = elementsToState3D(sc.keepAltKm, sc.keepAltKm, 0, 0, sc.targetIncDeg, sc.targetRaanDeg || 0);
+            const tgtEl = stateToElements3D(tgtSt.r, tgtSt.v);
+            const rDisp = displayRadius(sc.keepAltKm);
+            const tgtPts = Array.from({ length: 181 }, (_, i) => {
+              const nu = TWO_PI * i / 180;
+              return eciToThree([
+                (RE + sc.keepAltKm) * (Math.cos(nu) * tgtEl.pHat[0] + Math.sin(nu) * tgtEl.qHat[0]),
+                (RE + sc.keepAltKm) * (Math.cos(nu) * tgtEl.pHat[1] + Math.sin(nu) * tgtEl.qHat[1]),
+                (RE + sc.keepAltKm) * (Math.cos(nu) * tgtEl.pHat[2] + Math.sin(nu) * tgtEl.qHat[2])
+              ]);
+            });
+            const comet = isOk ? makeCometPulse(group, tgtPts, 0x45ffce, 0.075) : null;
+            // Translucent orbital plane shimmer band (target plane + on fail, actual tilted plane!)
+            const mkDisc = (hHat, color, opacity) => {
+              const mesh = new THREE.Mesh(
+                new THREE.RingGeometry(rDisp * 0.86, rDisp * 1.03, 96),
+                new THREE.MeshBasicMaterial({ color, transparent: true, opacity, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })
+              );
+              mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), eciDirToThree(hHat));
+              group.add(mesh);
+              return mesh;
+            };
+            const tgtDisc = mkDisc(tgtEl.hHat, 0x34d399, isOk ? 0.24 : 0.20);
+            const actDisc = !isOk ? mkDisc(res.finalElements.hHat, 0xff5a6e, 0.22) : null;
+            threeCtx.dynamicGroup.visible = true;
+            const nodeDir = ascendingDirection(res.finalElements.hHat, tgtEl.hHat);
+            const sideDir = nodeDir ? eciDirToThree(nodeDir) : new THREE.Vector3(1, 0, 0);
+            settlement.ticker = (t) => {
+              playSettleCue('pln_cue', isOk ? 'success' : 'warning');
+              const sNow = res.stateAt(res.endTime);
+              const adv = propagateTwoBody3D(sNow.r, sNow.v, t * 240);
+              const p = eciToThree(adv.r);
+              sat.visible = true;
+              sat.position.copy(p);
+              sat.scale.setScalar(0.95);
+              sat.up.copy(p.clone().normalize());
+              sat.lookAt(p.clone().add(eciDirToThree(adv.v)));
+              threeCtx.plumeGroup.visible = false;
+              tgtDisc.material.opacity = isOk ? (0.14 + 0.14 * Math.sin(t * 3.5)) : 0.18;
+              if (actDisc) actDisc.material.opacity = 0.14 + 0.14 * Math.abs(Math.sin(t * 6.5));
+              if (comet) comet.update((t * 0.28) % 1, 0.95);
+              setSettlePhase(isOk ? '轨道面法向重合 · 倾角校准锁定' : `轨道面夹角偏差 ${res.planeAngleDeg.toFixed(2)}°`);
+              if (settlement.cameraLock) {
+                const aspect = threeCtx.camera.aspect;
+                const arc = easeShot(Math.min(1, t / outcome.duration));
+                const dist = Math.max(3.4, rDisp * 2.55) * Math.max(1, 1.15 / aspect);
+                // Side-on line-of-nodes view so inclination alignment / tilt mismatch is crystal clear!
+                const off = sideDir.clone().multiplyScalar(Math.cos(0.35 * arc))
+                  .addScaledVector(new THREE.Vector3(-sideDir.z, 0, sideDir.x), Math.sin(0.35 * arc))
+                  .add(new THREE.Vector3(0, isOk ? 0.25 + 0.35 * arc : 0.14, 0)).normalize().multiplyScalar(dist);
+                pointCamera(new THREE.Vector3(), off, new THREE.Vector3(0, 1, 0), 0, 40);
+              }
+              settlement.canvasFocus = p;
+            };
+
+          // ---- E10. HYPERBOLIC EARTH ESCAPE ----
+          } else if (kind === 'earth_escape') {
+            const p0 = eciToThree(liveEnd.r);
+            const vDir = eciDirToThree(liveEnd.v);
+            const escPts = [];
+            const escLine = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xff5e72, transparent: true, opacity: 0.85, toneMapped: false }));
+            group.add(escLine);
+            const distress = beacon(group, 0xff5a6e, 0.38, p0.x, p0.y, p0.z);
+            threeCtx.dynamicGroup.visible = true;
+            settlement.ticker = (t) => {
+              playSettleCue('esc_cue', 'drift');
+              const p = p0.clone().addScaledVector(vDir, t * 0.65);
+              sat.visible = true;
+              sat.position.copy(p);
+              sat.scale.setScalar(0.88);
+              sat.rotation.set(t * 0.55, t * 0.72, t * 0.38);
+              threeCtx.plumeGroup.visible = false;
+              if (escPts.length < 120) {
+                escPts.push(p.clone());
+                escLine.geometry.dispose();
+                escLine.geometry = new THREE.BufferGeometry().setFromPoints(escPts);
+              }
+              distress.position.copy(p);
+              distress.visible = Math.sin(t * 7) > 0;
+              setSettlePhase(t < 2.2 ? '速度超越第二宇宙速度' : '脱离地球引力束缚 · 飘向深空');
+              if (settlement.cameraLock) {
+                const toEarth = p.clone().negate().normalize();
+                const side = new THREE.Vector3(-toEarth.z, 0.32, toEarth.x).normalize();
+                const off = toEarth.clone().multiplyScalar(-1.35).addScaledVector(side, 0.95).normalize().multiplyScalar((1.3 + t * 0.14) * Math.max(1, 1.15 / threeCtx.camera.aspect));
+                pointCamera(p.clone().lerp(new THREE.Vector3(), 0.25), off, new THREE.Vector3(0, 1, 0), 0.05, 42);
+              }
+              settlement.canvasFocus = p;
+            };
+
+          // ---- E11. FUEL EXHAUSTED / STRANDED IN ORBIT / REENTRY NO-ENTRY ----
+          } else if (kind === 'fuel_exhausted' || kind === 'deorbit_stranded' || kind === 'reentry_no_entry') {
+            const useCapsule = kind === 'reentry_no_entry';
+            const p0 = eciToThree(liveEnd.r);
+            const rHat = p0.clone().normalize();
+            const vHat = eciDirToThree(liveEnd.v);
+            const sideHat = new THREE.Vector3().crossVectors(rHat, vHat).normalize();
+            const sputter = kind === 'fuel_exhausted' ? makeParticles(group, 70, {
+              origin: new THREE.Vector3(0, 0, -0.05), normal: new THREE.Vector3(0, 0, -1),
+              speedMin: 0.14, speedMax: 0.45, elevMin: 1.2, elevMax: 1.55,
+              size: 0.06, colorStart: 0xa2eaff, colorEnd: 0x3b6891,
+              lifeMin: 0.35, lifeMax: 0.95, spawnWindow: 1.35, dust: true, additive: true, opacity: 0.55
+            }) : null;
+            const sputterHost = new THREE.Group();
+            group.add(sputterHost);
+            if (sputter) sputterHost.add(sputter.points);
+            const warnBeacon = beacon(group, 0xffaa38, 0.22, p0.x, p0.y, p0.z);
+            threeCtx.dynamicGroup.visible = true;
+            if (useCapsule) {
+              threeCtx.capsule ??= createReturnVehicle();
+              if (threeCtx.capsule.root.parent !== threeCtx.scene) threeCtx.scene.add(threeCtx.capsule.root);
+              threeCtx.capsule.root.visible = true;
+              threeCtx.capsule.service.visible = true;
+              threeCtx.capsule.chute.visible = false;
+              sat.visible = false;
+            }
+            settlement.ticker = (t) => {
+              playSettleCue('stall_cue', kind === 'fuel_exhausted' ? 'warning' : 'drift');
+              const adv = propagateTwoBody3D(liveEnd.r, liveEnd.v, t * 140);
+              const p = eciToThree(adv.r);
+              const curR = p.clone().normalize();
+              const curV = eciDirToThree(adv.v);
+              if (useCapsule) {
+                const cap = threeCtx.capsule;
+                cap.root.position.copy(p);
+                cap.root.scale.setScalar(0.055);
+                cap.root.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), curV);
+                cap.jet.visible = false;
+              } else {
+                sat.visible = true;
+                sat.position.copy(p);
+                sat.scale.setScalar(0.75);
+                sat.up.copy(curR);
+                sat.lookAt(p.clone().add(curV));
+                threeCtx.plumeGroup.visible = false;
+              }
+              if (sputter) {
+                sputterHost.position.copy(p);
+                sputterHost.up.copy(curR);
+                sputterHost.lookAt(p.clone().add(curV));
+                sputter.update(t);
+              }
+              warnBeacon.position.copy(p);
+              warnBeacon.visible = Math.sin(t * 7.5) > 0;
+              setSettlePhase(kind === 'fuel_exhausted' ? (t < 1.5 ? '储箱见底 · 发动机喘振熄火' : '推进剂耗尽 · 惯性滞留轨道')
+                : '轨道高度仍高于 120 km · 未能离轨再入');
+              if (settlement.cameraLock) {
+                const aspect = threeCtx.camera.aspect;
+                const pull = easeShot(Math.min(1, t / outcome.duration));
+                const center = p.clone().lerp(new THREE.Vector3(), 0.45 * pull);
+                const off = sideHat.clone().multiplyScalar(0.72)
+                  .addScaledVector(curR, 0.55)
+                  .addScaledVector(curV, -0.45 + 0.5 * pull).normalize()
+                  .multiplyScalar(THREE.MathUtils.lerp(0.65, 2.75, pull) * Math.max(1, 1.15 / aspect));
+                pointCamera(center, off, new THREE.Vector3(0, 1, 0), 0, 40);
+              }
+              settlement.canvasFocus = p;
+            };
+
+          // ---- E12. TRANSFER SUCCESS / LESSON 1 STEP 1 / ORBIT MISS ----
+          } else {
+            const isOk = outcome.passed;
+            const rTgt = displayRadius(sc.targetAltKm || 600);
+            const tgtPts = Array.from({ length: 181 }, (_, i) => {
+              const a = TWO_PI * i / 180;
+              return new THREE.Vector3(rTgt * Math.cos(a), 0.004, -rTgt * Math.sin(a));
+            });
+            const comet = isOk ? makeCometPulse(group, tgtPts, 0x45ffce, 0.075) : null;
+            const lockRing = makeRingPulse(group, 0.045, 0.062, isOk ? 0x45ffce : 0xffaa38);
+            // For orbit_miss / lesson1_step1_fail: glowing deviation bar from final apsis to target ring!
+            let errBar = null;
+            if (!isOk && res.finalElements.isElliptical) {
+              const el = res.finalElements;
+              const checkR = Math.abs(el.ha - (sc.targetAltKm || 600)) >= Math.abs(el.hp - (sc.targetAltKm || 600)) ? -el.ra : el.rp;
+              const pAct = eciToThree(v3Scale(el.pHat, checkR));
+              const pOnTgt = pAct.clone().normalize().multiplyScalar(rTgt);
+              errBar = missionLine(group, [pAct, pOnTgt], 0xff5a6e, 0.025);
+            }
+            threeCtx.dynamicGroup.visible = true;
+            settlement.ticker = (t) => {
+              playSettleCue('trf_cue', isOk ? 'success' : (kind === 'lesson1_step1_fail' ? 'warning' : 'drift'));
+              const adv = propagateTwoBody3D(liveEnd.r, liveEnd.v, t * 240);
+              const p = eciToThree(adv.r);
+              const rHat = p.clone().normalize();
+              const vHat = eciDirToThree(adv.v);
+              sat.visible = true;
+              sat.position.copy(p);
+              sat.scale.setScalar(0.88);
+              sat.up.copy(rHat);
+              sat.lookAt(p.clone().add(vHat));
+              threeCtx.plumeGroup.visible = false;
+              if (comet) comet.update((t * 0.28) % 1, 0.95);
+              const lU = (t * 0.65) % 1;
+              lockRing.position.copy(p);
+              lockRing.lookAt(threeCtx.camera.position);
+              lockRing.scale.setScalar(0.75 + lU * 3.2);
+              lockRing.material.opacity = (1 - lU) * 0.85;
+              if (errBar) errBar.visible = Math.sin(t * 7) > -0.35;
+              setSettlePhase(kind === 'lesson1_step1_pass' ? '远地点精准触及 600 km 目标环'
+                : isOk ? '目标圆轨锁定 · 太阳翼受照巡航'
+                : '轨道近/远地点偏离目标容差带');
+              if (settlement.cameraLock) {
+                const aspect = threeCtx.camera.aspect;
+                const pull = easeShot(Math.min(1, t / outcome.duration));
+                const center = p.clone().lerp(new THREE.Vector3(), 0.25 + 0.75 * pull);
+                const maxR = Math.max(rTgt, p.length());
+                const dist = THREE.MathUtils.lerp(0.58, Math.max(3.6, maxR * 2.55), pull) * Math.max(1, 1.15 / aspect);
+                const yaw = Math.atan2(p.x, p.z) + 0.55 + 0.55 * pull + Math.max(0, t - outcome.duration) * 0.12;
+                const pitch = THREE.MathUtils.lerp(0.28, 0.72, pull);
+                const off = new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(dist);
+                pointCamera(center, off, new THREE.Vector3(0, 1, 0), 0, THREE.MathUtils.lerp(36, 42, pull));
+              }
+              settlement.canvasFocus = p;
+            };
+          }
+        }
+
+        // Prime first frame immediately
+        if (settlement.ticker) settlement.ticker(settlement.elapsed, 0.016);
+      }
+
+      function tickSettlement(dtReal) {
+        if (!settlement.active || !settlement.outcome) return;
+        const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (!reduced) settlement.elapsed += dtReal;
+        const t = settlement.elapsed;
+        const dur = settlement.outcome.duration || 5.4;
+        const pct = Math.min(100, (t / dur) * 100);
+        const bar = $('settleBar');
+        if (bar) bar.style.width = pct.toFixed(1) + '%';
+        if (settlement.ticker) settlement.ticker(t, dtReal);
+      }
+
+      // 2D Canvas fallback visual effects overlay (when WebGL is unavailable)
+      function paintSettlementCanvas(ctx, project, w, h) {
+        const out = settlement.outcome;
+        if (!out) return;
+        const t = settlement.elapsed;
+        const focus = settlement.canvasFocus ? project(settlement.canvasFocus) : [w / 2, h / 2, 0];
+        const cx = Math.abs(focus[2]) <= 1 ? focus[0] : w / 2;
+        const cy = Math.abs(focus[2]) <= 1 ? focus[1] : h / 2;
+        ctx.save();
+        if (out.tone === 'catastrophe') {
+          const hitAge = Math.max(0, t - 0.65);
+          if (hitAge > 0) {
+            const r = Math.min(w, h) * (0.04 + 0.24 * easeShot(Math.min(1, hitAge / 0.9)));
+            const grad = ctx.createRadialGradient(cx, cy, 2, cx, cy, r);
+            grad.addColorStop(0, `rgba(255,248,220,${Math.exp(-hitAge * 2.4).toFixed(2)})`);
+            grad.addColorStop(0.45, `rgba(255,112,42,${(Math.exp(-hitAge * 1.4) * 0.72).toFixed(2)})`);
+            grad.addColorStop(1, 'rgba(255,48,24,0)');
+            ctx.fillStyle = grad;
+            ctx.beginPath(); ctx.arc(cx, cy, r, 0, TWO_PI); ctx.fill();
+            ctx.strokeStyle = `rgba(255,205,130,${Math.max(0, 1 - hitAge / 1.1).toFixed(2)})`;
+            ctx.lineWidth = 2.5;
+            ctx.beginPath(); ctx.arc(cx, cy, r * 1.35, 0, TWO_PI); ctx.stroke();
+          }
+        } else if (out.tone === 'success') {
+          const pU = (t * 0.65) % 1;
+          const r = 18 + pU * 76;
+          ctx.strokeStyle = `rgba(69,255,206,${((1 - pU) * 0.85).toFixed(2)})`;
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(cx, cy, r, 0, TWO_PI); ctx.stroke();
+        } else {
+          const pU = (t * 0.75) % 1;
+          const r = 14 + pU * 54;
+          ctx.strokeStyle = out.tone === 'warning'
+            ? `rgba(251,191,36,${((1 - pU) * 0.8).toFixed(2)})`
+            : `rgba(125,211,252,${((1 - pU) * 0.75).toFixed(2)})`;
+          ctx.setLineDash([6, 4]);
+          ctx.lineWidth = 1.8;
+          ctx.beginPath(); ctx.arc(cx, cy, r, 0, TWO_PI); ctx.stroke();
+        }
+        ctx.restore();
+      }
+
       function startMainRenderLoop() {
         function frame(now) {
           const dtReal = threeCtx._lastNow ? Math.min(0.25, (now - threeCtx._lastNow) / 1000) : 0.016;
@@ -6525,7 +9808,7 @@ lucide/dist/esm/lucide.js:
           if(threeCtx.dirty||pose!==threeCtx.pose){
             threeCtx.dirty=false;threeCtx.pose=pose;threeCtx.until=now+1550;
           }
-          if(state.simStatus!=='running'&&now>threeCtx.until){
+          if(state.simStatus!=='running'&&!settlement.active&&now>threeCtx.until){
             state.rafId=requestAnimationFrame(frame);return;
           }
           if (state.simStatus === 'running' && state.scenario) {
@@ -6545,6 +9828,40 @@ lucide/dist/esm/lucide.js:
               updateSatellite3D();
               updateHUD();
             }
+          }
+
+          if (settlement.active && settlement.renderScene) {
+            if (threeCtx.earthMesh && !isGeo()) threeCtx.earthMesh.rotation.y = -3.24 + (state.simTime + settlement.elapsed * 20) * 0.000072921;
+            if (threeCtx.cloudMesh) threeCtx.cloudMesh.rotation.y = (state.simTime + settlement.elapsed * 20) * 0.000079;
+            tickSettlement(dtReal);
+            if (!settlement.cameraLock) {
+              const lerpK = 1 - Math.exp(-8 * dtReal);
+              threeCtx.camYaw += (threeCtx.targetYaw - threeCtx.camYaw) * lerpK;
+              threeCtx.camPitch += (threeCtx.targetPitch - threeCtx.camPitch) * lerpK;
+              threeCtx.camDist += (threeCtx.targetDist - threeCtx.camDist) * lerpK;
+              const focus = settlement.canvasFocus || new THREE.Vector3();
+              const cosP = Math.cos(threeCtx.camPitch);
+              const off = new THREE.Vector3(
+                threeCtx.camDist * cosP * Math.sin(threeCtx.camYaw),
+                threeCtx.camDist * Math.sin(threeCtx.camPitch),
+                threeCtx.camDist * cosP * Math.cos(threeCtx.camYaw)
+              );
+              pointCamera(focus, off, new THREE.Vector3(0, 1, 0), 0, 40);
+              if (settlement.outcome.scene === 'return_ground' && threeCtx.landingScene) {
+                threeCtx.landingScene.sky.position.copy(threeCtx.camera.position);
+              } else if (settlement.outcome.scene === 'dock' && threeCtx.dock) {
+                const dk = threeCtx.dock;
+                dk.earth.position.set(threeCtx.camera.position.x, threeCtx.camera.position.y - 150, threeCtx.camera.position.z);
+                dk.clouds.position.copy(dk.earth.position); dk.air.position.copy(dk.earth.position);
+                dk.sky.position.copy(threeCtx.camera.position);
+              } else if (isLunar()) {
+                threeCtx.sky.position.copy(threeCtx.camera.position);
+              }
+            }
+            if (dom.labelsOverlay.childElementCount) { dom.labelsOverlay.innerHTML = ''; threeCtx.labelHTML = ''; }
+            threeCtx.renderer.render(settlement.renderScene, threeCtx.camera);
+            state.rafId = requestAnimationFrame(frame);
+            return;
           }
           
           if(threeCtx.earthMesh)threeCtx.earthMesh.rotation.y=isGeo()?
@@ -6651,6 +9968,7 @@ lucide/dist/esm/lucide.js:
       }
 
       function loadLessonMode(stage = 1) {
+        stopSettlement(false);
         state.mode = 'lesson';
         state.scenarioType = 'transfer';
         state.lessonStage = stage;
@@ -6676,6 +9994,7 @@ lucide/dist/esm/lucide.js:
       }
 
       function loadPracticeMode(type = state.scenarioType, difficulty = state.difficulty, customSeed = null) {
+        stopSettlement(false);
         let next;
         try{next=generateVerifiedScenario(type,difficulty,customSeed)}catch(e){showToast('未生成可解题目，请换一个题号');return}
         state.mode = 'practice';
@@ -7367,6 +10686,7 @@ lucide/dist/esm/lucide.js:
         for(const button of profile.querySelectorAll('button'))button.onclick=()=>{
           state.simTime=+button.dataset.time;
           if(state.simTime>=r.endTime)return finishSimulation();
+          stopSettlement(false);
           if(innerWidth<=900)dom.viewport3d.scrollIntoView({block:'start'});
           pauseSimulation();updateSatellite3D();
         };
@@ -7452,6 +10772,7 @@ lucide/dist/esm/lucide.js:
         const names=['追赶','交会','400 m','接近','30 m','对准','5 m',...(r.go?['靠拢','捕获','锁紧','组合']:['撤离','停泊'])];
         $('dockSteps').innerHTML=r.phases.map((p,i)=>`<button title="${p.name} · T+${formatTimeMMSS(p.t0)}" data-step="${i}">${names[i]}</button>`).join('');
         $('dockSteps').querySelectorAll('button').forEach((btn,i)=>btn.onclick=()=>{
+          stopSettlement(false);
           state.simTime=r.phases[i].t0;
           state.simStatus='paused';
           updatePlaybackButtons();
@@ -7517,6 +10838,7 @@ lucide/dist/esm/lucide.js:
         return state.simResult.endTime??state.simResult.entryEvent?.time??state.scenario.deadlineSec;
       }
       function startSimulation() {
+        stopSettlement(false);
         if(state.moonView&&(state.simStatus==='finished'||state.simTime>=playbackEnd()))setMoonView(false);
         recomputeAll();
         if(state.simStatus==='planning'||state.simStatus==='finished'||state.simTime>=playbackEnd())state.simTime=0;
@@ -7527,12 +10849,14 @@ lucide/dist/esm/lucide.js:
       }
 
       function pauseSimulation() {
+        stopSettlement(false);
         state.simStatus = 'paused';
         updatePlaybackButtons();
         updateHUD();
       }
 
       function resetToPlanning() {
+        stopSettlement(false);
         state.simStatus = 'planning';
         state.simTime = 0;
         dom.debriefPanel.classList.add('hidden');
@@ -7557,6 +10881,7 @@ lucide/dist/esm/lucide.js:
         if(innerWidth<=900&&!document.body.classList.contains('cinema'))document.querySelector('aside').scrollIntoView();
         updateSatellite3D();
         updateHUD();
+        startSettlement();
       }
 
       function computeCounterfactualDiagnosis() {
@@ -8009,6 +11334,7 @@ lucide/dist/esm/lucide.js:
       const snapshotPlan=()=>({burns:state.burns,savedPlan:state.savedPlan,selectedBurnId:state.selectedBurnId,
         scenario:state.scenario,lessonStage:state.lessonStage,scenarioType:state.scenarioType,difficulty:state.difficulty,control:state.control});
       function restorePlan(plan,mode){
+        stopSettlement(false);
         Object.assign(state,plan,{mode,simStatus:'planning',simTime:0,showReference:false});
         dom.debriefPanel.classList.add('hidden');dom.debriefDot.classList.add('hidden');
         setActiveTab('planner');recomputeAll();resetScenarioCamera();renderAllUI();
@@ -8034,6 +11360,7 @@ lucide/dist/esm/lucide.js:
         else loadLessonMode(1);
       }
       function beginEdit(){
+        stopSettlement(false);
         if(state.mode==='lesson'&&state.lessonStage===3){state.lessonStage=2;renderWorkbenchHeader()}
         if(state.simStatus!=='planning'){
           state.simStatus='planning';state.simTime=0;
@@ -8168,8 +11495,12 @@ lucide/dist/esm/lucide.js:
           panel.innerHTML=`<h3>${stepReady()?'第一步完成':'继续调整第一次点火'}</h3>
             <p>远地点 <strong>${res.finalElements.ha.toFixed(1)} km</strong>，近地点 <strong>${res.finalElements.hp.toFixed(1)} km</strong>。</p>
             <p>${stepReady()?'第一次加速抬高了轨道另一端。卫星仍会回到 400 km，需在远地点再次加速，才能抬高近地点。':res.finalElements.ha>610?'远地点过高，减小加速量后再试。':'远地点还未达到 590 km。增加沿飞行方向的速度，再观察远地点变化。'}</p>
-            <button id="${stepReady()?'btnUnlockStage2':'btnDebriefRetry'}">${stepReady()?'继续第二次点火 →':'返回调整'}</button>`;
-          panel.querySelector('button').onclick=()=>stepReady()?loadLessonMode(2):resetToPlanning();return;
+            <div style="display:flex;gap:8px;margin-top:8px">
+              <button id="${stepReady()?'btnUnlockStage2':'btnDebriefRetry'}" style="flex:1">${stepReady()?'继续第二次点火 →':'返回调整'}</button>
+              <button id="btnDebriefReplaySettle" type="button" style="flex:none;padding-inline:12px">重播结算</button>
+            </div>`;
+          panel.querySelector('#btnDebriefReplaySettle').onclick=()=>startSettlement();
+          panel.querySelector(stepReady()?'#btnUnlockStage2':'#btnDebriefRetry').onclick=()=>stepReady()?loadLessonMode(2):resetToPlanning();return;
         }
         const isLesson1Complete = state.mode === 'lesson' && state.lessonStage === 3 && res.passed;
 
@@ -8228,7 +11559,11 @@ lucide/dist/esm/lucide.js:
 
           
             <div class="flex flex-wrap gap-2">
-              <button id="btnDebriefToggleRef" type="button" class="flex-1 min-w-[130px] py-2 px-3 rounded-xl border ${state.showReference ? 'bg-amber-500/20 border-amber-400 text-amber-200' : 'bg-slate-900 border-slate-700 text-slate-200 hover:border-amber-500/60'} text-sm font-semibold transition flex items-center justify-center gap-1.5">
+              <button id="btnDebriefReplaySettle" type="button" class="flex-1 min-w-[120px] py-2 px-3 rounded-xl border border-sky-500/45 bg-sky-500/15 hover:bg-sky-500/25 text-sky-200 text-sm font-semibold transition flex items-center justify-center gap-1.5">
+                <i data-lucide="play" class="w-4 h-4 text-sky-300"></i>
+                <span>重播结算动画</span>
+              </button>
+              <button id="btnDebriefToggleRef" type="button" class="flex-1 min-w-[120px] py-2 px-3 rounded-xl border ${state.showReference ? 'bg-amber-500/20 border-amber-400 text-amber-200' : 'bg-slate-900 border-slate-700 text-slate-200 hover:border-amber-500/60'} text-sm font-semibold transition flex items-center justify-center gap-1.5">
                 <i data-lucide="sparkles" class="w-4 h-4 text-amber-400"></i>
                 <span>${state.showReference ? '隐藏参考轨' : '叠加参考轨'}</span>
               </button>
@@ -8250,6 +11585,8 @@ lucide/dist/esm/lucide.js:
               ` : ''}
             </div>
         `;
+        const btnReplaySettle = document.getElementById('btnDebriefReplaySettle');
+        if (btnReplaySettle) btnReplaySettle.addEventListener('click', () => startSettlement());
         const btnRef = document.getElementById('btnDebriefToggleRef');
         if (btnRef) btnRef.addEventListener('click', toggleReferenceOverlay);
         const btnRetry = document.getElementById('btnDebriefRetry');
@@ -8263,6 +11600,7 @@ lucide/dist/esm/lucide.js:
 
       function toggleReferenceOverlay() {
         state.showReference = !state.showReference;
+        if(state.showReference&&settlement.active){stopSettlement(true)}
         if(state.showReference&&threeCtx.detail)setCameraMode('3d');
         updatePlaybackButtons();
         dom.legendRefItem.classList.toggle('hidden', !state.showReference);
@@ -8553,11 +11891,22 @@ lucide/dist/esm/lucide.js:
       });
 
       dom.cameraPresetBar.querySelectorAll('.cam-btn').forEach(btn => {
-        btn.addEventListener('click', () => setCameraMode(btn.dataset.cam, true));
+        btn.addEventListener('click', () => {
+          if(settlement.active)stopSettlement(true);
+          setCameraMode(btn.dataset.cam, true);
+        });
       });
-      dom.btnZoomIn.addEventListener('click', () => { takeControl();threeCtx.targetDist = Math.max(zoomMin(), threeCtx.targetDist * 0.84); });
-      dom.btnZoomOut.addEventListener('click', () => { takeControl();threeCtx.targetDist = Math.min(zoomLimit(), threeCtx.targetDist * 1.18); });
+      dom.btnZoomIn.addEventListener('click', () => { takeControl();threeCtx.targetDist = Math.max(settlement.active?0.06:zoomMin(), threeCtx.targetDist * 0.84); });
+      dom.btnZoomOut.addEventListener('click', () => { takeControl();threeCtx.targetDist = Math.min(settlement.active?Math.max(120,zoomLimit()):zoomLimit(), threeCtx.targetDist * 1.18); });
       dom.btnToggleRef.addEventListener('click', toggleReferenceOverlay);
+      $('btnSettleReplay')?.addEventListener('click', () => startSettlement());
+      $('btnSettleFree')?.addEventListener('click', () => releaseSettlementCamera());
+      $('btnSettleMute')?.addEventListener('click', () => {
+        settlement.muted = !settlement.muted;
+        const btn = $('btnSettleMute');
+        btn.setAttribute('aria-pressed', String(settlement.muted));
+        btn.textContent = settlement.muted ? '静音' : '音效';
+      });
 
       dom.speedButtons.querySelectorAll('.speed-btn').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -8576,6 +11925,7 @@ lucide/dist/esm/lucide.js:
         state.simTime=t;
         if(state.moonView&&t<state.simResult.encounter.t-1800)setMoonView(false);
         if(t>=(isLanding()||state.scenario.type==='asteroid'?playbackEnd()-.00001:Math.floor(playbackEnd()))){finishSimulation();return}
+        if(settlement.active)stopSettlement(false);
         if (state.simStatus === 'finished'||state.simStatus === 'planning') { state.simStatus = 'paused'; updatePlaybackButtons(); }
         updateSatellite3D(); updateHUD();
       });
@@ -8587,11 +11937,13 @@ lucide/dist/esm/lucide.js:
       };
       $('scale').onclick=()=>{
         if(!isLunar()){
+          if(settlement.active)stopSettlement(false);
           exaggerated=!exaggerated;rebuild3DOrbits();setCameraMode(state.cameraMode);return;
         }
         setMoonView(!state.moonView);
       };
       function setMoonView(enabled){
+        if(settlement.active)stopSettlement(false);
         state.moonView=enabled;
         if(enabled){
           const res=state.simResult;
@@ -8603,7 +11955,7 @@ lucide/dist/esm/lucide.js:
         }else state.playbackSpeed=15000;
         rebuild3DOrbits();setCameraMode('3d');updatePlaybackButtons();updateHUD();
       }
-      $('recenter').onclick=()=>setCameraMode('3d');
+      $('recenter').onclick=()=>{if(settlement.active)stopSettlement(true);setCameraMode('3d')};
       let idleTimer;
       function wakeControls(){
         clearTimeout(idleTimer);
@@ -8648,11 +12000,11 @@ lucide/dist/esm/lucide.js:
         if(e.code==='Space'&&document.activeElement.tagName==='BUTTON'&&document.activeElement.matches(':focus-visible'))return;
         if (e.code === 'Space') { e.preventDefault(); if (state.simStatus === 'running') pauseSimulation(); else startSimulation(); }
         else if (e.key === 'r' || e.key === 'R') resetToPlanning();
-        else if (e.key === '1') setCameraMode('3d', true);
-        else if (e.key === '2') setCameraMode('top', true);
-        else if (e.key === '3') setCameraMode('side', true);
-        else if (e.key === '4') setCameraMode('follow', true);
-        else if (e.key === '5') setCameraMode('auto', true);
+        else if (e.key === '1') { if(settlement.active)stopSettlement(true); setCameraMode('3d', true); }
+        else if (e.key === '2') { if(settlement.active)stopSettlement(true); setCameraMode('top', true); }
+        else if (e.key === '3') { if(settlement.active)stopSettlement(true); setCameraMode('side', true); }
+        else if (e.key === '4') { if(settlement.active)stopSettlement(true); setCameraMode('follow', true); }
+        else if (e.key === '5') { if(settlement.active)stopSettlement(true); setCameraMode('auto', true); }
         else if(e.key.toLowerCase()==='c')toggleCinema();
       });
 
