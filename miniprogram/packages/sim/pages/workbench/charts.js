@@ -105,7 +105,7 @@ function drawChart(ctx, width, height, chartType, state) {
     ctx.fillText(Math.round(sc.targetAltKm) + 'km', 2, Math.max(padT + 18, Math.min(padT + ch - 4, yOf(sc.targetAltKm) + 3)));
     ctx.fillText(Math.round(minAlt) + 'km', 2, padT + ch);
     ctx.fillText('00:00', padL, H - 5);
-    ctx.fillText(formatTimeMMSS(end), W - padR - 34, H - 5);
+    ctx.fillText(formatTimeMMSS(end), Math.max(padL + 44, W - padR - 36), H - 5);
   } else if (chartType === 'debris' && res.debrisProfile) {
     const prof = res.debrisProfile;
     const end = Math.max(1, sc.deadlineSec);

@@ -296,11 +296,16 @@ function createThreeAdapter(glCanvas, viewportWidth, viewportHeight) {
     });
   }
 
-  function setSize(w, h) {
-    glCanvas.clientWidth = Math.max(1, w);
-    glCanvas.clientHeight = Math.max(1, h);
-    win.innerWidth = glCanvas.clientWidth;
-    win.innerHeight = glCanvas.clientHeight;
+  function setSize(w, h, nextDpr) {
+    const cw = Math.max(1, Math.round(w));
+    const ch = Math.max(1, Math.round(h));
+    const dpr = Math.min(Math.max(1, Number(nextDpr) || getSystemPixelRatio()), 2);
+    glCanvas.clientWidth = cw;
+    glCanvas.clientHeight = ch;
+    win.innerWidth = cw;
+    win.innerHeight = ch;
+    win.devicePixelRatio = dpr;
+    return { width: cw, height: ch, pixelRatio: dpr };
   }
 
   return {

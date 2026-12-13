@@ -1,4 +1,4 @@
-<view class="wb-page {{cinema ? 'wb-cinema' : ''}}">
+<view class="wb-page {{cinema ? 'wb-cinema' : ''}} {{stageCollapsed && isShort && !cinema ? 'wb-stage-collapsed' : ''}} {{layoutClass}}" style="{{pageStyle}}">
   <!-- Top Compact Mode & Scenario Bar (Hidden in Cinema mode) -->
   <view class="top-bar between" wx:if="{{!cinema}}">
     <view class="row top-left">
@@ -44,8 +44,12 @@
     </view>
   </scroll-view>
 
-  <!-- 3D WebGL Viewport Stage -->
-  <view class="stage-wrap {{cinema ? 'stage-cinema' : ''}}">
+  <!-- Main Responsive Body (Stacked on Portrait/Compact, Dual-Pane Split on Foldables/Tri-Fold/Landscape) -->
+  <view class="wb-main">
+    <!-- Visual & Telemetry Pane -->
+    <view class="wb-visual col">
+      <!-- 3D WebGL Viewport Stage -->
+      <view class="stage-wrap {{cinema ? 'stage-cinema' : ''}}">
     <canvas
       type="webgl"
       id="glCanvas"
@@ -96,6 +100,7 @@
         <view class="tool-pill" bindtap="onZoomOut">−</view>
         <view class="tool-pill" bindtap="onToggleCinema">全屏</view>
         <view class="tool-pill" bindtap="onRecenter">复位</view>
+        <view wx:if="{{isShort}}" class="tool-pill {{stageCollapsed ? 'tool-on' : ''}}" bindtap="onToggleStageCollapse">{{stageCollapsed ? '展开视口' : '收起视口'}}</view>
       </view>
     </view>
     <view class="between vp-ribbon-sub">
@@ -194,9 +199,10 @@
       </view>
     </view>
   </view>
+    </view>
 
-  <!-- Bottom Mission Control Deck (Hidden in Cinema mode) -->
-  <view wx:if="{{!cinema}}" class="deck-wrap col">
+    <!-- Bottom / Right Mission Control Deck (Hidden in Cinema mode) -->
+    <view wx:if="{{!cinema}}" class="deck-wrap col">
     <!-- Prediction Strip + Pass Status Chip -->
     <view class="predict-bar between" wx:if="{{telemetry}}">
       <view class="pred-item">
@@ -841,6 +847,7 @@
         </view>
       </view>
     </scroll-view>
+  </view>
   </view>
 
   <!-- Quick Scenario Picker Drawer -->

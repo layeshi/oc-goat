@@ -3,6 +3,7 @@
 const physics = require('../../../../core/physics.js');
 const catalog = require('../../../../core/catalog.js');
 const store = require('../../../../core/store.js');
+const viewport = require('../../../../core/viewport.js');
 const { createScene3DHost } = require('../../engine/scene3d-host.js');
 const vm = require('./viewmodel.js');
 const { drawChart } = require('./charts.js');
@@ -28,6 +29,11 @@ Page({
   data: {
     ready: false,
     cinema: false,
+    layoutClass: 'vp-portrait',
+    pageStyle: '',
+    isSplit: false,
+    isShort: false,
+    stageCollapsed: false,
     activeTab: 'console', // console | telemetry | analysis | debrief
     debriefDot: false,
     showAnswer: false,
@@ -112,6 +118,10 @@ Page({
     this._chartCtx = null;
     this._chartSize = { w: 300, h: 120 };
     this._lastHudPush = 0;
+    this._resizeTimers = [];
+    this._lastGlMeasure = null;
+    this._applyViewport(viewport.getCurrentViewport(), false);
+    this._offResize = viewport.bindWindowResize((vp) => this._applyViewport(vp, true));
 
     // Build quick switcher catalog
     const pickerGroups = catalog.MISSION_GROUPS.map((g) => ({
@@ -156,6 +166,14 @@ Page({
     this._initWebGL();
   },
 
+  onShow() {
+    this._applyViewport(viewport.getCurrentViewport(), true);
+  },
+
+  onResize(res) {
+    this._applyViewport(viewport.getCurrentViewport(res), true);
+  },
+
   onHide() {
     this._saveCurrentDraft();
     if (this._state && this._state.simStatus === 'running') {
@@ -165,9 +183,52 @@ Page({
 
   onUnload() {
     this._saveCurrentDraft();
+    this._clearResizeTimers();
+    if (this._offResize) {
+      this._offResize();
+      this._offResize = null;
+    }
     if (this._host) {
       this._host.dispose();
       this._host = null;
+    }
+  },
+
+  _clearResizeTimers() {
+    if (!this._resizeTimers) return;
+    for (const id of this._resizeTimers) clearTimeout(id);
+    this._resizeTimers = [];
+  },
+
+  _applyViewport(vp, shouldResize) {
+    if (!vp) return;
+    if (typeof console !== 'undefined' && console.info) {
+      const sig = `${vp.width}x${vp.height}/${vp.screenWidth}x${vp.screenHeight}/${vp.layoutClass}`;
+      if (sig !== this._lastVpLogSig) {
+        this._lastVpLogSig = sig;
+        console.info('[viewport]', sig, vp.isWindowConstrained ? '(OS/WeChat constrained)' : '');
+      }
+    }
+    const nextCollapsed = vp.isShort ? this.data.stageCollapsed : false;
+    const changed = (
+      vp.layoutClass !== this.data.layoutClass ||
+      vp.pageStyle !== this.data.pageStyle ||
+      vp.isSplit !== this.data.isSplit ||
+      vp.isShort !== this.data.isShort ||
+      nextCollapsed !== this.data.stageCollapsed
+    );
+    if (changed) {
+      this.setData({
+        layoutClass: vp.layoutClass,
+        pageStyle: vp.pageStyle,
+        isSplit: vp.isSplit,
+        isShort: vp.isShort,
+        stageCollapsed: nextCollapsed,
+      }, () => {
+        if (shouldResize) this._scheduleViewportResize();
+      });
+    } else if (shouldResize) {
+      this._scheduleViewportResize();
     }
   },
 
@@ -187,9 +248,10 @@ Page({
         const glCanvas = res[0].node;
         const w = Math.max(1, res[0].width || 375);
         const h = Math.max(1, res[0].height || 260);
-        const dpr = Math.min((wx.getWindowInfo ? wx.getWindowInfo().pixelRatio : 2) || 2, 2);
+        const dpr = viewport.getCurrentViewport().pixelRatio;
         glCanvas.width = Math.round(w * dpr);
         glCanvas.height = Math.round(h * dpr);
+        this._lastGlMeasure = { w: Math.round(w), h: Math.round(h), dpr };
 
         this._host = createScene3DHost({
           glCanvas,
@@ -221,22 +283,40 @@ Page({
         this._host.updateSatellite();
         this.setData({ ready: true });
         this._syncAllUI();
+        this._scheduleViewportResize();
       });
   },
 
   _measureAndResizeGL() {
     if (!this._host) return;
-    setTimeout(() => {
-      const query = wx.createSelectorQuery().in(this);
-      query
-        .select('#glCanvas')
-        .fields({ size: true })
-        .exec((res) => {
-          if (res && res[0] && this._host) {
-            this._host.resize(res[0].width, res[0].height);
-          }
-        });
-    }, 60);
+    const query = wx.createSelectorQuery().in(this);
+    query
+      .select('#glCanvas')
+      .fields({ size: true })
+      .exec((res) => {
+        if (!res || !res[0] || !this._host) return;
+        const w = Math.round(res[0].width || 0);
+        const h = Math.round(res[0].height || 0);
+        if (w < 2 || h < 2) return;
+        const dpr = viewport.getCurrentViewport().pixelRatio;
+        const prev = this._lastGlMeasure;
+        if (!prev || prev.w !== w || prev.h !== h || prev.dpr !== dpr) {
+          this._lastGlMeasure = { w, h, dpr };
+          this._host.resize(w, h, dpr);
+        }
+      });
+  },
+
+  _scheduleViewportResize() {
+    this._clearResizeTimers();
+    const run = () => {
+      this._measureAndResizeGL();
+      if (this.data.activeTab === 'telemetry') {
+        this._renderChartIfVisible();
+      }
+    };
+    this._resizeTimers.push(setTimeout(run, 60));
+    this._resizeTimers.push(setTimeout(run, 260));
   },
 
   _renderChartIfVisible() {
@@ -313,6 +393,7 @@ Page({
     this._recomputeAll();
     if (this._host) this._host.resetCamera();
     this._syncAllUI();
+    this._updateNavTitle();
   },
 
   _loadLessonMode(stage = 1, syncUI = true) {
@@ -750,7 +831,14 @@ Page({
   },
 
   onToggleCinema() {
-    this.setData({ cinema: !this.data.cinema }, () => this._measureAndResizeGL());
+    const nextCinema = !this.data.cinema;
+    const patch = { cinema: nextCinema };
+    if (nextCinema && this.data.stageCollapsed) patch.stageCollapsed = false;
+    this.setData(patch, () => this._scheduleViewportResize());
+  },
+
+  onToggleStageCollapse() {
+    this.setData({ stageCollapsed: !this.data.stageCollapsed }, () => this._scheduleViewportResize());
   },
 
   onSettleMute() {

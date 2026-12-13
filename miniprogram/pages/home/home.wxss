@@ -1,127 +1,162 @@
 .home-page {
   min-height: 100vh;
-  padding: 24rpx 28rpx 56rpx;
+  padding: 12px 14px 28px;
+  padding-left: calc(14px + max(env(safe-area-inset-left), var(--safe-left)));
+  padding-right: calc(14px + max(env(safe-area-inset-right), var(--safe-right)));
+  padding-bottom: calc(28px + max(env(safe-area-inset-bottom), var(--safe-bottom)));
   background: radial-gradient(circle at 80% 0%, rgba(30, 82, 138, 0.24), transparent 45%),
               radial-gradient(circle at 10% 25%, rgba(20, 128, 122, 0.16), transparent 40%),
               #070d17;
 }
 
+.home-shell {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+}
+
 .masthead {
-  margin-bottom: 24rpx;
+  margin-bottom: 12px;
+  gap: 10px;
 }
 
 .brand-row {
-  gap: 18rpx;
+  gap: 9px;
+  min-width: 0;
+  flex: 1;
+}
+
+.brand-copy {
+  min-width: 0;
 }
 
 .brand-logo {
-  width: 84rpx;
-  height: 84rpx;
-  border-radius: 20rpx;
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
   flex-shrink: 0;
-  border: 1rpx solid rgba(126, 252, 232, 0.28);
-  box-shadow: 0 8rpx 24rpx rgba(13, 199, 204, 0.22);
+  border: 1px solid rgba(126, 252, 232, 0.28);
+  box-shadow: 0 4px 12px rgba(13, 199, 204, 0.22);
 }
 
 .brand-title-row {
-  gap: 12rpx;
+  gap: 6px;
+  flex-wrap: wrap;
 }
 
 .brand-name {
-  font-size: 38rpx;
+  font-size: 19px;
   font-weight: 800;
-  letter-spacing: 2rpx;
+  letter-spacing: 1px;
   color: #f3f9ff;
 }
 
 .brand-tag {
-  font-size: 20rpx;
-  padding: 2rpx 12rpx;
-  border-radius: 8rpx;
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 4px;
   background: rgba(86, 229, 210, 0.14);
-  border: 1rpx solid rgba(86, 229, 210, 0.45);
+  border: 1px solid rgba(86, 229, 210, 0.45);
   color: #6df2e0;
 }
 
 .brand-sub {
-  font-size: 22rpx;
+  font-size: 11px;
   color: #88a4c2;
-  margin-top: 2rpx;
+  margin-top: 1px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .guide-btn {
-  padding: 12rpx 22rpx;
-  border-radius: 999rpx;
-  font-size: 24rpx;
+  flex-shrink: 0;
+  padding: 6px 11px;
+  border-radius: 999px;
+  font-size: 12px;
   font-weight: 600;
   color: #cfe4fa;
   background: rgba(20, 36, 58, 0.9);
-  border: 1rpx solid rgba(88, 132, 178, 0.48);
+  border: 1px solid rgba(88, 132, 178, 0.48);
 }
 
 .lesson-hero {
-  padding: 26rpx 28rpx;
-  margin-bottom: 30rpx;
+  padding: 13px 14px;
+  margin-bottom: 15px;
   border-color: rgba(86, 229, 210, 0.42);
   background: linear-gradient(145deg, rgba(13, 34, 54, 0.96), rgba(9, 19, 34, 0.98));
-  box-shadow: 0 12rpx 32rpx rgba(0, 0, 0, 0.35);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.lesson-top {
+  gap: 8px;
 }
 
 .led-dot {
-  width: 12rpx;
-  height: 12rpx;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   background: #56e5d2;
-  margin-right: 12rpx;
-  box-shadow: 0 0 12rpx #56e5d2;
+  margin-right: 6px;
+  box-shadow: 0 0 6px #56e5d2;
+  flex-shrink: 0;
 }
 
 .lesson-kicker {
-  font-size: 22rpx;
+  font-size: 11px;
   font-weight: 700;
   color: #7eece0;
-  letter-spacing: 1rpx;
+  letter-spacing: 0.5px;
 }
 
 .lesson-title {
-  font-size: 34rpx;
+  font-size: 17px;
   font-weight: 800;
   color: #ffffff;
-  margin-top: 12rpx;
+  margin-top: 6px;
 }
 
 .lesson-route {
-  font-size: 26rpx;
+  font-size: 13px;
   font-weight: 700;
   color: #66c4ff;
-  margin-top: 6rpx;
+  margin-top: 3px;
 }
 
 .lesson-tol {
-  font-size: 22rpx;
+  font-size: 11px;
   font-weight: 500;
   color: #8ba3be;
-  margin-left: 12rpx;
+  margin-left: 6px;
 }
 
 .lesson-desc {
-  font-size: 24rpx;
+  font-size: 12px;
   color: #b4c8df;
-  margin-top: 12rpx;
+  margin-top: 6px;
+}
+
+.lesson-side {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
 .lesson-steps {
-  margin-top: 18rpx;
-  gap: 8rpx;
+  gap: 4px;
 }
 
 .step-pill {
-  padding: 6rpx 14rpx;
-  border-radius: 10rpx;
-  font-size: 21rpx;
+  padding: 3px 7px;
+  border-radius: 5px;
+  font-size: 11px;
   color: #7a92ad;
   background: rgba(9, 17, 30, 0.78);
-  border: 1rpx solid rgba(56, 84, 116, 0.4);
+  border: 1px solid rgba(56, 84, 116, 0.4);
+  white-space: nowrap;
 }
 
 .step-on {
@@ -132,64 +167,65 @@
 
 .step-line {
   flex: 1;
-  height: 2rpx;
+  min-width: 6px;
+  height: 1px;
   background: rgba(74, 108, 146, 0.45);
 }
 
 .lesson-cta {
-  margin-top: 20rpx;
   text-align: center;
-  padding: 16rpx 0;
-  border-radius: 14rpx;
+  padding: 9px 12px;
+  border-radius: 7px;
   background: linear-gradient(90deg, #19b5b8, #2d9cdb);
   color: #04131e;
   font-weight: 800;
-  font-size: 27rpx;
-  letter-spacing: 1rpx;
+  font-size: 14px;
+  letter-spacing: 0.5px;
 }
 
 .section-head {
-  margin-bottom: 16rpx;
+  margin-bottom: 8px;
+  gap: 8px;
 }
 
 .section-title {
-  font-size: 30rpx;
+  font-size: 15px;
   font-weight: 700;
   color: #f1f7ff;
 }
 
 .section-count {
-  margin-left: 14rpx;
-  font-size: 22rpx;
+  margin-left: 7px;
+  font-size: 11px;
   color: #66c4ff;
 }
 
 .section-note {
-  font-size: 22rpx;
+  font-size: 11px;
 }
 
 .filter-scroll {
   width: 100%;
-  margin-bottom: 22rpx;
+  margin-bottom: 12px;
   white-space: nowrap;
 }
 
 .filter-row {
   display: flex;
   flex-direction: row;
-  gap: 12rpx;
-  padding-bottom: 4rpx;
+  gap: 6px;
+  padding-bottom: 2px;
 }
 
 .filter-pill {
   flex-shrink: 0;
-  padding: 10rpx 24rpx;
-  border-radius: 999rpx;
-  font-size: 24rpx;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 12px;
   font-weight: 600;
   color: #9cb3cb;
   background: rgba(15, 25, 42, 0.9);
-  border: 1rpx solid rgba(58, 86, 120, 0.45);
+  border: 1px solid rgba(58, 86, 120, 0.45);
 }
 
 .filter-pill-on {
@@ -199,65 +235,72 @@
 }
 
 .group-block {
-  margin-bottom: 26rpx;
+  margin-bottom: 14px;
 }
 
 .group-label {
-  gap: 12rpx;
-  font-size: 25rpx;
+  gap: 6px;
+  font-size: 13px;
   font-weight: 700;
   color: #9ec5ea;
-  margin-bottom: 14rpx;
+  margin-bottom: 8px;
 }
 
 .group-bar {
-  width: 8rpx;
-  height: 24rpx;
-  border-radius: 4rpx;
+  width: 4px;
+  height: 12px;
+  border-radius: 2px;
   background: #56e5d2;
 }
 
 .mission-list {
-  display: flex;
-  flex-direction: column;
-  gap: 18rpx;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 9px;
 }
 
 .mission-card {
-  padding: 22rpx 24rpx;
+  padding: 11px 12px;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-width: 0;
 }
 
 .mission-card-current {
   border-color: rgba(86, 229, 210, 0.65);
-  box-shadow: 0 0 0 1rpx rgba(86, 229, 210, 0.22);
+  box-shadow: 0 0 0 1px rgba(86, 229, 210, 0.22);
 }
 
 .mission-top {
-  margin-bottom: 8rpx;
+  margin-bottom: 4px;
+  gap: 6px;
 }
 
 .mission-dot {
-  width: 12rpx;
-  height: 12rpx;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
-  margin-right: 12rpx;
+  margin-right: 6px;
+  flex-shrink: 0;
 }
 
 .mission-code {
-  font-size: 21rpx;
+  font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.8rpx;
+  letter-spacing: 0.4px;
 }
 
 .mission-badges {
-  gap: 10rpx;
+  gap: 5px;
+  flex-shrink: 0;
 }
 
 .status-tag {
-  font-size: 20rpx;
+  font-size: 10px;
   font-weight: 700;
-  padding: 2rpx 12rpx;
-  border-radius: 8rpx;
+  padding: 1px 6px;
+  border-radius: 4px;
 }
 
 .status-cur {
@@ -271,64 +314,65 @@
 }
 
 .badge-tag {
-  font-size: 20rpx;
+  font-size: 10px;
   color: #9cb4cc;
   background: rgba(26, 42, 64, 0.85);
-  padding: 2rpx 12rpx;
-  border-radius: 8rpx;
+  padding: 1px 6px;
+  border-radius: 4px;
 }
 
 .mission-name {
-  font-size: 31rpx;
+  font-size: 15px;
   font-weight: 700;
   color: #f4f9ff;
 }
 
 .mission-obj {
-  font-size: 24rpx;
+  font-size: 12px;
   color: #bdd0e5;
-  margin-top: 8rpx;
+  margin-top: 4px;
 }
 
 .mission-train {
-  margin-top: 12rpx;
-  padding: 12rpx 14rpx;
-  border-radius: 12rpx;
+  margin-top: 6px;
+  padding: 6px 8px;
+  border-radius: 6px;
   background: rgba(7, 13, 24, 0.78);
-  border: 1rpx solid rgba(46, 69, 98, 0.35);
-  font-size: 22rpx;
+  border: 1px solid rgba(46, 69, 98, 0.35);
+  font-size: 11px;
   color: #8ea7c2;
 }
 
 .train-k {
   color: #66c4ff;
   font-weight: 700;
-  margin-right: 10rpx;
+  margin-right: 5px;
 }
 
 .body-scroll {
   width: 100%;
-  margin-top: 14rpx;
+  margin-top: auto;
+  padding-top: 8px;
   white-space: nowrap;
 }
 
 .body-row {
   display: flex;
   flex-direction: row;
-  gap: 10rpx;
+  gap: 5px;
 }
 
 .body-chip {
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
-  gap: 8rpx;
-  padding: 8rpx 16rpx;
-  border-radius: 999rpx;
-  font-size: 22rpx;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  font-size: 11px;
   color: #cde0f5;
   background: rgba(13, 24, 42, 0.92);
-  border: 1rpx solid rgba(68, 100, 138, 0.45);
+  border: 1px solid rgba(68, 100, 138, 0.45);
 }
 
 .body-chip-on {
@@ -338,22 +382,130 @@
 }
 
 .b-dot {
-  width: 12rpx;
-  height: 12rpx;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
 }
 
 .home-footer {
-  margin-top: 32rpx;
+  margin-top: 18px;
   text-align: center;
   display: flex;
   flex-direction: column;
-  gap: 6rpx;
-  font-size: 20rpx;
+  gap: 3px;
+  font-size: 10px;
   color: #5d7694;
 }
 
 .footer-sub {
-  font-size: 21rpx;
+  font-size: 11px;
   color: #6c86a4;
+}
+
+/* Narrow cover screens (Z Fold outer screen < 360px, Flip outer screen) */
+.vp-narrow.home-page {
+  padding-top: 10px;
+  padding-left: calc(10px + max(env(safe-area-inset-left), var(--safe-left)));
+  padding-right: calc(10px + max(env(safe-area-inset-right), var(--safe-right)));
+}
+
+.vp-narrow .brand-logo {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+}
+
+.vp-narrow .brand-name {
+  font-size: 17px;
+}
+
+.vp-narrow .guide-btn {
+  padding: 5px 9px;
+  font-size: 11px;
+}
+
+.vp-narrow .lesson-hero {
+  padding: 11px 11px;
+}
+
+.vp-narrow .step-pill {
+  padding: 3px 5px;
+  font-size: 10px;
+}
+
+/* Short clamshell outer screens (Z Flip / MIX Flip / Pocket cover screen) */
+.vp-short .masthead {
+  margin-bottom: 8px;
+}
+
+.vp-short .lesson-hero {
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  gap: 8px;
+}
+
+.vp-short .lesson-title {
+  font-size: 15px;
+}
+
+/* Medium wide portrait foldables (Pura X 480x768) */
+.vp-medium .mission-list {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+/* Unfolded large foldables (Mate X, Z Fold, Find N, X Fold, Magic V >= 600px) */
+.vp-split.home-page {
+  padding-top: 16px;
+  padding-left: calc(20px + max(env(safe-area-inset-left), var(--safe-left)));
+  padding-right: calc(20px + max(env(safe-area-inset-right), var(--safe-right)));
+}
+
+.vp-split .lesson-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(240px, 0.95fr);
+  gap: 16px;
+  align-items: center;
+  padding: 16px 18px;
+  margin-bottom: 18px;
+}
+
+.vp-split .mission-list {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 11px;
+}
+
+.vp-split .mission-card {
+  padding: 13px 14px;
+}
+
+/* Tri-fold unfolded / wide tablet / desktop (>= 880px) */
+.vp-wide.home-page {
+  padding-top: 18px;
+  padding-left: calc(24px + max(env(safe-area-inset-left), var(--safe-left)));
+  padding-right: calc(24px + max(env(safe-area-inset-right), var(--safe-right)));
+}
+
+.vp-wide .mission-list {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+/* CSS media-query fallback before first JS sync */
+@media (min-width: 600px) {
+  .lesson-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(240px, 0.95fr);
+    gap: 16px;
+    align-items: center;
+  }
+  .mission-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 880px) {
+  .mission-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }

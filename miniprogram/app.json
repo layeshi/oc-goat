@@ -18,7 +18,9 @@
       "packages": ["sim"]
     }
   },
+  "resizable": true,
   "window": {
+    "pageOrientation": "auto",
     "navigationBarBackgroundColor": "#070d17",
     "navigationBarTitleText": "近地点 · 轨道机动实训台",
     "navigationBarTextStyle": "white",

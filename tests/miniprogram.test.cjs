@@ -11,6 +11,7 @@ const MP = path.join(ROOT, 'miniprogram');
 const webSolver = require('./solver.cjs');
 const mpPhysics = require('../miniprogram/core/physics.js');
 const catalog = require('../miniprogram/core/catalog.js');
+const viewport = require('../miniprogram/core/viewport.js');
 const vm = require('../miniprogram/packages/sim/pages/workbench/viewmodel.js');
 const { drawChart } = require('../miniprogram/packages/sim/pages/workbench/charts.js');
 const { createThreeAdapter, createOffscreen2DCanvas } = require('../miniprogram/packages/sim/lib/three-adapter.js');
@@ -293,4 +294,115 @@ test('2D chart renderer draws altitude, debris, and reentry profiles without err
     assert.ok(calls.includes('stroke'), `Chart ${chartType} did not draw strokes`);
     assert.ok(calls.includes('text'), `Chart ${chartType} did not draw labels`);
   }
+});
+
+test('Mini Program enables foldable resizing, auto orientation, onResize hooks, and avoids rpx explosion', () => {
+  const appJson = JSON.parse(fs.readFileSync(path.join(MP, 'app.json'), 'utf8'));
+  assert.equal(appJson.resizable, true, 'app.json must enable root resizable: true for foldables');
+  assert.equal(appJson.window.pageOrientation, 'auto', 'app.json window.pageOrientation must be auto');
+
+  const styleAndMarkupFiles = [
+    'app.wxss',
+    'pages/home/home.wxss',
+    'pages/home/home.wxml',
+    'pages/guide/guide.wxss',
+    'pages/guide/guide.wxml',
+    'packages/sim/pages/workbench/workbench.wxss',
+    'packages/sim/pages/workbench/workbench.wxml',
+  ];
+  for (const rel of styleAndMarkupFiles) {
+    const txt = fs.readFileSync(path.join(MP, rel), 'utf8');
+    assert.equal(/\brpx\b/.test(txt), false, `Found raw rpx unit in ${rel} (causes unfolded foldable bloat)`);
+  }
+
+  const pages = [
+    'pages/home/home',
+    'pages/guide/guide',
+    'packages/sim/pages/workbench/workbench',
+  ];
+  for (const p of pages) {
+    const js = fs.readFileSync(path.join(MP, p + '.js'), 'utf8');
+    const wxml = fs.readFileSync(path.join(MP, p + '.wxml'), 'utf8');
+    assert.ok(/\bonResize\s*\(/.test(js), `Missing onResize() lifecycle handler in ${p}.js`);
+    assert.ok(wxml.includes('layoutClass'), `Missing layoutClass binding in ${p}.wxml`);
+
+    // Verify balanced view/scroll-view/cover-view tags
+    for (const tag of ['view', 'scroll-view', 'cover-view']) {
+      const openCount = (wxml.match(new RegExp(`<${tag}(?:\\s|>)`, 'g')) || []).length;
+      const closeCount = (wxml.match(new RegExp(`</${tag}>`, 'g')) || []).length;
+      assert.equal(openCount, closeCount, `Unbalanced <${tag}> tags in ${p}.wxml (${openCount} open vs ${closeCount} close)`);
+    }
+  }
+});
+
+test('viewport classifier adapts cleanly to all foldable phone form factors and dynamic resize', () => {
+  // 1. Galaxy Z Fold outer narrow cover screen
+  const zFoldCover = viewport.classifyViewport({ width: 344, height: 832, pixelRatio: 2.6 });
+  assert.equal(zFoldCover.layoutMode, 'compact');
+  assert.equal(zFoldCover.isCompact, true);
+  assert.equal(zFoldCover.isNarrow, true);
+  assert.equal(zFoldCover.isSplit, false);
+  assert.equal(zFoldCover.homeCols, 1);
+
+  // 2. Standard phone / Z Flip inner tall screen
+  const zFlipInner = viewport.classifyViewport({ width: 390, height: 844, pixelRatio: 3 });
+  assert.equal(zFlipInner.layoutMode, 'portrait');
+  assert.equal(zFlipInner.isSplit, false);
+  assert.equal(zFlipInner.homeCols, 1);
+
+  // 3. Wide portrait foldable (Huawei Pura X 16:10)
+  const puraXPortrait = viewport.classifyViewport({ width: 480, height: 768, pixelRatio: 2.5 });
+  assert.equal(puraXPortrait.layoutMode, 'portrait');
+  assert.equal(puraXPortrait.isMedium, true);
+  assert.equal(puraXPortrait.isSplit, false);
+  assert.equal(puraXPortrait.homeCols, 2);
+
+  // 4. Clamshell outer cover screens (Z Flip / MIX Flip / Pocket 2)
+  const flipCover = viewport.classifyViewport({ width: 340, height: 360, pixelRatio: 2 });
+  assert.equal(flipCover.layoutMode, 'short');
+  assert.equal(flipCover.isShort, true);
+  assert.equal(flipCover.isNarrow, true);
+  assert.equal(flipCover.isSplit, false);
+
+  // 5. Book-style unfolded inner screens (Mate X5, Z Fold, Find N3, X Fold3/6, Magic V3)
+  //    including high-DPI / large display scaling where logical width is 540-599px
+  for (const [w, h] of [[550, 620], [690, 760], [716, 768], [750, 810], [735, 800]]) {
+    const foldInner = viewport.classifyViewport({ width: w, height: h, pixelRatio: 2 });
+    assert.equal(foldInner.layoutMode, 'split', `Expected split for ${w}x${h}`);
+    assert.equal(foldInner.isSplit, true);
+    assert.equal(foldInner.isSquareFold, true, `Expected hinge-aligned square fold for ${w}x${h}`);
+    assert.equal(foldInner.homeCols, 2);
+    assert.equal(foldInner.guideCols, 2);
+    assert.equal(foldInner.pickerCols, 3);
+  }
+
+  // 5b. Detects when Android/WeChat constrains Mini Program to centered narrow column on unfolded foldable
+  const constrained = viewport.classifyViewport({ width: 414, height: 820, screenWidth: 733, screenHeight: 820 });
+  assert.equal(constrained.isWindowConstrained, true);
+  assert.equal(constrained.layoutMode, 'portrait');
+
+  // 6. Landscape wide foldable / landscape phone / half-height fold split
+  const puraXLand = viewport.classifyViewport({ width: 768, height: 480, pixelRatio: 2 });
+  assert.equal(puraXLand.layoutMode, 'split');
+  assert.equal(puraXLand.isSplit, true);
+  assert.equal(puraXLand.isShortSplit, true);
+
+  // 7. Tri-fold unfolded (Huawei Mate XT)
+  const mateXT = viewport.classifyViewport({ width: 1000, height: 680, pixelRatio: 2 });
+  assert.equal(mateXT.layoutMode, 'split');
+  assert.equal(mateXT.isSplit, true);
+  assert.equal(mateXT.isWideSplit, true);
+  assert.equal(mateXT.homeCols, 3);
+  assert.equal(mateXT.pickerCols, 3);
+
+  // 8. Three adapter dynamic resize updates dimensions and DPR cleanly on fold/unfold
+  const mockCanvas = { width: 344, height: 260, requestAnimationFrame: () => 1, cancelAnimationFrame: () => {} };
+  const adapter = createThreeAdapter(mockCanvas, 344, 260);
+  const resized = adapter.setSize(520, 480, 1.5);
+  assert.equal(resized.width, 520);
+  assert.equal(resized.height, 480);
+  assert.equal(resized.pixelRatio, 1.5);
+  assert.equal(mockCanvas.clientWidth, 520);
+  assert.equal(mockCanvas.clientHeight, 480);
+  assert.equal(adapter.window.devicePixelRatio, 1.5);
 });

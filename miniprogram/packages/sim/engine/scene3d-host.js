@@ -304,12 +304,16 @@ function createScene3DHost({ glCanvas, width, height, state, hooks }) {
     engine.threeCtx.shots = engine.makeShotList(state.simResult, isLun, endTime);
   }
 
-  function resize(newW, newH) {
-    const w = Math.max(1, newW);
-    const h = Math.max(1, newH);
-    dom.viewport3d.clientWidth = w;
-    dom.viewport3d.clientHeight = h;
-    adapter.setSize(w, h);
+  function resize(newW, newH, nextDpr) {
+    const w = Math.round(Number(newW) || 0);
+    const h = Math.round(Number(newH) || 0);
+    if (w < 2 || h < 2) return;
+    const size = adapter.setSize(w, h, nextDpr);
+    dom.viewport3d.clientWidth = size.width;
+    dom.viewport3d.clientHeight = size.height;
+    if (engine.threeCtx && engine.threeCtx.renderer && typeof engine.threeCtx.renderer.setPixelRatio === 'function') {
+      engine.threeCtx.renderer.setPixelRatio(size.pixelRatio);
+    }
     engine.resize3D();
   }
 
