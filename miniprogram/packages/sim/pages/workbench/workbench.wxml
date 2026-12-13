@@ -1,0 +1,896 @@
+<view class="wb-page {{cinema ? 'wb-cinema' : ''}}">
+  <!-- Top Compact Mode & Scenario Bar (Hidden in Cinema mode) -->
+  <view class="top-bar between" wx:if="{{!cinema}}">
+    <view class="row top-left">
+      <image class="top-brand-logo" src="/assets/brand-mark.png" mode="aspectFit" />
+      <view class="mode-seg row">
+        <view class="seg-btn {{header.mode === 'lesson' ? 'seg-on' : ''}}" data-mode="lesson" bindtap="onToggleMode">课程</view>
+        <view class="seg-btn {{header.mode === 'practice' ? 'seg-on' : ''}}" data-mode="practice" bindtap="onToggleMode">实训</view>
+      </view>
+      <view wx:if="{{header.mode === 'practice'}}" class="scene-trigger row" bindtap="onOpenPicker">
+        <text class="scene-name">{{header.scenarioTitle}}</text>
+        <text class="scene-caret">▾</text>
+      </view>
+      <view wx:else class="row lesson-mini">
+        <text class="lesson-mini-t">L01 · 第{{header.lessonStage}}步</text>
+        <text class="mini-link" bindtap="onRestartLesson">重学</text>
+      </view>
+    </view>
+    <view class="row top-right">
+      <view class="top-chip {{showAnswer ? 'top-chip-on' : ''}}" bindtap="onToggleAnswer">答案</view>
+      <view class="top-chip" bindtap="onOpenGuide">指南</view>
+    </view>
+  </view>
+
+  <!-- Solar System 24-Body Quick Picker Bar (Visible for Planet & Moon scenarios) -->
+  <scroll-view
+    wx:if="{{!cinema && header.mode === 'practice' && header.isPlanetOrMoon}}"
+    class="body-bar"
+    scroll-x="true"
+    enhanced="true"
+    show-scrollbar="false"
+  >
+    <view class="body-bar-row">
+      <view
+        wx:for="{{header.bodyList}}"
+        wx:key="id"
+        class="body-pill {{item.active ? 'body-pill-on' : ''}}"
+        data-body="{{item.id}}"
+        bindtap="onSelectBody"
+      >
+        <view class="body-dot" style="background:{{item.accent}};"></view>
+        <text>{{item.short}}</text>
+      </view>
+    </view>
+  </scroll-view>
+
+  <!-- 3D WebGL Viewport Stage -->
+  <view class="stage-wrap {{cinema ? 'stage-cinema' : ''}}">
+    <canvas
+      type="webgl"
+      id="glCanvas"
+      class="gl-canvas"
+      bindtouchstart="onGlTouchStart"
+      bindtouchmove="onGlTouchMove"
+      bindtouchend="onGlTouchEnd"
+      bindtouchcancel="onGlTouchEnd"
+    >
+      <!-- Cinema Exit Floating Pill (cover-view always floats above WebGL) -->
+      <cover-view wx:if="{{cinema}}" class="cinema-bar">
+        <cover-view class="cv-pill" bindtap="onToggleCinema">退出全屏</cover-view>
+        <cover-view class="cv-pill" bindtap="onPlayOrPause">{{simStatus === 'running' ? '暂停' : '播放'}}</cover-view>
+      </cover-view>
+
+      <!-- Cinematic Settlement HUD Overlay (cover-view floats cleanly above WebGL) -->
+      <cover-view wx:if="{{settlement.visible}}" class="settle-hud settle-tone-{{settlement.tone}}">
+        <cover-view class="settle-head">
+          <cover-view class="settle-code">{{settlement.code}} · {{settlement.phase}}</cover-view>
+          <cover-view class="settle-btns">
+            <cover-view class="s-btn" bindtap="onSettleMute">{{settleMuted ? '静音' : '音效'}}</cover-view>
+            <cover-view class="s-btn" bindtap="onSettleReplay">重播</cover-view>
+            <cover-view wx:if="{{!settlement.freeHidden}}" class="s-btn" bindtap="onSettleFree">自由视角</cover-view>
+          </cover-view>
+        </cover-view>
+        <cover-view class="settle-title">{{settlement.title}}</cover-view>
+        <cover-view class="settle-sub">{{settlement.sub}}</cover-view>
+      </cover-view>
+    </canvas>
+  </view>
+
+  <!-- Always-Visible Avionics Camera & Viewport Tool Ribbon (Hidden in Cinema mode) -->
+  <view wx:if="{{!cinema}}" class="vp-ribbon">
+    <view class="between vp-ribbon-top">
+      <view class="cam-bar row">
+        <view
+          wx:for="{{camModes}}"
+          wx:key="id"
+          class="cam-btn {{cameraMode === item.id ? 'cam-btn-on' : ''}}"
+          data-cam="{{item.id}}"
+          bindtap="onSelectCamera"
+        >{{item.label}}</view>
+      </view>
+      <view class="row vp-tool-row">
+        <view class="tool-pill {{showRef ? 'tool-on' : ''}}" bindtap="onToggleRef">参考轨</view>
+        <view class="tool-pill {{showAxes ? 'tool-on' : ''}}" bindtap="onToggleAxes">RTN</view>
+        <view class="tool-pill" bindtap="onZoomIn">+</view>
+        <view class="tool-pill" bindtap="onZoomOut">−</view>
+        <view class="tool-pill" bindtap="onToggleCinema">全屏</view>
+        <view class="tool-pill" bindtap="onRecenter">复位</view>
+      </view>
+    </view>
+    <view class="between vp-ribbon-sub">
+      <view class="row vp-sub-left">
+        <text class="state-pill mono">{{stateBadge}}</text>
+        <text class="alt-txt mono">{{telemetry ? telemetry.altLive : ''}}</text>
+      </view>
+      <view wx:if="{{!scaleBtn.hidden && scaleBtn.text}}" class="scale-btn" bindtap="onToggleScale">{{scaleBtn.text}}</view>
+    </view>
+    <!-- RTN Legend Bar when axes active -->
+    <view wx:if="{{showAxes}}" class="rtn-inline mono">
+      <text class="text-cyan">T 横向</text>
+      <text class="text-rose">R 径向</text>
+      <text class="text-violet">N 法向</text>
+    </view>
+    <!-- Docking Phase Ribbon (Visible in Docking scenario) -->
+    <view wx:if="{{telemetry && telemetry.dockInfo}}" class="dock-ribbon">
+      <view class="between">
+        <text class="dock-phase-t">{{telemetry.dockInfo.phaseTitle}}</text>
+        <text class="dock-phase-s mono">{{telemetry.dockInfo.status}}</text>
+      </view>
+      <scroll-view class="dock-steps-scroll" scroll-x="true" enhanced="true" show-scrollbar="false">
+        <view class="dock-steps-row">
+          <view
+            wx:for="{{telemetry.dockInfo.steps}}"
+            wx:key="idx"
+            class="dock-step {{item.active ? 'dock-step-on' : ''}} {{item.complete ? 'dock-step-done' : ''}}"
+            data-idx="{{item.idx}}"
+            bindtap="onDockStepTap"
+          >{{item.label}}</view>
+        </view>
+      </scroll-view>
+    </view>
+  </view>
+
+  <!-- Compact Telemetry Strip & Transport Bar (Hidden in Cinema mode) -->
+  <view wx:if="{{!cinema}}" class="hud-strip">
+    <view class="tele-grid" wx:if="{{telemetry}}">
+      <view wx:for="{{telemetry.cards}}" wx:key="label" class="tele-cell">
+        <view class="between">
+          <text class="tele-k">{{item.label}}</text>
+          <text wx:if="{{item.badge}}" class="tele-badge {{item.badgeOk ? 'badge-ok' : 'badge-warn'}}">{{item.badge}}</text>
+        </view>
+        <view class="tele-v mono">{{item.value}}<text wx:if="{{item.unit}}" class="tele-u"> {{item.unit}}</text></view>
+      </view>
+      <view class="tele-cell">
+        <view class="between">
+          <text class="tele-k">{{telemetry.fuelLabel}}</text>
+          <text class="tele-dv mono">{{telemetry.dvTotal}}</text>
+        </view>
+        <view class="tele-v mono {{telemetry.fuelOver ? 'text-rose' : ''}}">{{telemetry.fuelUsed}}<text class="tele-u"> / {{telemetry.fuelBudget}} kg</text></view>
+      </view>
+    </view>
+
+    <!-- Timeline Scrubber + Playback Controls -->
+    <view class="transport-bar">
+      <view class="scrub-row row">
+        <text class="t-lbl mono">{{telemetry ? telemetry.timeCurrent : 'T+00:00'}}</text>
+        <view class="scrub-wrap">
+          <view class="tick-track">
+            <view wx:for="{{burnTicks}}" wx:key="label" class="burn-tick" style="left:{{item.pct}}%;"></view>
+          </view>
+          <slider
+            class="time-slider"
+            min="0"
+            max="{{deadlineSec}}"
+            step="1"
+            value="{{simTime}}"
+            activeColor="#56e5d2"
+            backgroundColor="#1e3148"
+            block-size="14"
+            block-color="#eaf6ff"
+            bindchanging="onScrubChanging"
+            bindchange="onScrubChange"
+          />
+        </view>
+        <text class="t-lbl mono">{{telemetry ? telemetry.timeMax : 'T+00:00'}}</text>
+      </view>
+      <view class="ctrl-row between">
+        <view class="row ctrl-btns">
+          <view class="c-btn" bindtap="onResetSim">复位</view>
+          <view class="c-btn c-btn-play {{simStatus === 'running' ? 'c-btn-pause' : ''}}" bindtap="onPlayOrPause">
+            {{simStatus === 'running' ? '暂停' : simStatus === 'paused' ? '继续' : '执行仿真'}}
+          </view>
+          <view class="c-btn" bindtap="onFinishSim">复盘</view>
+        </view>
+        <view class="row speed-row">
+          <view
+            wx:for="{{speeds}}"
+            wx:key="*this"
+            class="spd-btn mono {{playbackSpeed === item ? 'spd-on' : ''}}"
+            data-speed="{{item}}"
+            bindtap="onSelectSpeed"
+          >{{item}}×</view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- Bottom Mission Control Deck (Hidden in Cinema mode) -->
+  <view wx:if="{{!cinema}}" class="deck-wrap col">
+    <!-- Prediction Strip + Pass Status Chip -->
+    <view class="predict-bar between" wx:if="{{telemetry}}">
+      <view class="pred-item">
+        <text class="pred-k">{{telemetry.prev1.label}}</text>
+        <text class="pred-v mono">{{telemetry.prev1.value}}</text>
+      </view>
+      <view class="pred-item">
+        <text class="pred-k">{{telemetry.prev2.label}}</text>
+        <text class="pred-v mono">{{telemetry.prev2.value}}</text>
+      </view>
+      <view class="pred-item">
+        <text class="pred-k">{{telemetry.prevFuelLabel}}</text>
+        <text class="pred-v mono {{telemetry.prevFuelOver ? 'text-rose' : ''}}">{{telemetry.prevFuel}}</text>
+      </view>
+      <view class="pass-chip {{telemetry.passGood ? 'pass-ok' : 'pass-wait'}}">{{telemetry.passText}}</view>
+    </view>
+
+    <!-- 4-Tab MFD Switcher -->
+    <view class="tab-bar row">
+      <view class="tab-item {{activeTab === 'console' ? 'tab-on' : ''}}" data-tab="console" bindtap="onTabTap">飞控操作台</view>
+      <view class="tab-item {{activeTab === 'telemetry' ? 'tab-on' : ''}}" data-tab="telemetry" bindtap="onTabTap">态势与曲线</view>
+      <view wx:if="{{header.showAnalysisTab}}" class="tab-item {{activeTab === 'analysis' ? 'tab-on' : ''}}" data-tab="analysis" bindtap="onTabTap">轨道诊断</view>
+      <view class="tab-item {{activeTab === 'debrief' ? 'tab-on' : ''}}" data-tab="debrief" bindtap="onTabTap">
+        <text>简报与复盘</text>
+        <view wx:if="{{debriefDot}}" class="tab-dot"></view>
+      </view>
+    </view>
+
+    <!-- Scrollable Active Tab Content -->
+    <scroll-view class="deck-scroll" scroll-y="true" enhanced="true">
+      <!-- Reference Answer Inline Card -->
+      <view wx:if="{{showAnswer && refAnswer}}" class="ans-card">
+        <view class="between ans-head">
+          <text class="ans-title">{{refAnswer.title}}</text>
+          <text class="ans-close" bindtap="onToggleAnswer">收起</text>
+        </view>
+        <view wx:for="{{refAnswer.rows}}" wx:key="label" class="between ans-row">
+          <text class="text-soft">{{item.label}}</text>
+          <text class="mono ans-val">{{item.value}}</text>
+        </view>
+        <view class="ans-note">{{refAnswer.note}}</view>
+      </view>
+
+      <!-- ================= TAB 1: FLIGHT CONSOLE ================= -->
+      <view wx:if="{{activeTab === 'console'}}" class="tab-body">
+        <!-- Practice Mode Header: Difficulty, Seed & Basic/Pro Rocker -->
+        <view wx:if="{{header.mode === 'practice'}}" class="console-meta between">
+          <view class="row diff-row">
+            <view
+              wx:for="{{difficulties}}"
+              wx:key="id"
+              class="mini-btn {{header.difficulty === item.id ? 'mini-btn-on' : ''}}"
+              data-diff="{{item.id}}"
+              bindtap="onSelectDifficulty"
+            >{{item.label}}</view>
+            <view class="mini-btn mono" bindtap="onOpenSeedModal">{{header.seed}}</view>
+            <view class="mini-btn" bindtap="onNewRandomMission">新题</view>
+          </view>
+          <view class="mode-rocker row">
+            <view class="rock-btn {{header.control === 'basic' ? 'rock-on' : ''}}" data-control="basic" bindtap="onSwitchControl">入门</view>
+            <view class="rock-btn {{header.control === 'pro' ? 'rock-on' : ''}}" data-control="pro" bindtap="onSwitchControl">进阶</view>
+          </view>
+        </view>
+
+        <view class="station-line between">
+          <view class="row">
+            <view class="st-pip"></view>
+            <text class="st-name mono">{{header.stationLabel}}</text>
+          </view>
+          <text wx:if="{{editor.coordNote}}" class="st-coord">{{editor.coordNote}}</text>
+        </view>
+
+        <!-- Editor Kind: Limited (complex Pro plan opened in Basic) -->
+        <view wx:if="{{editor.kind === 'limited'}}" class="ed-box">
+          <view class="ed-note">{{editor.notice}}</view>
+          <view class="row ed-btn-row">
+            <view class="act-btn act-primary" data-control="pro" bindtap="onSwitchControl">切换进阶编辑</view>
+            <view class="act-btn" bindtap="onResetBasicPlan">重置为入门方案</view>
+          </view>
+        </view>
+
+        <!-- Editor Kind: Extended Missions (l1, asteroid, landing, geo, constellation, freeReturn) -->
+        <view wx:elif="{{editor.kind === 'mission'}}" class="ed-box">
+          <view class="ed-title">{{editor.title}}</view>
+          <view wx:for="{{editor.controls}}" wx:key="key" class="ch-card">
+            <view class="between ch-head">
+              <text class="ch-lbl">{{item.label}}</text>
+              <view class="row ch-num-wrap">
+                <input
+                  class="ch-input mono"
+                  type="digit"
+                  value="{{item.valueText}}"
+                  data-key="{{item.key}}"
+                  data-min="{{item.min}}"
+                  data-max="{{item.max}}"
+                  bindblur="onMissionInput"
+                  bindconfirm="onMissionInput"
+                />
+                <text class="ch-unit">{{item.unit}}</text>
+              </view>
+            </view>
+            <slider
+              class="ch-slider"
+              min="{{item.sMin}}"
+              max="{{item.sMax}}"
+              step="{{item.sStep}}"
+              value="{{item.sVal}}"
+              activeColor="#56e5d2"
+              backgroundColor="#1d2d44"
+              block-size="18"
+              data-key="{{item.key}}"
+              data-scale="{{item.sScale}}"
+              bindchanging="onMissionSlider"
+              bindchange="onMissionSlider"
+            />
+            <view class="between scale-lbls mono">
+              <text>{{item.min}}</text>
+              <text wx:if="{{item.min < 0 && item.max > 0}}">0</text>
+              <text>{{item.max}} {{item.unit}}</text>
+            </view>
+          </view>
+          <view wx:if="{{editor.autoNote}}" class="ed-note">{{editor.autoNote}}</view>
+        </view>
+
+        <!-- Editor Kind: Reentry -->
+        <view wx:elif="{{editor.kind === 'return'}}" class="ed-box">
+          <view class="between ed-head-row">
+            <text class="ed-title">{{editor.title}}</text>
+            <view class="act-btn" bindtap="onReturnNominal">载入参考方案</view>
+          </view>
+          <view wx:for="{{editor.controls}}" wx:key="key" class="ch-card ch-{{item.accent}}">
+            <view class="between ch-head">
+              <text class="ch-lbl">{{item.label}}</text>
+              <text class="ch-val mono">{{item.valueText}} {{item.unit}}</text>
+            </view>
+            <slider
+              class="ch-slider"
+              min="{{item.sMin}}"
+              max="{{item.sMax}}"
+              step="{{item.sStep}}"
+              value="{{item.sVal}}"
+              activeColor="{{item.accent === 'amber' ? '#fbbf24' : '#56e5d2'}}"
+              backgroundColor="#1d2d44"
+              block-size="18"
+              data-key="{{item.key}}"
+              data-scale="{{item.sScale}}"
+              bindchanging="onReturnSlider"
+              bindchange="onReturnSlider"
+            />
+            <view class="between scale-lbls mono">
+              <text>{{item.min}}</text>
+              <text>{{item.max}} {{item.unit}}</text>
+            </view>
+          </view>
+
+          <!-- Pro Air & Parachute Experiment -->
+          <view wx:if="{{editor.isPro}}" class="exp-box">
+            <view class="between exp-head" bindtap="onToggleAirExp">
+              <text>模型实验 · {{editor.isExperiment ? '自定义，不计分' : '标准参数'}}</text>
+              <text class="text-sky">{{airExpanded ? '收起 ▴' : '展开 ▾'}}</text>
+            </view>
+            <view wx:if="{{airExpanded}}" class="exp-body">
+              <view class="ed-note">仅改变本次方案，恢复标准参数后重新计分。</view>
+              <view wx:for="{{editor.airFields}}" wx:key="key" class="between exp-row">
+                <text class="exp-lbl">{{item.label}} ({{item.min}}–{{item.max}})</text>
+                <view class="row">
+                  <input
+                    class="ch-input mono"
+                    type="digit"
+                    value="{{airDraft ? airDraft[item.key] : item.value}}"
+                    data-key="{{item.key}}"
+                    bindinput="onAirFieldInput"
+                  />
+                  <text class="ch-unit">{{item.unit}}</text>
+                </view>
+              </view>
+              <view class="row ed-btn-row">
+                <view class="act-btn act-primary" bindtap="onApplyAirExp">应用实验参数</view>
+                <view class="act-btn" bindtap="onResetAirExp">恢复标准</view>
+              </view>
+            </view>
+          </view>
+        </view>
+
+        <!-- Editor Kind: Docking -->
+        <view wx:elif="{{editor.kind === 'dock'}}" class="ed-box">
+          <view class="between ed-head-row">
+            <text class="ed-title">{{editor.title}}</text>
+            <view class="act-btn" bindtap="onDockNominal">载入参考方案</view>
+          </view>
+          <view wx:for="{{editor.controls}}" wx:key="key" class="ch-card {{item.disabled ? 'ch-disabled' : ''}}">
+            <view class="between ch-head">
+              <text class="ch-lbl">{{item.label}}</text>
+              <text class="ch-val mono">{{item.valueText}} {{item.unit}}</text>
+            </view>
+            <slider
+              class="ch-slider"
+              min="{{item.sMin}}"
+              max="{{item.sMax}}"
+              step="{{item.sStep}}"
+              value="{{item.sVal}}"
+              disabled="{{item.disabled}}"
+              activeColor="#56e5d2"
+              backgroundColor="#1d2d44"
+              block-size="18"
+              data-key="{{item.key}}"
+              data-scale="{{item.sScale}}"
+              bindchanging="onDockSlider"
+              bindchange="onDockSlider"
+            />
+          </view>
+          <view class="ed-note">{{editor.note}}</view>
+
+          <!-- 5m Interlock Panel -->
+          <view class="interlock-box">
+            <view class="between interlock-head">
+              <text class="ed-sub">5 m 放行联锁检查</text>
+              <text class="mono {{editor.decisionOk ? 'text-emerald' : 'text-amber'}}">{{editor.decisionText}}</text>
+            </view>
+            <view wx:for="{{editor.readings}}" wx:key="label" class="between il-row">
+              <text class="text-soft">{{item.label}}</text>
+              <view class="row">
+                <text class="mono {{item.passed ? 'text-emerald' : 'text-rose'}}">{{item.actual}}</text>
+                <text class="il-tgt"> ({{item.target}})</text>
+              </view>
+            </view>
+            <view class="between toggle-row">
+              <text>各停泊点暂停，确认后继续</text>
+              <switch checked="{{editor.holdAtGates}}" color="#56e5d2" bindchange="onDockHoldToggle" />
+            </view>
+            <view class="between toggle-row">
+              <text class="text-amber">在 5 m 处主动撤离至 30 m</text>
+              <switch checked="{{editor.retreat}}" disabled="{{editor.retreatDisabled}}" color="#fb7185" bindchange="onDockRetreatToggle" />
+            </view>
+          </view>
+        </view>
+
+        <!-- Editor Kind: Basic Planetary (24 Bodies) -->
+        <view wx:elif="{{editor.kind === 'basic_planetary'}}" class="ed-box">
+          <view class="ch-card">
+            <view class="between ch-head">
+              <text class="ch-lbl">① 途中瞄准修正 · B1</text>
+              <text class="mono text-cyan">{{editor.b1Status}}</text>
+            </view>
+            <view class="between hp-row">
+              <text class="text-soft">期望近心高度</text>
+              <view class="row">
+                <input class="ch-input mono" type="digit" value="{{editor.targetText}}" bindinput="onTargetHpInput" />
+                <text class="ch-unit">km</text>
+                <view class="act-btn act-primary ml-12" bindtap="onSolvePlanetaryB1">反算并应用 B1</view>
+              </view>
+            </view>
+            <view class="ed-note">{{editor.hazardNote}}</view>
+          </view>
+
+          <view class="ch-card ch-amber">
+            <view class="between ch-head">
+              <text class="ch-lbl">② 近心点捕获制动 · B2</text>
+              <view class="act-btn {{editor.canSolveB2 ? 'act-primary' : 'act-disabled'}}" bindtap="onSolvePlanetaryB2">计算捕获制动</view>
+            </view>
+            <view class="between">
+              <text class="text-soft">{{editor.brakeField.label}}</text>
+              <text class="ch-val mono">{{editor.brakeField.valueText}} m/s</text>
+            </view>
+            <slider
+              class="ch-slider"
+              min="{{editor.brakeField.sMin}}"
+              max="{{editor.brakeField.sMax}}"
+              step="{{editor.brakeField.sStep}}"
+              value="{{editor.brakeField.sVal}}"
+              activeColor="#fbbf24"
+              backgroundColor="#1d2d44"
+              block-size="18"
+              data-scale="{{editor.brakeField.sScale}}"
+              bindchanging="onBasicPlanetaryBrakeSlider"
+              bindchange="onBasicPlanetaryBrakeSlider"
+            />
+            <view class="between scale-lbls mono">
+              <text>{{editor.brakeField.min}}</text>
+              <text>0 m/s</text>
+            </view>
+            <view class="ed-note mono">{{editor.commandNote}}</view>
+          </view>
+        </view>
+
+        <!-- Editor Kind: Basic Lunar -->
+        <view wx:elif="{{editor.kind === 'basic_lunar'}}" class="ed-box">
+          <view class="ch-card">
+            <view class="between ch-head">
+              <text class="ch-lbl">① 规划首次近月 · B1</text>
+              <text class="mono text-cyan">{{editor.b1Status}}</text>
+            </view>
+            <view class="between hp-row">
+              <text class="text-soft">期望近月高度 (50–500)</text>
+              <view class="row">
+                <input class="ch-input mono" type="digit" value="{{editor.targetText}}" bindinput="onTargetHpInput" />
+                <text class="ch-unit">km</text>
+                <view class="act-btn act-primary ml-12" bindtap="onSolveLunarB1">反算 B1</view>
+              </view>
+            </view>
+          </view>
+          <view class="ch-card ch-amber">
+            <view class="between ch-head">
+              <text class="ch-lbl">② 近月制动圆化 · B2</text>
+              <view class="act-btn {{editor.canCircularize ? 'act-primary' : 'act-disabled'}}" bindtap="onSolveLunarB2">确认圆化 B2</view>
+            </view>
+            <view class="ed-note mono">{{editor.commandNote}}</view>
+          </view>
+        </view>
+
+        <!-- Editor Kind: Basic Simple (Transfer / Plane / Deorbit / Debris) -->
+        <view wx:elif="{{editor.kind === 'basic_simple'}}" class="ed-box">
+          <view class="ed-title">{{editor.title}}</view>
+          <view wx:for="{{editor.channels}}" wx:key="key" class="ch-card ch-{{item.accent}}">
+            <view class="between ch-head">
+              <text class="ch-lbl">{{item.label}}</text>
+              <view class="row">
+                <input
+                  class="ch-input mono"
+                  type="digit"
+                  value="{{item.valueText}}"
+                  data-key="{{item.key}}"
+                  data-min="{{item.min}}"
+                  data-max="{{item.max}}"
+                  bindblur="onBasicSimpleInput"
+                  bindconfirm="onBasicSimpleInput"
+                />
+                <text class="ch-unit">{{item.unit}}</text>
+              </view>
+            </view>
+            <slider
+              class="ch-slider"
+              min="{{item.sMin}}"
+              max="{{item.sMax}}"
+              step="{{item.sStep}}"
+              value="{{item.sVal}}"
+              activeColor="{{item.accent === 'amber' ? '#fbbf24' : item.accent === 'violet' ? '#a78bfa' : '#56e5d2'}}"
+              backgroundColor="#1d2d44"
+              block-size="18"
+              data-key="{{item.key}}"
+              data-scale="{{item.sScale}}"
+              bindchanging="onBasicSimpleSlider"
+              bindchange="onBasicSimpleSlider"
+            />
+            <view class="between scale-lbls mono">
+              <text>{{item.min}}</text>
+              <text wx:if="{{item.min < 0 && item.max > 0}}">0</text>
+              <text>{{item.max}} {{item.unit}}</text>
+            </view>
+            <view wx:if="{{item.info}}" class="ed-note mono">{{item.info}}</view>
+          </view>
+          <view wx:if="{{editor.showAutoCircular}}" class="act-btn act-primary full-btn" bindtap="onAutoCircularTransfer">按第二次点火位置计算圆化量</view>
+        </view>
+
+        <!-- Editor Kind: Advanced & Lesson Multi-Burn RTN Editor -->
+        <view wx:elif="{{editor.kind === 'advanced'}}" class="ed-box">
+          <!-- Burn Tabs Row -->
+          <view wx:if="{{editor.showBurnTabs}}" class="between burn-tabs-bar">
+            <view class="row burn-tabs">
+              <view
+                wx:for="{{editor.burnTabs}}"
+                wx:key="id"
+                class="burn-tab {{item.active ? 'burn-tab-on' : ''}}"
+                data-id="{{item.id}}"
+                bindtap="onSelectBurnTab"
+              >
+                <text class="mono">{{item.label}}</text>
+                <text class="burn-tab-sub mono">{{item.sub}}</text>
+              </view>
+            </view>
+            <view wx:if="{{editor.canAddBurn}}" class="act-btn" bindtap="onAddBurn">+ 新增脉冲</view>
+          </view>
+
+          <view class="between burn-head">
+            <view class="row">
+              <text class="ed-title">{{editor.burnTitle}}</text>
+              <text class="burn-meta mono">{{editor.burnTimeText}} {{editor.burnFuelText}}</text>
+            </view>
+            <view wx:if="{{editor.canDeleteBurn}}" class="del-btn" bindtap="onDeleteBurn">删除</view>
+          </view>
+
+          <!-- Timing Mode Chips -->
+          <scroll-view wx:if="{{editor.timingOptions.length}}" class="timing-scroll" scroll-x="true" enhanced="true" show-scrollbar="false">
+            <view class="timing-row">
+              <view
+                wx:for="{{editor.timingOptions}}"
+                wx:key="mode"
+                class="timing-pill {{item.active ? 'timing-on' : ''}}"
+                data-mode="{{item.mode}}"
+                bindtap="onSelectTiming"
+              >{{item.label}}</view>
+            </view>
+          </scroll-view>
+
+          <!-- Custom Time Slider -->
+          <view wx:if="{{editor.customTimeField}}" class="ch-card ch-amber">
+            <view class="between ch-head">
+              <text class="ch-lbl">{{editor.customTimeField.label}}</text>
+              <text class="ch-val mono">{{editor.customTimeField.valueText}} s</text>
+            </view>
+            <slider
+              class="ch-slider"
+              min="{{editor.customTimeField.sMin}}"
+              max="{{editor.customTimeField.sMax}}"
+              step="{{editor.customTimeField.sStep}}"
+              value="{{editor.customTimeField.sVal}}"
+              activeColor="#fbbf24"
+              backgroundColor="#1d2d44"
+              block-size="18"
+              data-key="customTime"
+              data-scale="{{editor.customTimeField.sScale}}"
+              bindchanging="onAdvSlider"
+              bindchange="onAdvSlider"
+            />
+          </view>
+
+          <!-- Pre-Burn Delay Slider (Lunar / Planetary Pro) -->
+          <view wx:if="{{editor.delayField}}" class="ch-card ch-amber">
+            <view class="between ch-head">
+              <text class="ch-lbl">{{editor.delayField.label}}</text>
+              <text class="ch-val mono">{{editor.delayField.valueText}} s</text>
+            </view>
+            <slider
+              class="ch-slider"
+              min="{{editor.delayField.sMin}}"
+              max="{{editor.delayField.sMax}}"
+              step="{{editor.delayField.sStep}}"
+              value="{{editor.delayField.sVal}}"
+              activeColor="#fbbf24"
+              backgroundColor="#1d2d44"
+              block-size="18"
+              data-key="delay"
+              data-scale="{{editor.delayField.sScale}}"
+              bindchanging="onAdvSlider"
+              bindchange="onAdvSlider"
+            />
+          </view>
+
+          <!-- RTN Delta-V Channels -->
+          <view wx:for="{{editor.channels}}" wx:key="key" class="ch-card ch-{{item.accent}}">
+            <view class="between ch-head">
+              <text class="ch-lbl">{{item.label}}</text>
+              <view class="row">
+                <input
+                  class="ch-input mono"
+                  type="digit"
+                  value="{{item.valueText}}"
+                  data-key="{{item.key}}"
+                  data-min="{{item.min}}"
+                  data-max="{{item.max}}"
+                  bindblur="onAdvInput"
+                  bindconfirm="onAdvInput"
+                />
+                <text class="ch-unit">{{item.unit}}</text>
+              </view>
+            </view>
+            <slider
+              class="ch-slider"
+              min="{{item.sMin}}"
+              max="{{item.sMax}}"
+              step="{{item.sStep}}"
+              value="{{item.sVal}}"
+              activeColor="{{item.accent === 'rose' ? '#fb7185' : item.accent === 'violet' ? '#a78bfa' : '#56e5d2'}}"
+              backgroundColor="#1d2d44"
+              block-size="18"
+              data-key="{{item.key}}"
+              data-scale="{{item.sScale}}"
+              bindchanging="onAdvSlider"
+              bindchange="onAdvSlider"
+            />
+            <view class="between scale-lbls mono">
+              <text>{{item.min}}</text>
+              <text>{{item.mid}}</text>
+              <text>{{item.max}}</text>
+            </view>
+            <view wx:if="{{item.nudges.length}}" class="nudge-row">
+              <view
+                wx:for="{{item.nudges}}"
+                wx:for-item="n"
+                wx:key="label"
+                class="nudge-btn mono"
+                data-key="{{item.key}}"
+                data-delta="{{n.delta}}"
+                data-min="{{item.min}}"
+                data-max="{{item.max}}"
+                data-digits="{{item.digits}}"
+                bindtap="onAdvNudge"
+              >{{n.label}}</view>
+            </view>
+          </view>
+
+          <!-- Helper Actions -->
+          <view class="row ed-btn-row">
+            <view wx:if="{{editor.showFineZoom}}" class="act-btn {{editor.fineZoomOn ? 'act-primary' : ''}}" bindtap="onToggleFineZoom">{{editor.fineZoomLabel}}</view>
+            <view wx:if="{{editor.showCompensate}}" class="act-btn act-primary" bindtap="onPlaneCompensate">按当前 N、R 补偿横向速度</view>
+            <view wx:if="{{editor.showLunarCircular}}" class="act-btn act-primary" bindtap="onSolveLunarB2">按近月速率计算制动量</view>
+            <view wx:if="{{editor.showPlanetaryBrake}}" class="act-btn act-primary" bindtap="onSolvePlanetaryB2">按近心速率计算捕获制动</view>
+          </view>
+        </view>
+      </view>
+
+      <!-- ================= TAB 2: TELEMETRY & CHARTS ================= -->
+      <view wx:elif="{{activeTab === 'telemetry'}}" class="tab-body">
+        <view class="hint-card">
+          <text class="hint-tag">任务提示</text>
+          <text class="hint-txt">{{teaching.hint}}</text>
+        </view>
+
+        <!-- Reentry Event Jump Chips -->
+        <view wx:if="{{telemetry && telemetry.returnEvents.length}}" class="ev-card">
+          <view class="between">
+            <text class="ed-sub">返回过程关键节点（点击跳转）</text>
+            <text wx:if="{{telemetry.liveAir}}" class="mono text-soft">动压/展开 {{telemetry.liveAir}}</text>
+          </view>
+          <view class="ev-grid">
+            <view
+              wx:for="{{telemetry.returnEvents}}"
+              wx:key="name"
+              class="ev-chip {{item.active ? 'ev-chip-on' : ''}}"
+              data-time="{{item.time}}"
+              bindtap="onReturnEventTap"
+            >
+              <text>{{item.name}}</text>
+              <text class="mono ev-t">{{item.timeText}}</text>
+            </view>
+          </view>
+        </view>
+
+        <!-- 2D Interactive Profile Chart -->
+        <view wx:if="{{teaching.chartType !== 'none'}}" class="chart-card">
+          <view class="between chart-head">
+            <text class="ed-sub">{{teaching.chartType === 'debris' ? '碎片相对距离曲线 (点击跳转)' : teaching.chartType === 'return' ? '入界后过载与气动加热曲线' : '轨道高度剖面曲线 (点击跳转)'}}</text>
+          </view>
+          <canvas
+            type="2d"
+            id="chartCanvas"
+            class="chart-canvas"
+            bindtap="onChartTap"
+          ></canvas>
+        </view>
+
+        <!-- Scenario Summary Stat Cards -->
+        <view wx:if="{{teaching.statCards.length}}" class="stat-grid">
+          <view wx:for="{{teaching.statCards}}" wx:key="label" class="stat-cell">
+            <text class="stat-k">{{item.label}}</text>
+            <text class="stat-v mono">{{item.value}}</text>
+          </view>
+        </view>
+
+        <!-- Celestial Body Scientific Fact Bar -->
+        <view wx:if="{{teaching.factBar}}" class="fact-bar">{{teaching.factBar}}</view>
+      </view>
+
+      <!-- ================= TAB 3: DIAGNOSTICS ================= -->
+      <view wx:elif="{{activeTab === 'analysis'}}" class="tab-body">
+        <view wx:for="{{diagnostics}}" wx:key="title" class="diag-card">
+          <view class="between diag-head">
+            <text class="ed-sub">{{item.title}}</text>
+            <text class="mono text-sky">{{item.badge}}</text>
+          </view>
+          <view wx:for="{{item.rows}}" wx:for-item="r" wx:key="label" class="between diag-row">
+            <text class="text-soft">{{r.label}}</text>
+            <text class="mono {{r.ok === true ? 'text-emerald' : r.ok === false ? 'text-rose' : ''}}">{{r.value}}</text>
+          </view>
+        </view>
+      </view>
+
+      <!-- ================= TAB 4: BRIEF & DEBRIEF ================= -->
+      <view wx:elif="{{activeTab === 'debrief'}}" class="tab-body">
+        <!-- Debrief Result Card (when simulation finished) -->
+        <view wx:if="{{debrief}}" class="debrief-card {{debrief.isLessonStep1 ? (debrief.ready ? 'db-pass' : 'db-fail') : (debrief.passed ? 'db-pass' : 'db-fail')}}">
+          <block wx:if="{{debrief.isLessonStep1}}">
+            <view class="db-title">{{debrief.title}}</view>
+            <view class="db-sum">{{debrief.summary}}</view>
+            <view class="db-detail">{{debrief.detail}}</view>
+            <view class="row ed-btn-row">
+              <view class="act-btn act-primary" bindtap="onLessonStage1Action">{{debrief.ctaLabel}}</view>
+              <view class="act-btn" bindtap="onSettleReplay">重播结算</view>
+            </view>
+          </block>
+          <block wx:else>
+            <view class="between db-top">
+              <view class="col">
+                <view class="row">
+                  <text class="db-title {{debrief.passed ? 'text-emerald' : 'text-rose'}}">{{debrief.title}}</text>
+                  <text wx:if="{{debrief.passed && !debrief.experiment}}" class="db-score mono">经济性 {{debrief.score}}/100</text>
+                </view>
+                <text class="db-sum">{{debrief.summary}}</text>
+              </view>
+              <view class="grade-badge grade-{{debrief.grade}} mono">{{debrief.grade}}</view>
+            </view>
+
+            <view wx:if="{{debrief.dockReview}}" class="dock-review">
+              <view class="ed-sub">对接决策复盘</view>
+              <view wx:for="{{debrief.dockReview}}" wx:key="label" class="between diag-row">
+                <text class="text-soft">{{item.label}}</text>
+                <text class="mono">{{item.value}}</text>
+              </view>
+            </view>
+
+            <view class="c-list">
+              <view wx:for="{{debrief.constraints}}" wx:key="label" class="between c-item {{item.passed ? 'c-ok' : 'c-bad'}}">
+                <view class="col">
+                  <text class="c-lbl">{{item.label}}</text>
+                  <text class="c-tgt">目标 {{item.target}}</text>
+                </view>
+                <view class="col c-right">
+                  <text class="mono {{item.passed ? 'text-emerald' : 'text-rose'}}">{{item.actual}}</text>
+                  <text class="c-diff {{item.passed ? 'text-emerald' : 'text-rose'}}">{{item.diff}}</text>
+                </view>
+              </view>
+            </view>
+
+            <view wx:if="{{debrief.isLessonComplete}}" class="hohmann-box">
+              <view class="hohmann-h">原理揭晓：霍曼转移（Hohmann Transfer）</view>
+              <view class="hohmann-p">你亲手完成的双脉冲变轨正是航天工程中最经典、最省燃料的同面圆轨道转移方案！进入自由实训挑战全部 15 项科目与 24 颗太阳系天体。</view>
+            </view>
+
+            <view class="row ed-btn-row wrap-btns">
+              <view class="act-btn" bindtap="onSettleReplay">重播结算</view>
+              <view class="act-btn" bindtap="onToggleRef">{{showRef ? '隐藏参考轨' : '叠加参考轨'}}</view>
+              <view class="act-btn" bindtap="onResetSim">同题重做</view>
+              <view wx:if="{{debrief.canGoPractice}}" class="act-btn act-primary full-btn" bindtap="onGoPracticeFromLesson">进入自由实训 →</view>
+              <view wx:if="{{debrief.canNextPractice}}" class="act-btn act-primary full-btn" bindtap="onNewRandomMission">挑战下一道随机题</view>
+            </view>
+          </block>
+        </view>
+
+        <!-- Mission Briefing Card -->
+        <view wx:if="{{briefing}}" class="brief-card">
+          <view class="between">
+            <text class="ed-sub">任务简报与硬性约束</text>
+            <text class="seed-pill mono">{{briefing.seed}}</text>
+          </view>
+          <view class="brief-desc">{{briefing.desc}}</view>
+          <view class="target-grid">
+            <view wx:for="{{briefing.cells}}" wx:key="label" class="target-cell tone-{{item.tone}}">
+              <text class="tc-k">{{item.label}}</text>
+              <text class="tc-v mono">{{item.value}}</text>
+            </view>
+          </view>
+        </view>
+      </view>
+    </scroll-view>
+  </view>
+
+  <!-- Quick Scenario Picker Drawer -->
+  <view wx:if="{{showPicker}}" class="modal-mask" bindtap="onClosePicker">
+    <view class="drawer-sheet" catchtap="noop">
+      <view class="between drawer-head">
+        <text class="drawer-title">切换实训场景（15 项）</text>
+        <text class="drawer-close" bindtap="onClosePicker">关闭</text>
+      </view>
+      <scroll-view class="drawer-scroll" scroll-y="true">
+        <view wx:for="{{pickerGroups}}" wx:key="id" class="p-group">
+          <view class="p-glabel">{{item.label}}</view>
+          <view class="p-grid">
+            <view
+              wx:for="{{item.items}}"
+              wx:for-item="sc"
+              wx:key="type"
+              class="p-card {{header.scenarioType === sc.type ? 'p-card-on' : ''}}"
+              data-type="{{sc.type}}"
+              bindtap="onPickScenario"
+            >
+              <view class="row">
+                <view class="body-dot" style="background:{{sc.accent}};"></view>
+                <text class="p-name">{{sc.name}}</text>
+              </view>
+              <text class="p-badge">{{sc.badge}}</text>
+            </view>
+          </view>
+        </view>
+      </scroll-view>
+    </view>
+  </view>
+
+  <!-- Seed Input Modal -->
+  <view wx:if="{{showSeedModal}}" class="modal-mask center-mask" bindtap="onCloseSeedModal">
+    <view class="seed-modal card" catchtap="noop">
+      <view class="seed-m-title">载入指定题号</view>
+      <view class="ed-note">使用相同的场景、难度与题号可复现完全一致的初始轨道。</view>
+      <input
+        class="seed-m-input mono"
+        value="{{seedInputVal}}"
+        maxlength="32"
+        placeholder="输入题号如 TRA-E-1024"
+        bindinput="onSeedInput"
+        bindconfirm="onConfirmSeed"
+      />
+      <view class="row ed-btn-row">
+        <view class="act-btn" bindtap="onCloseSeedModal">取消</view>
+        <view class="act-btn act-primary" bindtap="onConfirmSeed">确认载入</view>
+      </view>
+    </view>
+  </view>
+</view>

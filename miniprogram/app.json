@@ -1,0 +1,33 @@
+{
+  "pages": [
+    "pages/home/home",
+    "pages/guide/guide"
+  ],
+  "subpackages": [
+    {
+      "root": "packages/sim",
+      "name": "sim",
+      "pages": [
+        "pages/workbench/workbench"
+      ]
+    }
+  ],
+  "preloadRule": {
+    "pages/home/home": {
+      "network": "all",
+      "packages": ["sim"]
+    }
+  },
+  "window": {
+    "navigationBarBackgroundColor": "#070d17",
+    "navigationBarTitleText": "近地点 · 轨道机动实训台",
+    "navigationBarTextStyle": "white",
+    "backgroundColor": "#070d17",
+    "backgroundTextStyle": "light",
+    "backgroundColorTop": "#070d17",
+    "backgroundColorBottom": "#070d17"
+  },
+  "style": "v2",
+  "lazyCodeLoading": "requiredComponents",
+  "sitemapLocation": "sitemap.json"
+}

@@ -1,0 +1,150 @@
+<view class="home-page">
+  <!-- Brand Masthead -->
+  <view class="masthead between">
+    <view class="row brand-row">
+      <image class="brand-logo" src="/assets/logo.png" mode="aspectFit" />
+      <view class="col">
+        <view class="row brand-title-row">
+          <text class="brand-name">近地点</text>
+          <text class="brand-tag mono">MCC · 3D</text>
+        </view>
+        <text class="brand-sub">航天轨道机动三维实训台</text>
+      </view>
+    </view>
+    <view class="guide-btn" bindtap="onOpenGuide">操作指南</view>
+  </view>
+
+  <!-- Guided Lesson Hero Card -->
+  <view class="lesson-hero card" bindtap="onStartLesson">
+    <view class="between">
+      <view class="row">
+        <view class="led-dot"></view>
+        <text class="lesson-kicker mono">LESSON 01 · 引导课程</text>
+      </view>
+      <text class="chip chip-active">{{hasLessonProgress ? '继续第 ' + lessonStage + ' 步' : '推荐入门'}}</text>
+    </view>
+    <view class="lesson-title">霍曼转移 · 圆轨道升轨</view>
+    <view class="lesson-route mono">400 km → 600 km <text class="lesson-tol">容差 ±10 km</text></view>
+    <view class="lesson-desc">从零掌握轨道力学核心：先施加 +T 脉冲抬升远地点，滑行半圈后再施加圆化脉冲完成入轨。</view>
+    <view class="lesson-steps row">
+      <view class="step-pill {{lessonStage >= 1 ? 'step-on' : ''}}">1 抬升远地点</view>
+      <view class="step-line"></view>
+      <view class="step-pill {{lessonStage >= 2 ? 'step-on' : ''}}">2 远地点圆化</view>
+      <view class="step-line"></view>
+      <view class="step-pill {{lessonStage >= 3 ? 'step-on' : ''}}">3 原理揭晓</view>
+    </view>
+    <view class="lesson-cta">进入三维实训工作台 →</view>
+  </view>
+
+  <!-- Mission Library Section Header & Filter Tabs -->
+  <view class="section-head between">
+    <view class="row">
+      <text class="section-title">自由实训场景库</text>
+      <text class="section-count mono">{{totalCount}} 项科目</text>
+    </view>
+    <text class="text-soft section-note">入门 / 进阶双模式</text>
+  </view>
+
+  <scroll-view class="filter-scroll" scroll-x="true" enable-flex="true" enhanced="true" show-scrollbar="false">
+    <view class="filter-row">
+      <view
+        wx:for="{{filters}}"
+        wx:key="id"
+        class="filter-pill {{activeGroup === item.id ? 'filter-pill-on' : ''}}"
+        data-id="{{item.id}}"
+        bindtap="onFilterTap"
+      >{{item.label}}</view>
+    </view>
+  </scroll-view>
+
+  <!-- Grouped Mission Cards -->
+  <view wx:for="{{groups}}" wx:key="id" class="group-block">
+    <view class="group-label row">
+      <view class="group-bar"></view>
+      <text>{{item.label}}</text>
+    </view>
+
+    <view class="mission-list">
+      <view
+        wx:for="{{item.items}}"
+        wx:for-item="m"
+        wx:key="type"
+        class="mission-card card {{m.isCurrent ? 'mission-card-current' : ''}}"
+        data-type="{{m.type}}"
+        bindtap="onSelectMission"
+      >
+        <view class="mission-top between">
+          <view class="row">
+            <view class="mission-dot" style="background:{{m.accent}};box-shadow:0 0 12rpx {{m.accent}};"></view>
+            <text class="mission-code mono" style="color:{{m.accent}};">{{m.code}}</text>
+          </view>
+          <view class="row mission-badges">
+            <text wx:if="{{m.isCurrent}}" class="status-tag status-cur">当前</text>
+            <text wx:elif="{{m.hasDraft}}" class="status-tag status-draft">已暂存</text>
+            <text class="badge-tag">{{m.badge}}</text>
+          </view>
+        </view>
+        <view class="mission-name">{{m.name}}</view>
+        <view class="mission-obj">{{m.objective}}</view>
+        <view class="mission-train">
+          <text class="train-k">训练要点</text>
+          <text class="train-v">{{m.training}}</text>
+        </view>
+
+        <!-- Quick Solar Body Chips for Planet & Moon cards -->
+        <scroll-view
+          wx:if="{{m.type === 'planet'}}"
+          class="body-scroll"
+          scroll-x="true"
+          enhanced="true"
+          show-scrollbar="false"
+          catchtap="noop"
+        >
+          <view class="body-row">
+            <view
+              wx:for="{{planets}}"
+              wx:for-item="b"
+              wx:key="id"
+              class="body-chip {{activePlanetId === b.id ? 'body-chip-on' : ''}}"
+              data-kind="planet"
+              data-body="{{b.id}}"
+              catchtap="onSelectSolarBody"
+            >
+              <view class="b-dot" style="background:{{b.accent}};"></view>
+              <text>{{b.short}}</text>
+            </view>
+          </view>
+        </scroll-view>
+
+        <scroll-view
+          wx:if="{{m.type === 'moon'}}"
+          class="body-scroll"
+          scroll-x="true"
+          enhanced="true"
+          show-scrollbar="false"
+          catchtap="noop"
+        >
+          <view class="body-row">
+            <view
+              wx:for="{{moons}}"
+              wx:for-item="b"
+              wx:key="id"
+              class="body-chip {{activeMoonId === b.id ? 'body-chip-on' : ''}}"
+              data-kind="moon"
+              data-body="{{b.id}}"
+              catchtap="onSelectSolarBody"
+            >
+              <view class="b-dot" style="background:{{b.accent}};"></view>
+              <text>{{b.short}}</text>
+            </view>
+          </view>
+        </scroll-view>
+      </view>
+    </view>
+  </view>
+
+  <view class="home-footer">
+    <text class="mono">PERIGEE ORBITAL TRAINER · 15 MISSIONS · 24 SOLAR BODIES</text>
+    <text class="footer-sub">三维确定性物理内核 · 离线高清行星渲染 · 全科目结算动画</text>
+  </view>
+</view>

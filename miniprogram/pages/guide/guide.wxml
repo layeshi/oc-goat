@@ -1,0 +1,35 @@
+<view class="guide-page">
+  <view class="guide-brand card row">
+    <image class="guide-logo" src="/assets/logo.png" mode="aspectFit" />
+    <view class="col">
+      <text class="guide-b-title">近地点 · 轨道机动实训台</text>
+      <text class="guide-b-sub">霍曼奥伯特星标 · 3D 航天轨道力学实训系统</text>
+    </view>
+  </view>
+
+  <view class="rtn-banner card">
+    <view class="rtn-title">RTN 轨道坐标系图例</view>
+    <view class="rtn-grid">
+      <view class="rtn-item">
+        <text class="rtn-axis mono text-cyan">+T 横向</text>
+        <text class="rtn-desc">轨道面内垂直于半径，圆轨上与速度同向</text>
+      </view>
+      <view class="rtn-item">
+        <text class="rtn-axis mono text-rose">+R 径向</text>
+        <text class="rtn-desc">由天体中心指向航天器外侧</text>
+      </view>
+      <view class="rtn-item">
+        <text class="rtn-axis mono text-violet">+N 法向</text>
+        <text class="rtn-desc">沿轨道角动量方向，用于改变倾角</text>
+      </view>
+    </view>
+  </view>
+
+  <view wx:for="{{sections}}" wx:key="title" class="guide-card card">
+    <view class="guide-h">{{item.title}}</view>
+    <view wx:for="{{item.items}}" wx:for-item="line" wx:key="*this" class="guide-p">
+      <text class="guide-bullet">•</text>
+      <text class="guide-text">{{line}}</text>
+    </view>
+  </view>
+</view>

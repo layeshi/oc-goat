@@ -1,0 +1,105 @@
+.guide-page {
+  min-height: 100vh;
+  padding: 24rpx 28rpx 48rpx;
+  background: #070d17;
+  display: flex;
+  flex-direction: column;
+  gap: 20rpx;
+}
+
+.guide-brand {
+  padding: 20rpx 24rpx;
+  gap: 18rpx;
+  border-color: rgba(126, 252, 232, 0.35);
+}
+
+.guide-logo {
+  width: 76rpx;
+  height: 76rpx;
+  border-radius: 18rpx;
+  flex-shrink: 0;
+}
+
+.guide-b-title {
+  font-size: 30rpx;
+  font-weight: 800;
+  color: #f3f9ff;
+}
+
+.guide-b-sub {
+  font-size: 22rpx;
+  color: #8aa4c0;
+  margin-top: 4rpx;
+}
+
+.rtn-banner {
+  padding: 22rpx 24rpx;
+  border-color: rgba(86, 229, 210, 0.38);
+}
+
+.rtn-title {
+  font-size: 27rpx;
+  font-weight: 700;
+  color: #f0f8ff;
+  margin-bottom: 14rpx;
+}
+
+.rtn-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 10rpx;
+}
+
+.rtn-item {
+  display: flex;
+  flex-direction: row;
+  align-items: baseline;
+  gap: 16rpx;
+}
+
+.rtn-axis {
+  width: 140rpx;
+  flex-shrink: 0;
+  font-weight: 700;
+  font-size: 24rpx;
+}
+
+.rtn-desc {
+  font-size: 23rpx;
+  color: #a9c0d8;
+}
+
+.guide-card {
+  padding: 22rpx 24rpx;
+}
+
+.guide-h {
+  font-size: 28rpx;
+  font-weight: 700;
+  color: #66c4ff;
+  margin-bottom: 14rpx;
+}
+
+.guide-p {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 10rpx;
+  margin-bottom: 10rpx;
+}
+
+.guide-p:last-child {
+  margin-bottom: 0;
+}
+
+.guide-bullet {
+  color: #56e5d2;
+  font-weight: 700;
+}
+
+.guide-text {
+  flex: 1;
+  font-size: 24rpx;
+  color: #cdddf0;
+  line-height: 1.55;
+}

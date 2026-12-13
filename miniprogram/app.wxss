@@ -1,0 +1,127 @@
+/* 近地点 · 轨道机动实训台 — 深空测控终端设计系统 */
+page {
+  background-color: #070d17;
+  color: #e6f0fb;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+  font-size: 26rpx;
+  line-height: 1.45;
+  box-sizing: border-box;
+}
+
+view, text, scroll-view, button, input {
+  box-sizing: border-box;
+}
+
+.mono {
+  font-family: "SF Mono", Menlo, Consolas, "Courier New", monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Avionics surfaces & borders */
+.card {
+  background: linear-gradient(180deg, rgba(16, 26, 42, 0.96), rgba(11, 18, 31, 0.98));
+  border: 1rpx solid rgba(56, 86, 122, 0.42);
+  border-radius: 20rpx;
+}
+
+.panel-inset {
+  background: rgba(6, 12, 22, 0.85);
+  border: 1rpx solid rgba(45, 67, 96, 0.45);
+  border-radius: 14rpx;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6rpx 16rpx;
+  border-radius: 999rpx;
+  font-size: 22rpx;
+  font-weight: 600;
+  border: 1rpx solid rgba(72, 106, 146, 0.45);
+  background: rgba(15, 25, 42, 0.85);
+  color: #b7cde4;
+}
+
+.chip-active {
+  background: rgba(86, 229, 210, 0.16);
+  border-color: rgba(86, 229, 210, 0.65);
+  color: #7bf5e4;
+}
+
+.chip-good {
+  background: rgba(16, 185, 129, 0.16);
+  border-color: rgba(52, 211, 153, 0.55);
+  color: #6ee7b7;
+}
+
+.chip-warn {
+  background: rgba(245, 158, 11, 0.16);
+  border-color: rgba(251, 191, 36, 0.55);
+  color: #fcd34d;
+}
+
+.chip-danger {
+  background: rgba(244, 63, 94, 0.18);
+  border-color: rgba(251, 113, 133, 0.6);
+  color: #fda4af;
+}
+
+.btn-reset {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: none;
+  line-height: inherit;
+  color: inherit;
+  font-size: inherit;
+}
+.btn-reset::after {
+  border: none;
+}
+
+.row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+
+.between {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.col {
+  display: flex;
+  flex-direction: column;
+}
+
+.text-soft {
+  color: #8ba3be;
+}
+
+.text-cyan {
+  color: #56e5d2;
+}
+
+.text-sky {
+  color: #66c4ff;
+}
+
+.text-amber {
+  color: #fbbf24;
+}
+
+.text-emerald {
+  color: #34d399;
+}
+
+.text-rose {
+  color: #fb7185;
+}
+
+.text-violet {
+  color: #c4b5fd;
+}
