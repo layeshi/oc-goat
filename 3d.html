@@ -7608,6 +7608,7 @@ lucide/dist/esm/lucide.js:
         principleQuizChoice: null,
         principleFoldState: { prompts: false, quiz: false, formulas: false },
         constraintsCollapsed: false,
+        replayMode: false,
         rafId: null
       };
 
@@ -14489,12 +14490,14 @@ lucide/dist/esm/lucide.js:
         $('tabPanelAnswer').classList.toggle('hidden', !isAns);
         if (isPrin && isOpen) {
           renderPrinciplePanel(true);
+          window.__PERIGEE_BRIDGE__?._emit?.('auxiliary', { kind: 'principle' });
         }
         if (isAns && isOpen) {
           const ap = $('answerPanel');
           ap.innerHTML = answerMarkup(state.scenario);
           ap.hidden = false;
           ap.querySelector('[data-open-principle]')?.addEventListener('click', () => setActiveTab('principle', true));
+          window.__PERIGEE_BRIDGE__?._emit?.('auxiliary', { kind: 'answer' });
         }
         const hint = $('inspectorBarHint');
         if (hint) hint.textContent = isOpen ? '点击画布或按 Esc 收起' : '展开宽幅图表与复盘';
@@ -14534,6 +14537,14 @@ lucide/dist/esm/lucide.js:
         resetScenarioCamera();
         renderAllUI();
         if (keepPrinciple) setActiveTab('principle', true);
+        window.__PERIGEE_BRIDGE__?._emit?.('taskLoaded', {
+          mode: state.mode,
+          scenarioType: state.scenarioType,
+          difficulty: state.difficulty,
+          seed: state.scenario?.seed || '',
+          bodyId: state.scenario?.bodyId || null,
+          lessonStage: state.lessonStage
+        });
       }
 
       function loadPracticeMode(type = state.scenarioType, difficulty = state.difficulty, customSeed = null, bodyId = null) {
@@ -14568,6 +14579,14 @@ lucide/dist/esm/lucide.js:
         resetScenarioCamera();
         renderAllUI();
         if (keepPrinciple) setActiveTab('principle', true);
+        window.__PERIGEE_BRIDGE__?._emit?.('taskLoaded', {
+          mode: state.mode,
+          scenarioType: state.scenarioType,
+          difficulty: state.difficulty,
+          seed: state.scenario?.seed || '',
+          bodyId: state.scenario?.bodyId || null,
+          lessonStage: state.lessonStage
+        });
         return true;
       }
 
@@ -15812,6 +15831,17 @@ lucide/dist/esm/lucide.js:
 
       function resetToPlanning() {
         stopSettlement(false);
+        if (state.replayMode) {
+          state.simStatus = 'paused';
+          state.simTime = 0;
+          state.confirmedDockGateCount = 0;
+          dom.debriefPanel.classList.add('hidden');
+          dom.debriefDot.classList.add('hidden');
+          updatePlaybackButtons();
+          updateSatellite3D();
+          updateHUD();
+          return;
+        }
         state.simStatus = 'planning';
         state.simTime = 0;
         state.confirmedDockGateCount = 0;
@@ -15839,9 +15869,10 @@ lucide/dist/esm/lucide.js:
             return;
           }
         }
+        const completedLessonStage = state.mode === 'lesson' ? state.lessonStage : null;
         state.simStatus = 'finished';
         state.simTime=playbackEnd();
-        if (state.mode === 'lesson' && state.lessonStage === 2 && state.simResult.passed) {state.lessonStage = 3;refreshPlan()}
+        if (!state.replayMode && state.mode === 'lesson' && state.lessonStage === 2 && state.simResult.passed) {state.lessonStage = 3;refreshPlan()}
         updatePlaybackButtons();
         renderWorkbenchHeader();
         renderDebrief();
@@ -15854,6 +15885,31 @@ lucide/dist/esm/lucide.js:
         updateSatellite3D();
         updateHUD();
         startSettlement();
+        window.__PERIGEE_BRIDGE__?._emit?.('simulationFinished', {
+          source: (opts && opts.source) || 'normal',
+          replayMode: !!state.replayMode,
+          mode: state.mode,
+          lessonStage: completedLessonStage,
+          scenarioType: state.scenarioType,
+          scenarioName: SCENARIO_META[state.scenarioType]?.name || state.scenarioType,
+          difficulty: state.difficulty,
+          seed: state.scenario?.seed || '',
+          bodyId: state.scenario?.bodyId || null,
+          bodyName: state.scenario?.body?.name || null,
+          controlMode: state.control,
+          holdAtGates: !!state.holdAtGates,
+          burns: JSON.parse(JSON.stringify(state.burns || [])),
+          simResult: state.simResult,
+          diagnosis: diagnosePrinciple(state.scenario, state.simResult, state.burns, {
+            mode: state.mode,
+            lessonStage: completedLessonStage,
+            control: state.control
+          }),
+          constraintsView: buildMissionConstraintsView(state.scenario, state.simResult, {
+            mode: state.mode,
+            lessonStage: completedLessonStage
+          })
+        });
       }
 
       function computeCounterfactualDiagnosis() {
@@ -16367,6 +16423,7 @@ lucide/dist/esm/lucide.js:
         $('missionGrid').scrollTop=0;
       }
       function openLibrary(){
+        if(state.replayMode){showToast('当前处于训练回放只读模式，请先退出回放或基于此方案再次训练');return;}
         if(state.simStatus==='running')pauseSimulation();
         drawLibrary(-1);
         picker.showModal();
@@ -16386,6 +16443,14 @@ lucide/dist/esm/lucide.js:
         }
         dom.debriefPanel.classList.add('hidden');dom.debriefDot.classList.add('hidden');
         setActiveTab('planner',false);recomputeAll();resetScenarioCamera();renderAllUI();
+        window.__PERIGEE_BRIDGE__?._emit?.('taskLoaded', {
+          mode: state.mode,
+          scenarioType: state.scenarioType,
+          difficulty: state.difficulty,
+          seed: state.scenario?.seed || '',
+          bodyId: state.scenario?.bodyId || null,
+          lessonStage: state.lessonStage
+        });
       }
       $('missionGrid').onclick=e=>{
         const type=e.target.closest('[data-sc-type]')?.dataset.scType;
@@ -16400,6 +16465,7 @@ lucide/dist/esm/lucide.js:
         if(innerWidth<=900)window.scrollTo(0,0);
       };
       function switchMode(mode){
+        if(state.replayMode){showToast('当前处于训练回放只读模式，请先退出回放或基于此方案再次训练');return;}
         if(mode==='practice')return openLibrary();
         if(state.mode===mode)return;
         storedModes.practice=snapshotPlan();
@@ -16408,6 +16474,10 @@ lucide/dist/esm/lucide.js:
         else loadLessonMode(1);
       }
       function beginEdit(){
+        if(state.replayMode){
+          showToast('当前处于训练回放只读模式，请先点击「基于此方案再次训练」');
+          return;
+        }
         stopSettlement(false);
         if(state.mode==='lesson'&&state.lessonStage===3){state.lessonStage=2;renderWorkbenchHeader()}
         if(state.simStatus!=='planning'){
@@ -16934,6 +17004,7 @@ lucide/dist/esm/lucide.js:
         panel.innerHTML=answerMarkup(state.scenario);
         panel.querySelector('[data-open-principle]')?.addEventListener('click',()=>setActiveTab('principle',true));
         setActiveTab('answer',true);
+        window.__PERIGEE_BRIDGE__?._emit?.('auxiliary', { kind: 'answer' });
       }
 
       function renderDebrief() {
@@ -17461,13 +17532,14 @@ lucide/dist/esm/lucide.js:
       dom.btnQuickSim.addEventListener('click',()=>{
         if(state.simStatus==='running')pauseSimulation();
         else if(pendingDockGateAtPause()){confirmCurrentDockGateAndResume();if(innerWidth<=900)window.scrollTo(0,0)}
-        else if(state.simStatus==='finished'&&firstStep()&&stepReady())loadLessonMode(2);
+        else if(!state.replayMode&&state.simStatus==='finished'&&firstStep()&&stepReady())loadLessonMode(2);
         else {startSimulation();if(innerWidth<=900)window.scrollTo(0,0)}
       });
       dom.btnPauseSim.addEventListener('click', pauseSimulation);
       dom.btnResetSim.addEventListener('click', resetToPlanning);
 
       dom.btnAddBurn.addEventListener('click', () => {
+        if (state.replayMode) { showToast('当前处于训练回放只读模式，请先点击「基于此方案再次训练」'); return; }
         if (!isPro() || isMission() || isDock() || isLunar() || isPlanetary() || isReturn() || state.burns.length >= 4) return;
         beginEdit();
         const newId = `b-${Date.now()}`;
@@ -17527,7 +17599,7 @@ lucide/dist/esm/lucide.js:
         }
         state.simTime=t;
         if(state.moonView&&t<state.simResult.encounter.t-1800)setMoonView(false);
-        if(t>=(isLanding()||state.scenario.type==='asteroid'?playbackEnd()-.00001:Math.floor(playbackEnd()))){finishSimulation();return}
+        if(t>=(isLanding()||state.scenario.type==='asteroid'?playbackEnd()-.00001:Math.floor(playbackEnd()))){finishSimulation({source:'scrub'});return}
         if(settlement.active)stopSettlement(false);
         if (state.simStatus === 'finished'||state.simStatus === 'planning') { state.simStatus = 'paused'; updatePlaybackButtons(); }
         updateSatellite3D(); updateHUD();
@@ -17639,6 +17711,7 @@ lucide/dist/esm/lucide.js:
       dom.btnCloseGlossary.onclick=()=>guide(false);
       dom.glossaryModal.onclick=e=>{if(e.target===dom.glossaryModal)guide(false)};
       window.addEventListener('keydown', e => {
+        if(document.body.dataset.platformModal==='open')return;
         if(picker.open)return;
         if(!dom.glossaryModal.classList.contains('hidden')){if(e.key==='Escape')guide(false);return}
         if(e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;
@@ -17648,7 +17721,7 @@ lucide/dist/esm/lucide.js:
         if (isTextInputActive(document.activeElement)) return;
         if(e.code==='Space'&&document.activeElement.tagName==='BUTTON'&&document.activeElement.matches(':focus-visible'))return;
         if (e.code === 'Space') { e.preventDefault(); if (state.simStatus === 'running') pauseSimulation(); else startSimulation(); }
-        else if (e.key === 'r' || e.key === 'R') resetToPlanning();
+        else if (e.key === 'r' || e.key === 'R') { if (state.replayMode) { stopSettlement(false); state.simTime = 0; startSimulation(); } else resetToPlanning(); }
         else if (e.key === '1') { if(settlement.active)stopSettlement(true); setCameraMode('3d', true); }
         else if (e.key === '2') { if(settlement.active)stopSettlement(true); setCameraMode('top', true); }
         else if (e.key === '3') { if(settlement.active)stopSettlement(true); setCameraMode('side', true); }
@@ -17657,12 +17730,228 @@ lucide/dist/esm/lucide.js:
         else if(e.key.toLowerCase()==='c')toggleCinema();
       });
 
+      const _bridgeListeners = new Map();
+      function _cloneJSON(val) {
+        return val === undefined ? undefined : JSON.parse(JSON.stringify(val));
+      }
+      function _buildScenarioForRecord(spec) {
+        if (spec.mode === 'lesson') return createLesson1Scenario();
+        return generateVerifiedScenario(
+          spec.scenarioType,
+          spec.difficulty || 'easy',
+          spec.seed || null,
+          spec.bodyId || null
+        );
+      }
+      window.__PERIGEE_BRIDGE__ = {
+        KERNEL_VERSION: '2026.12.1',
+        ready: false,
+        on(event, fn) {
+          if (typeof fn !== 'function') return;
+          if (!_bridgeListeners.has(event)) _bridgeListeners.set(event, new Set());
+          _bridgeListeners.get(event).add(fn);
+        },
+        off(event, fn) {
+          _bridgeListeners.get(event)?.delete(fn);
+        },
+        _emit(event, payload) {
+          const set = _bridgeListeners.get(event);
+          if (!set) return;
+          for (const fn of set) {
+            try { fn(payload); } catch (err) { console.error('[bridge]', event, err); }
+          }
+        },
+        getCatalog() {
+          return {
+            scenarios: _cloneJSON(SCENARIO_META),
+            bodies: _cloneJSON(SOLAR_BODY_LIST)
+          };
+        },
+        getState() {
+          return {
+            mode: state.mode,
+            lessonStage: state.lessonStage,
+            scenarioType: state.scenarioType,
+            difficulty: state.difficulty,
+            seed: state.scenario?.seed || '',
+            bodyId: state.scenario?.bodyId || null,
+            bodyName: state.scenario?.body?.name || null,
+            control: state.control,
+            holdAtGates: !!state.holdAtGates,
+            burns: _cloneJSON(state.burns || []),
+            simStatus: state.simStatus,
+            simTime: state.simTime,
+            replayMode: !!state.replayMode,
+            simResult: state.simResult,
+            scenario: state.scenario
+          };
+        },
+        captureWorkbenchSnapshot() {
+          return {
+            mode: state.mode,
+            lessonStage: state.lessonStage,
+            scenarioType: state.scenarioType,
+            difficulty: state.difficulty,
+            seed: state.scenario?.seed || '',
+            bodyId: state.scenario?.bodyId || null,
+            control: state.control,
+            holdAtGates: !!state.holdAtGates,
+            burns: _cloneJSON(state.burns || []),
+            savedPlan: _cloneJSON(state.savedPlan),
+            selectedBurnId: state.selectedBurnId,
+            simStatus: state.simStatus,
+            simTime: state.simTime,
+            cameraMode: state.cameraMode
+          };
+        },
+        restoreWorkbenchSnapshot(snap) {
+          if (!snap) return false;
+          stopSettlement(false);
+          state.replayMode = false;
+          delete document.body.dataset.replay;
+          const sc = _buildScenarioForRecord(snap);
+          state.mode = snap.mode === 'lesson' ? 'lesson' : 'practice';
+          state.scenarioType = sc.type;
+          state.difficulty = sc.difficulty;
+          state.lessonStage = state.mode === 'lesson' ? (snap.lessonStage || 1) : 1;
+          state.scenario = sc;
+          if ((sc.type === 'planet' || sc.type === 'moon') && sc.bodyId) {
+            state.selectedBodies[sc.type] = sc.bodyId;
+          }
+          state.control = snap.control === 'pro' ? 'pro' : 'basic';
+          state.holdAtGates = !!snap.holdAtGates;
+          state.burns = _cloneJSON(snap.burns || initialPlan(sc));
+          state.savedPlan = _cloneJSON(snap.savedPlan ?? null);
+          state.selectedBurnId = snap.selectedBurnId || state.burns[0]?.id || null;
+          state.showReference = false;
+          state.planetCloseView = false;
+          state.simStatus = 'planning';
+          state.simTime = 0;
+          state.confirmedDockGateCount = 0;
+          dom.debriefPanel.classList.add('hidden');
+          dom.debriefDot.classList.add('hidden');
+          setActiveTab('planner', false);
+          recomputeAll();
+          resetScenarioCamera();
+          renderAllUI();
+          window.__PERIGEE_BRIDGE__._emit('taskLoaded', {
+            mode: state.mode,
+            scenarioType: state.scenarioType,
+            difficulty: state.difficulty,
+            seed: state.scenario?.seed || '',
+            bodyId: state.scenario?.bodyId || null,
+            lessonStage: state.lessonStage
+          });
+          return true;
+        },
+        enterReplay(record) {
+          if (!record) return { ok: false, error: '无效的训练记录' };
+          stopSettlement(false);
+          const sc = _buildScenarioForRecord({
+            mode: record.mode,
+            scenarioType: record.scenarioType,
+            difficulty: record.difficulty,
+            seed: record.seed,
+            bodyId: record.bodyId
+          });
+          state.mode = record.mode === 'lesson' ? 'lesson' : 'practice';
+          state.scenarioType = sc.type;
+          state.difficulty = sc.difficulty;
+          state.lessonStage = state.mode === 'lesson' ? (record.lessonStage || 1) : 1;
+          state.scenario = sc;
+          if ((sc.type === 'planet' || sc.type === 'moon') && sc.bodyId) {
+            state.selectedBodies[sc.type] = sc.bodyId;
+          }
+          state.control = record.controlMode === 'pro' ? 'pro' : 'basic';
+          state.holdAtGates = false;
+          state.burns = _cloneJSON(record.burns || initialPlan(sc));
+          state.savedPlan = null;
+          state.selectedBurnId = state.burns[0]?.id || null;
+          state.showReference = false;
+          state.planetCloseView = false;
+          state.simStatus = 'planning';
+          state.simTime = 0;
+          state.confirmedDockGateCount = 0;
+          state.replayMode = true;
+          document.body.dataset.replay = 'true';
+          dom.debriefPanel.classList.add('hidden');
+          dom.debriefDot.classList.add('hidden');
+          setActiveTab('planner', false);
+          recomputeAll();
+          resetScenarioCamera();
+          renderAllUI();
+
+          const res = state.simResult;
+          const snap = record.resultSnapshot || {};
+          const kernelMismatch = Boolean(record.kernelVersion && record.kernelVersion !== this.KERNEL_VERSION);
+          const passedMismatch = typeof snap.passed === 'boolean' && Boolean(res.passed) !== snap.passed;
+          const gradeMismatch = Boolean(snap.grade && res.grade && snap.grade !== res.grade);
+          const scoreDelta = (typeof snap.score === 'number' && typeof res.score === 'number')
+            ? Math.abs(res.score - snap.score)
+            : 0;
+          const fuelDelta = (typeof snap.totalFuelUsed === 'number' && typeof res.totalFuelUsed === 'number')
+            ? Math.abs(res.totalFuelUsed - snap.totalFuelUsed)
+            : 0;
+          const drift = kernelMismatch || passedMismatch || gradeMismatch || scoreDelta > 0.5 || fuelDelta > 0.1;
+
+          startSimulation();
+          return {
+            ok: true,
+            drift,
+            kernelMismatch,
+            recomputed: {
+              passed: Boolean(res.passed),
+              score: res.score ?? null,
+              grade: res.grade ?? null,
+              totalFuelUsed: res.totalFuelUsed ?? null,
+              totalDvMs: res.totalDvMs ?? null
+            }
+          };
+        },
+        exitReplay(restoreSnap) {
+          state.replayMode = false;
+          delete document.body.dataset.replay;
+          if (restoreSnap) {
+            this.restoreWorkbenchSnapshot(restoreSnap);
+          } else {
+            resetToPlanning();
+          }
+        },
+        forkReplayToPlanning() {
+          state.replayMode = false;
+          delete document.body.dataset.replay;
+          resetToPlanning();
+          window.__PERIGEE_BRIDGE__._emit('taskLoaded', {
+            mode: state.mode,
+            scenarioType: state.scenarioType,
+            difficulty: state.difficulty,
+            seed: state.scenario?.seed || '',
+            bodyId: state.scenario?.bodyId || null,
+            lessonStage: state.lessonStage
+          });
+          showToast('已载入该方案至规划态，可修改参数后重新训练');
+        },
+        restartReplay() {
+          if (!state.replayMode) return;
+          stopSettlement(false);
+          state.simTime = 0;
+          startSimulation();
+        },
+        pauseSimulation,
+        startSimulation,
+        showToast,
+        setActiveTab,
+        closeInspector
+      };
+
       window.addEventListener('resize', resize3D);
       window.addEventListener('load', () => {
         initThreeScene();
         loadLessonMode(1);new ResizeObserver(resize3D).observe(dom.viewport3d);
         resize3D();
         startMainRenderLoop();
+        window.__PERIGEE_BRIDGE__.ready = true;
+        window.__PERIGEE_BRIDGE__._emit('ready', {});
       });
     })();
   </script>
