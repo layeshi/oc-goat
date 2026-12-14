@@ -40,6 +40,8 @@ module.exports = function createScene3D(deps) {
     TWO_PI,
     applyImpulseRTN3D,
     ascendingDirection,
+    buildMissionConstraintsView,
+    buildPrincipleGuide,
     buildReferenceHohmannBurns,
     canSimplify,
     classifyOutcome,
@@ -52,6 +54,7 @@ module.exports = function createScene3D(deps) {
     conicTimeToRadius,
     correction,
     createLesson1Scenario,
+    diagnosePrinciple,
     dockCoast,
     dockTarget,
     elementsToState3D,
@@ -2253,6 +2256,11 @@ module.exports = function createScene3D(deps) {
         const parentHost = new THREE.Group();
         const tracks = new THREE.Group();
         const { satGroup: craft, plumeGroup: plume } = createRealisticSpacecraft();
+        craft.updateMatrixWorld(true);
+        const box = new THREE.Box3().setFromObject(craft);
+        const sph = new THREE.Sphere();
+        box.getBoundingSphere(sph);
+        craft.userData.boundRadius = Number.isFinite(sph.radius) && sph.radius > 0.05 ? sph.radius : 0.2;
         scene.add(parentHost, bodyHost, tracks, craft);
 
         const arrowLen = 0.24;
@@ -2453,14 +2461,25 @@ module.exports = function createScene3D(deps) {
           p.craft.scale.setScalar(cScale);
           const pDist = Math.max(1.05, pos.length());
           const horizon = Math.acos(Math.min(1, 1 / pDist));
-          const pitch = horizon - 0.10 + 0.10 * u;
-          const az = (reverse ? -1 : 1) * (kind === 'planet_brake' ? 0.52 + 0.58 * u : 1.6 + 0.65 * u);
+          const pitch = Math.max(0.14, horizon - 0.12 + 0.08 * u);
+          const az = (reverse ? -1 : 1) * (kind === 'planet_brake' ? 0.52 + 0.55 * u : 0.78 + 0.46 * u);
           offset.copy(T).multiplyScalar(-Math.cos(az)).addScaledVector(N, -Math.sin(az));
           offset.multiplyScalar(Math.cos(pitch)).addScaledVector(R, Math.sin(pitch));
-          const dist = (kind === 'planet_brake' ? 0.52 + 0.18 * u : 0.62 + 0.16 * u) * cScale * Math.max(1, 1.48 / aspect);
-          offset.setLength(dist);
-          const center = pos.clone().lerp(new THREE.Vector3(), kind === 'planet_brake' ? 0.06 : 0.03);
-          pointCamera(center, offset, R, (reverse ? -1 : 1) * (-0.22 + 0.28 * u), 36);
+          const fovDeg = 36;
+          const desiredDist = (kind === 'planet_brake' ? 0.58 + 0.16 * u : 0.68 + 0.16 * u) * cScale;
+          const safe = computeSafeShotDistance({
+            craftRadius: p.craft.userData.boundRadius || 0.2,
+            cScale,
+            posLen: pDist,
+            fovDeg,
+            aspect,
+            desiredDist,
+            offsetFactor: kind === 'planet_brake' ? 0.42 : 0.34
+          });
+          offset.setLength(safe.dist);
+          const toBody = pos.clone().negate().normalize();
+          const center = pos.clone().addScaledVector(toBody, safe.offsetLimit);
+          pointCamera(center, offset, R, (reverse ? -1 : 1) * (-0.18 + 0.22 * u), fovDeg);
         }
       }
 
@@ -2843,17 +2862,46 @@ module.exports = function createScene3D(deps) {
             }
           }
         } else if (sc.type === 'debris') {
-          // Draw Red Debris Orbit + Predicted Collision Zone Sphere
+          // Draw Red Debris Orbit + Predicted / Current Closest Approach Markers
           g.add(buildOrbitLine3D(sc.debrisR0, sc.debrisV0, 0xf43f5e, 0.72, true));
+          const base = res.entryEvent
+            ? computeDebrisProfile(sc.noBurnStateAt, sc.debrisR0, sc.debrisV0, res.endTime)
+            : sc.debrisBaseline;
+          const curProf = res.debrisProfile;
           const colDeb = propagateTwoBody3D(sc.debrisR0, sc.debrisV0, sc.predictedTcaSec);
           const colPos = eciToThree(colDeb.r);
+          const curDeb = propagateTwoBody3D(sc.debrisR0, sc.debrisV0, curProf.tcaSec);
+          const curPos = eciToThree(curDeb.r);
+          const cmp = base ? compareEncounters(base, curProf) : { old: 0, current: 0 };
+          const safeNow = !res.entryEvent && curProf.dcaKm >= sc.safeDistKm;
+          const sameSpot = cmp.old === cmp.current && colPos.distanceTo(curPos) < 0.12;
           const warnSphere = new THREE.Mesh(
             new THREE.SphereGeometry(Math.max(0.03, sc.safeDistKm * SCENE_SCALE * 3.5), 20, 16),
-            new THREE.MeshBasicMaterial({ color: 0xf43f5e, transparent: true, opacity: 0.22, wireframe: true })
+            new THREE.MeshBasicMaterial({ color: safeNow ? 0x10b981 : 0xf43f5e, transparent: true, opacity: safeNow ? 0.18 : 0.24, wireframe: true })
           );
-          warnSphere.position.copy(colPos);
+          warnSphere.position.copy(curPos);
           g.add(warnSphere);
-          threeCtx.projectedLabels.push({ pos: colPos.clone().add(new THREE.Vector3(0, 0.07, 0)), text: `预警碰撞区 T+${formatTimeMMSS(sc.predictedTcaSec)}`, color: '#fda4af', border: 'rgba(244,63,94,0.7)' });
+          if (sameSpot) {
+            threeCtx.projectedLabels.push({
+              pos: curPos.clone().add(new THREE.Vector3(0, 0.075, 0)),
+              text: `最近接近 T+${formatTimeMMSS(curProf.tcaSec)} · ${curProf.dcaKm.toFixed(1)} km`,
+              color: safeNow ? '#6ee7b7' : '#fda4af',
+              border: safeNow ? 'rgba(16,185,129,0.7)' : 'rgba(244,63,94,0.75)'
+            });
+          } else {
+            threeCtx.projectedLabels.push({
+              pos: colPos.clone().add(new THREE.Vector3(0, 0.06, 0)),
+              text: `原预警点 T+${formatTimeMMSS(sc.predictedTcaSec)} (${base ? base.dcaKm.toFixed(1) : '0.0'} km)`,
+              color: '#cbd5e1',
+              border: 'rgba(148,163,184,0.6)'
+            });
+            threeCtx.projectedLabels.push({
+              pos: curPos.clone().add(new THREE.Vector3(0, 0.085, 0)),
+              text: `当前最小距离 T+${formatTimeMMSS(curProf.tcaSec)} (${curProf.dcaKm.toFixed(1)} km)`,
+              color: safeNow ? '#6ee7b7' : '#fda4af',
+              border: safeNow ? 'rgba(16,185,129,0.75)' : 'rgba(244,63,94,0.78)'
+            });
+          }
         }
 
         // 2. 120 km Atmosphere Safety / Entry Ring
@@ -3139,8 +3187,12 @@ module.exports = function createScene3D(deps) {
       }
       function directorAdvance(seconds){
         const t=state.simTime;
-        const speed=Math.min(state.playbackSpeed,currentShot()?.rate??Infinity);
-        const label=(speed===state.playbackSpeed?'仿真中':'特写')+' · '+Number(speed.toFixed(1))+'×';
+        const allowSlow=state.directorSlowmo!==false;
+        const shotRate=currentShot()?.rate;
+        const speed=allowSlow?Math.min(state.playbackSpeed,shotRate??Infinity):state.playbackSpeed;
+        const label=(!allowSlow||speed===state.playbackSpeed)
+          ?`仿真中 · ${Number(speed.toFixed(1))}×`
+          :`特写 · 设定 ${state.playbackSpeed}× → 当前 ${Number(speed.toFixed(1))}×`;
         if(dom.simStateBadge.textContent!==label)dom.simStateBadge.textContent=label;
         // A large time step must not skip a whole shot during high-speed transfers.
         let advance=seconds*speed;
@@ -3262,6 +3314,8 @@ module.exports = function createScene3D(deps) {
             ? 'cam-btn px-2.5 py-1 text-xs font-semibold rounded-lg bg-sky-500 text-slate-950 transition'
             : 'cam-btn px-2.5 py-1 text-xs font-medium rounded-lg text-slate-300 hover:text-white transition';
         });
+        const slowBtn=$('btnDirectorSlowmo');
+        if(slowBtn)slowBtn.hidden=mode!=='auto'||isDock();
         if((mode==='follow'||mode==='auto')&&state.moonView){
           state.moonView=false;
           rebuild3DOrbits();
@@ -4030,6 +4084,22 @@ module.exports = function createScene3D(deps) {
           $('settleCode').textContent = outcome.code;
           $('settleTitle').textContent = outcome.title;
           $('settleSub').textContent = outcome.subtitle;
+          const timeMeta = $('settleTimeMeta');
+          if (timeMeta) {
+            const longClk = isLunar() || isPlanetary() || sc.type === 'freeReturn' || isGeo() || isPhasing() || sc.type === 'l1';
+            const endStr = 'T+' + formatTimeMMSS(res.endTime ?? playbackEnd(), longClk);
+            let metaText = `关键事件回放 · 结算时刻 ${endStr}`;
+            if (sc.type === 'debris' && res.debrisProfile) {
+              metaText = `关键事件回放 · 最近接近 T+${formatTimeMMSS(res.debrisProfile.tcaSec)}（任务总时长 ${endStr}）`;
+            } else if (isDock()) {
+              metaText = `关键事件回放 · ${outcome.kind === 'dock_success' ? '机械锁紧' : '停泊决策'} ${endStr}（任务总时长 ${endStr}）`;
+            } else if ((isPlanetary() || isLunar()) && res.encounter) {
+              metaText = `关键事件回放 · 近心捕获段 T+${formatTimeMMSS(res.encounter.t, true)}（跟踪至 ${endStr}）`;
+            } else if (isReturn()) {
+              metaText = `关键事件回放 · 末段着陆 ${endStr}`;
+            }
+            timeMeta.textContent = metaText;
+          }
           $('settleBar').style.width = '0%';
           const freeBtn = $('btnSettleFree');
           if (freeBtn) freeBtn.hidden = false;
@@ -6427,12 +6497,19 @@ module.exports = function createScene3D(deps) {
           if (state.simStatus === 'running' && state.scenario) {
             const advance=playbackAdvance(dtReal);
             if(isDock()&&state.holdAtGates){
-              const gate=state.simResult.phases.find((p,i)=>[2,4,6].includes(i)&&p.t0>state.simTime&&p.t0<=state.simTime+advance);
-              if(gate){
+              const gate=getNextUnconfirmedDockGate(state.simResult,true,state.confirmedDockGateCount);
+              if(gate&&gate.t0>state.simTime-1e-6&&gate.t0<=state.simTime+advance+1e-6){
                 state.simTime=gate.t0;
                 pauseSimulation();
-                showToast(gate.name+'，确认后继续仿真');
-              }else state.simTime+=advance;
+                showToast(`${gate.label}，请点击「确认并继续」放行`);
+              }else{
+                const clamped=clampDockTime(state.simTime+advance,state.simResult,true,state.confirmedDockGateCount);
+                if(clamped.clamped){
+                  state.simTime=clamped.time;
+                  pauseSimulation();
+                  showToast(`${clamped.gate.label}，请点击「确认并继续」放行`);
+                }else state.simTime+=advance;
+              }
             }else state.simTime+=advance;
             if (state.simTime >= playbackEnd()) {
               state.simTime = state.scenario.deadlineSec;
@@ -6564,6 +6641,208 @@ module.exports = function createScene3D(deps) {
         threeCtx.camera.aspect = w / h; threeCtx.camera.updateProjectionMatrix();
         threeCtx.renderer.setSize(w, h, false);
         threeCtx.dirty=true;if(state.scenario&&state.cameraMode!=='follow')setCameraMode(state.cameraMode);
+      }
+
+      // 6B. PURE UX & CAMERA HELPERS
+      // =========================================================================
+      function formatPlanetaryTargetHtml(sc) {
+        if (!sc) return '';
+        const head = sc.isCircular
+          ? `环${sc.body.short} ${sc.targetHp} km 圆轨`
+          : `${sc.targetHp} × ${sc.targetHa} km`;
+        const tolLine = `近心 ±${sc.tolHp} km · 远心 ±${sc.tolHa} km`;
+        return `${head}<div class="text-xs font-normal mt-0.5">${tolLine}</div>`;
+      }
+
+      function isTextInputActive(el) {
+        if (!el) return false;
+        if (el.isContentEditable) return true;
+        const tag = el.tagName;
+        if (tag === 'TEXTAREA' || tag === 'SELECT') return true;
+        if (tag === 'INPUT') {
+          const type = String(el.type || 'text').toLowerCase();
+          return !['range', 'checkbox', 'radio', 'button', 'submit', 'reset'].includes(type);
+        }
+        return false;
+      }
+
+      const DOCK_GATE_META = [
+        { phaseIdx: 2, label: '400 m 停泊', short: '400 m' },
+        { phaseIdx: 4, label: '30 m 停泊', short: '30 m' },
+        { phaseIdx: 6, label: '5 m 放行', short: '5 m' }
+      ];
+
+      function getDockGates(res) {
+        if (!res || !Array.isArray(res.phases)) return [];
+        const endT = res.endTime ?? 0;
+        const gates = [];
+        for (const meta of DOCK_GATE_META) {
+          const ph = res.phases[meta.phaseIdx];
+          if (ph && ph.t0 < endT - 1e-6) {
+            gates.push({ ...meta, gateIndex: gates.length, t0: ph.t0, phaseName: ph.name });
+          }
+        }
+        return gates;
+      }
+
+      function getNextUnconfirmedDockGate(res, holdAtGates, confirmedCount = 0) {
+        if (!holdAtGates) return null;
+        const gates = getDockGates(res);
+        const idx = Math.max(0, confirmedCount | 0);
+        return idx < gates.length ? gates[idx] : null;
+      }
+
+      function clampDockTime(targetTime, res, holdAtGates, confirmedCount = 0) {
+        const gate = getNextUnconfirmedDockGate(res, holdAtGates, confirmedCount);
+        if (gate && targetTime > gate.t0 + 1e-6) {
+          return { time: gate.t0, clamped: true, gate };
+        }
+        return { time: targetTime, clamped: false, gate: null };
+      }
+
+      function invalidateDockConfirmationsOnEdit(key, prevCount = 0) {
+        const c = Math.max(0, prevCount | 0);
+        if (key === 'minutes' || key === 'approachSec') return 0;
+        if (key === 'trim' || key === 'angle' || key === 'alignSec') return Math.min(c, 1);
+        if (key === 'speed' || key === 'retreat') return Math.min(c, 2);
+        return c;
+      }
+
+      function computeSafeShotDistance({ craftRadius = 0.2, cScale = 0.62, posLen = 12, fovDeg = 36, aspect = 1.6, desiredDist = 0.6, offsetFactor = 0.35 }) {
+        const craftR = Math.max(0.05, craftRadius * cScale);
+        const halfV = (fovDeg * 0.5) * Math.PI / 180;
+        const safeAspect = Math.max(0.45, aspect || 1.6);
+        const halfH = Math.atan(Math.tan(halfV) * safeAspect);
+        const halfSafe = Math.max(0.08, Math.min(halfV, halfH));
+        const offsetLimit = Math.min(offsetFactor * craftR, 0.06 * Math.max(0.5, posLen));
+        const safeDist = ((craftR + offsetLimit) / Math.sin(halfSafe)) * 1.25;
+        return {
+          craftR,
+          offsetLimit,
+          safeDist,
+          dist: Math.max(desiredDist, safeDist)
+        };
+      }
+
+      function formatTimeExact(seconds, longClock = false) {
+        const s = Math.max(0, Number(seconds) || 0);
+        const tenths = Math.round(s * 10);
+        const wholeSec = Math.floor(tenths / 10);
+        const frac = tenths % 10;
+        const hrs = Math.floor(wholeSec / 3600);
+        const mins = Math.floor((wholeSec % 3600) / 60);
+        const secs = wholeSec % 60;
+        const pad = n => String(n).padStart(2, '0');
+        const base = longClock
+          ? `${pad(hrs)}:${pad(mins)}:${pad(secs)}`
+          : `${pad(Math.floor(wholeSec / 60))}:${pad(secs)}`;
+        return `${base}.${frac}`;
+      }
+
+      function formatTimelineClock(seconds, { running = false, longClock = false } = {}) {
+        const s = Math.max(0, Number(seconds) || 0);
+        const subSec = !running && Math.abs(s - Math.round(s)) > 0.04;
+        return `T+${subSec ? formatTimeExact(s, longClock) : formatTimeMMSS(s, longClock)}`;
+      }
+
+      function deriveDynamicTeachingHint({ mode, lessonStage, simStatus, simTime, sc, res, live, stepReady, control }) {
+        if (!sc || !res) return '';
+        const isLesson = mode === 'lesson';
+        if (isLesson) {
+          const el = res.finalElements || {};
+          const hp = Number.isFinite(el.hp) ? el.hp.toFixed(1) : '—';
+          const ha = Number.isFinite(el.ha) ? el.ha.toFixed(1) : '逃逸';
+          const rb0 = res.resolvedBurns && res.resolvedBurns[0];
+          if (simStatus === 'planning') {
+            if (lessonStage === 1) {
+              if (!rb0 || !rb0.dvT) {
+                return '向右拖动「沿飞行方向加速」滑块（速度增量 ΔvT），把<strong>远地点</strong>抬到 <strong>600 ± 10 km</strong>。先调到 50 m/s，再用下方按钮微调。';
+              }
+              if (stepReady) {
+                return `远地点已到 <strong>${ha} km</strong>。点击右下角「开始仿真」，观察卫星经过最高点后会回到哪里。`;
+              }
+              return `远地点为 <strong>${ha} km</strong>，${el.ha > 610 ? '减小' : '增大'}「沿飞行方向加速」，向 <strong>600 km</strong> 靠近。每次可微调 0.1 m/s。`;
+            }
+            if (res.passed) {
+              return lessonStage === 3
+                ? '已完成霍曼转移！可查看「简报与复盘」，或进入「自由实训」选择其他任务。'
+                : '两端高度均已达标。点击「开始仿真」，验证规划的 600 km 圆轨道。';
+            }
+            if (!rb0 || Math.abs(rb0.postElements.ha - 600) > 10) {
+              return '先选 B1，将第一次点火后的远地点调至 590–610 km，再调 B2。';
+            }
+            return el.ha > 610
+              ? '第二次加速过大，减小 B2 速度增量，让两端都在 590–610 km 内。'
+              : '选择 B2，在远地点再次加速，将<strong>近地点</strong>也抬到 <strong>600 ± 10 km</strong>。';
+          }
+          if (simStatus === 'running' || simStatus === 'paused') {
+            const prefix = simStatus === 'paused' ? '<strong>[已暂停]</strong> ' : '';
+            const vr = live?.r && live?.v ? (live.r[0] * live.v[0] + live.r[1] * live.v[1] + live.r[2] * live.v[2]) / Math.max(1, Math.hypot(live.r[0], live.r[1], live.r[2])) : 0;
+            if (lessonStage === 1) {
+              const postT = rb0 ? (rb0.time ?? 0) : 0;
+              const period = rb0?.postElements?.period || 5600;
+              if (simTime < postT) return prefix + '准备在近地点点火，沿飞行方向加速抬升远地点。';
+              if (simTime > postT + period * 0.42 && simTime < postT + period * 0.58) {
+                return prefix + `卫星正经过远地点（最高约 ${ha} km），此时速率最低；若不再次加速，将滑回 400 km。`;
+              }
+              if (vr < -0.02 || simTime >= postT + period * 0.58) {
+                return prefix + '卫星正在回落向 <strong>400 km</strong> 原近地点：一次加速无法固定高轨。';
+              }
+              return prefix + '已点火加速！卫星正在向远地点爬升，高度升高、速率逐渐降低。';
+            }
+            const rb1 = res.resolvedBurns && res.resolvedBurns[1];
+            if (rb1 && rb1.dvMagMs >= 0.05 && simTime < rb1.time) {
+              return prefix + '卫星沿转移椭圆滑行前往远地点，准备在最高点执行 B2 圆化点火。';
+            }
+            if (!rb1 || rb1.dvMagMs < 0.05) {
+              return prefix + '尚未设置有效的 B2 远地点加速，卫星将继续沿椭圆轨道回落至原近地点。';
+            }
+            if (res.passed) {
+              return prefix + `B2 远地点圆化已执行，轨道已稳定在 <strong>${hp} × ${ha} km</strong>。`;
+            }
+            return prefix + `B2 远地点加速已执行，终态轨道为 <strong>${hp} × ${ha} km</strong>，可观察与 600 km 圆轨的偏差。`;
+          }
+          if (simStatus === 'finished') {
+            if (lessonStage === 1) {
+              return stepReady
+                ? '第一步完成！卫星经过远地点后又回到了 <strong>400 km</strong>。点击右下角「继续第二次点火」在远地点圆化轨道。'
+                : '仿真结束，远地点尚未进入 590–610 km 范围。请点击「返回调整」后继续微调。';
+            }
+            return res.passed
+              ? '霍曼转移验证通过！可展开下方「简报与复盘」查看详情，或进入「自由实训」探索其他科目。'
+              : '仿真结束（未完全达标）。请展开「简报与复盘」核对近/远地点高度差并回到规划微调。';
+          }
+        }
+
+        // Non-lesson playback / finished dynamic hints
+        if (simStatus === 'running' || simStatus === 'paused') {
+          const paused = simStatus === 'paused';
+          const tag = paused ? '<strong>[已暂停]</strong> ' : '';
+          if (sc.type === 'planet' || sc.type === 'moon') {
+            const pMap = { approach: '进近飞行中', orbit: '环绕捕获段', escape: '双曲飞掠中', miss: '偏离目标', post: '捕获后轨跟踪' };
+            return tag + `${sc.body.name} · ${pMap[live?.phase] || res.status}，${paused ? '可拖动时间轴或切换视角观察' : '观察近心点捕获与轨迹演进'}。`;
+          }
+          if (sc.type === 'lunar') {
+            return tag + `地月转移飞行中，${paused ? '可拖动时间轴或切换近月特写' : '观察月球运动与近月制动时机'}。`;
+          }
+          if (sc.type === 'debris') {
+            return tag + `碎片规避仿真${paused ? '已暂停' : '进行中'}，对比实时距离与安全阈值 ≥ ${sc.safeDistKm} km。`;
+          }
+          if (sc.type === 'docking') {
+            const stName = live?.stage?.name || '交会进行中';
+            return tag + `当前阶段：<strong>${stName}</strong>。${paused ? '可调整允许参数或点击阶段查看过程' : '观察相对位置与接近速度变化'}。`;
+          }
+          if (sc.type === 'reentry') {
+            return tag + `${live?.stage || '返回再入'}，观察减速与开伞时机。`;
+          }
+          return tag + `仿真${paused ? '已暂停' : '运行中'}，可随时拖动时间轴或切换镜头观察轨道变化。`;
+        }
+        if (simStatus === 'finished') {
+          return res.passed
+            ? '仿真完成，任务已达标！可展开下方「简报与复盘」查看评分，或开启「叠加参考轨」对比最优解。'
+            : '仿真结束（未达标）。请展开「简报与复盘」核对未通过项，返回规划调整后重试。';
+        }
+        return '';
       }
 
 

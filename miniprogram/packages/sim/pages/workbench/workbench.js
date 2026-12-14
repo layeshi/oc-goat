@@ -6,7 +6,7 @@ const store = require('../../../../core/store.js');
 const viewport = require('../../../../core/viewport.js');
 const { createScene3DHost } = require('../../engine/scene3d-host.js');
 const vm = require('./viewmodel.js');
-const { drawChart } = require('./charts.js');
+const { drawChart, drawPrincipleDiagram } = require('./charts.js');
 
 const {
   MU, RE, MOON_MU, MOON_R, standardAir,
@@ -36,7 +36,11 @@ Page({
     stageCollapsed: false,
     activeTab: 'console', // console | telemetry | analysis | debrief
     debriefDot: false,
+    showPrinciple: false,
     showAnswer: false,
+    constraintsExpanded: true,
+    principleQuizChoice: '',
+    principleFolds: { prompts: false, quiz: false, formulas: false },
     showAxes: false,
     showRef: false,
     showPicker: false,
@@ -77,6 +81,8 @@ Page({
     diagnostics: [],
     briefing: null,
     debrief: null,
+    constraintsCard: null,
+    principle: null,
     refAnswer: null,
     burnTicks: [],
     airDraft: null,
@@ -314,9 +320,37 @@ Page({
       if (this.data.activeTab === 'telemetry') {
         this._renderChartIfVisible();
       }
+      if (this.data.showPrinciple) {
+        this._renderPrincipleCanvasIfVisible();
+      }
     };
     this._resizeTimers.push(setTimeout(run, 60));
     this._resizeTimers.push(setTimeout(run, 260));
+  },
+
+  _renderPrincipleCanvasIfVisible() {
+    if (!this.data.showPrinciple || !this.data.principle || !this.data.principle.diagram) return;
+    const diagram = this.data.principle.diagram;
+    const query = wx.createSelectorQuery().in(this);
+    query
+      .select('#principleCanvas')
+      .fields({ node: true, size: true })
+      .exec((res) => {
+        if (!res || !res[0] || !res[0].node) return;
+        const canvas = res[0].node;
+        const w = Math.max(120, res[0].width || 300);
+        const h = Math.max(70, res[0].height || 108);
+        const dpr = Math.min((wx.getWindowInfo ? wx.getWindowInfo().pixelRatio : 2) || 2, 2);
+        if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+          canvas.width = Math.round(w * dpr);
+          canvas.height = Math.round(h * dpr);
+        }
+        const ctx = canvas.getContext('2d');
+        ctx.save();
+        ctx.scale(dpr, dpr);
+        drawPrincipleDiagram(ctx, w, h, diagram);
+        ctx.restore();
+      });
   },
 
   _renderChartIfVisible() {
@@ -399,6 +433,7 @@ Page({
   _loadLessonMode(stage = 1, syncUI = true) {
     if (this._host) this._host.stopSettlement(false);
     const st = this._state;
+    const keepPrinciple = st.mode === 'lesson' && this.data.showPrinciple;
     st.mode = 'lesson';
     st.scenarioType = 'transfer';
     st.lessonStage = stage;
@@ -420,7 +455,7 @@ Page({
     this._recomputeAll();
     if (this._host) this._host.resetCamera();
     if (syncUI) {
-      this.setData({ showAnswer: false, debriefDot: false, activeTab: 'console' });
+      this.setData({ showAnswer: false, showPrinciple: keepPrinciple, principleQuizChoice: '', debriefDot: false, activeTab: 'console' });
       this._syncAllUI();
     }
     this._updateNavTitle();
@@ -429,6 +464,8 @@ Page({
   _loadPracticeMode(type, difficulty, customSeed = null, bodyId = null, syncUI = true) {
     if (this._host) this._host.stopSettlement(false);
     const st = this._state;
+    const sameType = st.mode === 'practice' && st.scenarioType === type;
+    const keepPrinciple = sameType && this.data.showPrinciple;
     const useBody = (type === 'planet' || type === 'moon')
       ? (bodyId || st.selectedBodies[type] || (type === 'planet' ? 'mars' : 'europa'))
       : null;
@@ -470,7 +507,7 @@ Page({
     this._recomputeAll();
     if (this._host) this._host.resetCamera();
     if (syncUI) {
-      this.setData({ showAnswer: false, debriefDot: false, activeTab: 'console' });
+      this.setData({ showAnswer: false, showPrinciple: keepPrinciple, principleQuizChoice: '', debriefDot: false, activeTab: 'console' });
       this._syncAllUI();
     }
     this._updateNavTitle();
@@ -599,8 +636,10 @@ Page({
     this._lastHudPush = now;
     const st = this._state;
     const telemetry = vm.buildTelemetry(st);
+    const constraintsCard = vm.buildConstraintsCard(st);
     this.setData({
       telemetry,
+      constraintsCard,
       simTime: Math.round(st.simTime),
       simStatus: st.simStatus,
     });
@@ -617,6 +656,10 @@ Page({
     const diagnostics = vm.buildDiagnostics(st);
     const briefing = vm.buildBriefing(st);
     const debrief = vm.buildDebrief(st);
+    const constraintsCard = vm.buildConstraintsCard(st);
+    const principle = this.data.showPrinciple
+      ? vm.buildPrincipleGuideVM(st, this.data.principleQuizChoice)
+      : this.data.principle;
     const refAnswer = this.data.showAnswer ? vm.buildReferenceAnswer(st) : this.data.refAnswer;
     const burnTicks = vm.buildBurnTicks(st);
     const header = vm.buildHeaderMeta(st);
@@ -629,6 +672,7 @@ Page({
       diagnostics,
       briefing,
       debrief,
+      constraintsCard,
       burnTicks,
       simStatus: st.simStatus,
       simTime: Math.round(st.simTime),
@@ -637,6 +681,7 @@ Page({
       cameraMode: st.cameraMode,
       showRef: st.showReference,
     };
+    if (principle) patch.principle = principle;
     if (refAnswer) patch.refAnswer = refAnswer;
     if (editor.kind === 'return' && editor.airFields.length && !this.data.airDraft) {
       const draft = {};
@@ -648,6 +693,9 @@ Page({
     this.setData(patch, () => {
       if (this.data.activeTab === 'telemetry') {
         this._renderChartIfVisible();
+      }
+      if (this.data.showPrinciple) {
+        this._renderPrincipleCanvasIfVisible();
       }
     });
   },
@@ -670,6 +718,7 @@ Page({
     const mode = e.currentTarget.dataset.mode;
     if (!mode || mode === this._state.mode) return;
     this._saveCurrentDraft();
+    this.setData({ showPrinciple: false, showAnswer: false, principleQuizChoice: '' });
     if (mode === 'lesson') {
       const saved = store.getModeSnapshot('lesson');
       if (saved && saved.scenario) this._applySnapshot(saved, 'lesson');
@@ -698,7 +747,7 @@ Page({
     const type = e.currentTarget.dataset.type;
     if (!type) return;
     this._saveCurrentDraft();
-    this.setData({ showPicker: false });
+    this.setData({ showPicker: false, showPrinciple: false, showAnswer: false, principleQuizChoice: '' });
     if (this._state.mode === 'practice' && this._state.scenarioType === type) return;
     const draft = store.getDraft(type);
     if (draft && draft.scenario) {
@@ -775,10 +824,53 @@ Page({
     this._syncAllUI();
   },
 
+  onTogglePrinciple() {
+    const next = !this.data.showPrinciple;
+    const principle = next ? vm.buildPrincipleGuideVM(this._state, this.data.principleQuizChoice) : this.data.principle;
+    this.setData({ showPrinciple: next, showAnswer: next ? false : this.data.showAnswer, principle }, () => {
+      if (next) this._renderPrincipleCanvasIfVisible();
+    });
+  },
+
+  onSwitchToPrinciple() {
+    const principle = vm.buildPrincipleGuideVM(this._state, this.data.principleQuizChoice);
+    this.setData({ showPrinciple: true, showAnswer: false, principle }, () => {
+      this._renderPrincipleCanvasIfVisible();
+    });
+  },
+
+  onOpenPrincipleFromDebrief() {
+    this.onSwitchToPrinciple();
+  },
+
+  onSettlePrinciple() {
+    this.onSwitchToPrinciple();
+  },
+
+  onToggleConstraintsCard() {
+    this.setData({ constraintsExpanded: !this.data.constraintsExpanded });
+  },
+
+  onTogglePrincipleFold(e) {
+    const fold = e.currentTarget.dataset.fold;
+    if (!fold) return;
+    const nextFolds = Object.assign({}, this.data.principleFolds);
+    nextFolds[fold] = !nextFolds[fold];
+    this.setData({ principleFolds: nextFolds });
+  },
+
+  onSelectPrincipleQuiz(e) {
+    const id = e.currentTarget.dataset.id;
+    if (!id) return;
+    const principle = vm.buildPrincipleGuideVM(this._state, id);
+    const nextFolds = Object.assign({}, this.data.principleFolds, { quiz: true });
+    this.setData({ principleQuizChoice: id, principleFolds: nextFolds, principle });
+  },
+
   onToggleAnswer() {
     const next = !this.data.showAnswer;
     const refAnswer = next ? vm.buildReferenceAnswer(this._state) : this.data.refAnswer;
-    this.setData({ showAnswer: next, refAnswer });
+    this.setData({ showAnswer: next, showPrinciple: next ? false : this.data.showPrinciple, refAnswer });
   },
 
   onOpenGuide() {

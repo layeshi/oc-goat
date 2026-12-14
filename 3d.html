@@ -32,6 +32,8 @@ nav button[aria-pressed=true]::after,.tabs button[aria-pressed=true]::after{cont
 #fullscreen{border:1px solid var(--line)}
 main{display:grid;grid-template-columns:minmax(0,1fr) clamp(360px,27%,420px);height:calc(100dvh - 68px);min-height:610px}
 .stage,aside{min-width:0;display:flex;flex-direction:column;min-height:0}
+.stage{background:#060c16}
+:root[data-theme=light] .stage{background:#eaf0f7}
 #viewport3d{flex:1;min-height:0;position:relative;isolation:isolate;overflow:hidden;background:#02050d}
 #viewport3d canvas,#labelsOverlay{position:absolute;inset:0;cursor:grab;touch-action:none}
 #viewport3d canvas:active{cursor:grabbing}
@@ -248,9 +250,9 @@ nav svg,.utilities span,#fullscreen,#speedButtons span{display:none}
 #stageMissionBar{padding:6px 12px}
 .nudge button,.timing button{min-height:36px}.nudge{gap:4px}
 }
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 body.cinema{overflow:hidden}
-body.cinema header,body.cinema aside,body.cinema .telemetry,body.cinema #stageMissionBar,body.cinema #inspectorBar,body.cinema #stageInspector{display:none!important}
+body.cinema header,body.cinema aside,body.cinema .telemetry,body.cinema #stageMissionBar,body.cinema #missionConstraintsCard,body.cinema #inspectorBar,body.cinema #stageInspector{display:none!important}
 body.cinema main{display:block;height:100dvh;min-height:0}
 body.cinema .stage{position:fixed;inset:0;background:#02050d}
 body.cinema #viewport3d{height:auto;flex:1}
@@ -2520,6 +2522,350 @@ body.cinema[data-scenario=docking] #settlementHUD{bottom:158px}
 :root[data-theme=light] #stageInspector .bg-rose-500{color:#ffffff!important}
 :root[data-theme=light] #stageInspector .bg-emerald-500,
 :root[data-theme=light] #stageInspector .bg-sky-500{color:#ffffff!important}
+
+/* Always-Visible Mission Constraints Card (任务约束卡 · 舞台顶部浮框科幻HUD模块) */
+@keyframes mcBeamSweep{
+  0%{transform:translateX(-140%) skewX(-18deg);opacity:0}
+  15%{opacity:.85}
+  55%{opacity:.85}
+  72%,100%{transform:translateX(380%) skewX(-18deg);opacity:0}
+}
+@keyframes mcTopSpark{
+  0%{transform:translateX(-120%);opacity:0}
+  20%{opacity:1}
+  80%{opacity:1}
+  100%{transform:translateX(520%);opacity:0}
+}
+@keyframes mcFramePulse{
+  0%,100%{opacity:.55}
+  50%{opacity:1}
+}
+@keyframes mcAlertPulse{
+  0%,100%{border-color:rgba(251,113,133,.72);box-shadow:0 0 8px rgba(244,63,94,.22),inset 0 0 10px rgba(244,63,94,.12)}
+  50%{border-color:rgba(253,164,175,.98);box-shadow:0 0 16px rgba(244,63,94,.42),inset 0 0 14px rgba(244,63,94,.22)}
+}
+@keyframes mcReticlePulse{
+  0%,100%{transform:scale(1);opacity:.85}
+  50%{transform:scale(1.16);opacity:1}
+}
+@keyframes mcChipPassPop{
+  0%{transform:scale(.95);box-shadow:0 0 0 0 rgba(52,211,153,.75)}
+  45%{transform:scale(1.03);box-shadow:0 0 18px 2px rgba(52,211,153,.55)}
+  100%{transform:scale(1);box-shadow:0 0 10px rgba(16,185,129,.22),inset 0 0 10px rgba(16,185,129,.12)}
+}
+@keyframes mcClearedBurst{
+  0%{box-shadow:0 0 0 0 rgba(52,211,153,.75),0 8px 28px rgba(16,185,129,.35)}
+  50%{box-shadow:0 0 28px 4px rgba(52,211,153,.55),0 10px 32px rgba(16,185,129,.42)}
+  100%{box-shadow:0 8px 26px rgba(16,185,129,.22),0 0 16px rgba(52,211,153,.18),inset 0 1px 0 rgba(167,243,208,.22)}
+}
+.missionConstraintsCard{
+  flex:none;
+  position:relative;
+  z-index:2;
+  margin:14px 14px 10px;
+  padding:15px 16px 13px;
+  border-radius:10px;
+  overflow:visible;
+  border:1.5px solid rgba(251,191,36,.82);
+  background:linear-gradient(180deg,rgba(42,27,9,.94) 0%,rgba(17,22,34,.96) 100%);
+  box-shadow:0 8px 28px rgba(0,0,0,.45),0 0 18px rgba(245,158,11,.22),inset 0 1px 0 rgba(255,226,138,.2);
+  transition:border-color .28s ease,background .28s ease,box-shadow .28s ease;
+}
+.missionConstraintsCard[data-all-passed=true]{
+  border-color:rgba(52,211,153,.88);
+  background:linear-gradient(180deg,rgba(10,50,40,.94) 0%,rgba(10,25,30,.96) 100%);
+  box-shadow:0 8px 26px rgba(0,0,0,.42),0 0 18px rgba(16,185,129,.24),inset 0 1px 0 rgba(167,243,208,.22);
+}
+.missionConstraintsCard[data-just-cleared=true]{animation:mcClearedBurst .85s ease-out}
+.mcScanClip{
+  position:absolute;
+  inset:0;
+  border-radius:9px;
+  overflow:hidden;
+  pointer-events:none;
+  z-index:0;
+}
+.mcBeam{
+  position:absolute;
+  top:-10%;
+  bottom:-10%;
+  left:0;
+  width:24%;
+  background:linear-gradient(90deg,transparent 0%,rgba(251,191,36,.07) 42%,rgba(253,230,138,.18) 50%,rgba(251,191,36,.07) 58%,transparent 100%);
+  will-change:transform,opacity;
+  animation:mcBeamSweep 6.4s cubic-bezier(.4,0,.2,1) infinite;
+}
+.missionConstraintsCard[data-all-passed=true] .mcBeam{
+  background:linear-gradient(90deg,transparent 0%,rgba(52,211,153,.07) 42%,rgba(167,243,208,.2) 50%,rgba(52,211,153,.07) 58%,transparent 100%);
+}
+.mcTopSpark{
+  position:absolute;
+  top:0;
+  left:0;
+  width:22%;
+  height:2px;
+  background:linear-gradient(90deg,transparent,#fde68a 55%,transparent);
+  filter:blur(.3px);
+  will-change:transform,opacity;
+  animation:mcTopSpark 4.8s linear infinite;
+}
+.missionConstraintsCard[data-all-passed=true] .mcTopSpark{
+  background:linear-gradient(90deg,transparent,#6ee7b7 55%,transparent);
+}
+.mcCorners{
+  position:absolute;
+  inset:-3px;
+  pointer-events:none;
+  z-index:2;
+  animation:mcFramePulse 3.2s ease-in-out infinite;
+}
+.mcCorners i{
+  position:absolute;
+  width:13px;
+  height:13px;
+  border-color:#fbbf24;
+  border-style:solid;
+  border-width:0;
+  filter:drop-shadow(0 0 5px rgba(251,191,36,.75));
+}
+.missionConstraintsCard[data-all-passed=true] .mcCorners i{
+  border-color:#34d399;
+  filter:drop-shadow(0 0 5px rgba(52,211,153,.75));
+}
+.mcCorners i:nth-child(1){top:0;left:0;border-top-width:2.5px;border-left-width:2.5px;border-top-left-radius:4px}
+.mcCorners i:nth-child(2){top:0;right:0;border-top-width:2.5px;border-right-width:2.5px;border-top-right-radius:4px}
+.mcCorners i:nth-child(3){bottom:0;left:0;border-bottom-width:2.5px;border-left-width:2.5px;border-bottom-left-radius:4px}
+.mcCorners i:nth-child(4){bottom:0;right:0;border-bottom-width:2.5px;border-right-width:2.5px;border-bottom-right-radius:4px}
+.mcPlaque{
+  position:absolute;
+  top:-11px;
+  left:50%;
+  transform:translateX(-50%);
+  z-index:3;
+  display:inline-flex;
+  align-items:center;
+  padding:2px 14px;
+  border-radius:4px;
+  background:#1f1609;
+  border:1px solid rgba(251,191,36,.85);
+  box-shadow:0 0 12px rgba(245,158,11,.42),inset 0 0 8px rgba(251,191,36,.16);
+  font:800 10px/1.3 var(--mono);
+  letter-spacing:.14em;
+  color:#fde68a;
+  white-space:nowrap;
+  pointer-events:none;
+}
+.mcPlaque::before,.mcPlaque::after{
+  content:"";
+  position:absolute;
+  top:50%;
+  width:52px;
+  height:1.5px;
+  pointer-events:none;
+}
+.mcPlaque::before{right:calc(100% + 6px);background:linear-gradient(90deg,transparent,rgba(251,191,36,.95))}
+.mcPlaque::after{left:calc(100% + 6px);background:linear-gradient(90deg,rgba(251,191,36,.95),transparent)}
+.missionConstraintsCard[data-all-passed=true] .mcPlaque{
+  background:#07241c;
+  border-color:rgba(52,211,153,.9);
+  box-shadow:0 0 12px rgba(16,185,129,.42),inset 0 0 8px rgba(52,211,153,.18);
+  color:#a7f3d0;
+}
+.missionConstraintsCard[data-all-passed=true] .mcPlaque::before{background:linear-gradient(90deg,transparent,rgba(52,211,153,.95))}
+.missionConstraintsCard[data-all-passed=true] .mcPlaque::after{background:linear-gradient(90deg,rgba(52,211,153,.95),transparent)}
+.mcContent{position:relative;z-index:1}
+.mcTopRow{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.mcTopLeft{display:flex;align-items:center;gap:10px;min-width:0;flex:1 1 360px;flex-wrap:wrap}
+.mcTitle{font:800 13.5px/1.2 "PingFang SC","Microsoft Yahei",sans-serif;letter-spacing:.04em;color:#1a1002;display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:6px;background:linear-gradient(180deg,#fcd34d 0%,#f59e0b 100%);border:1px solid #fde68a;box-shadow:0 2px 10px rgba(251,191,36,.36);flex:none}
+.mcTitle::before{content:"◎";font-size:13.5px;line-height:1;color:currentColor;display:inline-block;animation:mcReticlePulse 2.4s ease-in-out infinite}
+.missionConstraintsCard[data-all-passed=true] .mcTitle{background:linear-gradient(180deg,#6ee7b7 0%,#10b981 100%);border-color:#a7f3d0;color:#032219;box-shadow:0 2px 10px rgba(52,211,153,.36)}
+.missionConstraintsCard[data-all-passed=true] .mcTitle::before{color:currentColor}
+.mcCount{font:800 12.5px/1.2 var(--mono);padding:5px 12px;border-radius:999px;background:rgba(69,44,12,.92);border:1.5px solid #fbbf24;color:#fde68a;box-shadow:0 0 10px rgba(245,158,11,.24)}
+.mcCount[data-ok=true]{background:rgba(13,73,57,.92);border-color:#34d399;color:#a7f3d0;box-shadow:0 0 10px rgba(16,185,129,.28)}
+.mcActions{display:flex;align-items:center;gap:8px;flex:none}
+.mcBtnPrinciple{
+  display:inline-flex;align-items:center;gap:4px;
+  padding:5px 12px;border-radius:6px;font-size:12.5px;font-weight:700;
+  border:1.5px solid rgba(86,229,210,.72);background:rgba(14,74,80,.92);color:#9efcf0;
+  box-shadow:0 0 10px rgba(72,238,224,.18);
+}
+.mcBtnPrinciple:hover{background:rgba(20,98,106,.98);color:#fff;border-color:var(--a)}
+.mcBtnToggle{
+  padding:5px 10px;border-radius:6px;font-size:12px;font-weight:700;
+  border:1px solid rgba(251,191,36,.42);background:rgba(36,26,14,.84);color:#fde68a;
+}
+.mcBtnToggle:hover{color:#fff;border-color:rgba(251,191,36,.78)}
+.mcGoal{font-size:15.5px;line-height:1.4;font-weight:750;color:#ffffff}
+.mcMeta{font:500 12px/1.3 var(--mono);color:#e9d2a6}
+.missionConstraintsCard[data-all-passed=true] .mcMeta{color:#9ee8d8}
+.mcList{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.missionConstraintsCard[data-collapsed=true] .mcList,
+.missionConstraintsCard[data-collapsed=true] .mcMeta{display:none}
+.mcRow{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:6px 11px;border-radius:7px;
+  background:rgba(19,25,36,.84);border:1.5px solid rgba(251,191,36,.45);
+  font-size:12.5px;line-height:1.3;max-width:100%;
+  transition:border-color .2s ease,background .2s ease,box-shadow .2s ease;
+}
+.mcRow[data-ok=true]{
+  border-color:rgba(52,211,153,.82);
+  background:linear-gradient(180deg,rgba(12,68,52,.82) 0%,rgba(8,46,37,.88) 100%);
+  box-shadow:0 0 10px rgba(16,185,129,.2),inset 0 0 10px rgba(16,185,129,.1);
+}
+.mcRow[data-ok=false]{
+  border-color:rgba(251,113,133,.86);
+  background:linear-gradient(180deg,rgba(104,18,40,.84) 0%,rgba(68,12,28,.9) 100%);
+  animation:mcAlertPulse 2.3s ease-in-out infinite;
+}
+.mcRow[data-just-passed=true]{animation:mcChipPassPop .55s ease-out}
+.mcRowLeft{display:flex;align-items:center;gap:6px;min-width:0}
+.mcIcon{
+  width:17px;height:17px;border-radius:50%;flex:none;
+  display:inline-flex;align-items:center;justify-content:center;
+  font:800 11px/1 var(--mono);
+  background:#7f1d38;color:#fecdd3;border:1px solid rgba(253,164,175,.75);
+}
+.mcRow[data-ok=true] .mcIcon{background:#0f5d49;color:#6ee7b7;border-color:rgba(110,231,183,.75)}
+.mcLabel{font-weight:700;color:#fff8eb;white-space:nowrap}
+.mcTarget{font:500 12px var(--mono);color:#f3d2db;white-space:nowrap}
+.mcRow[data-ok=true] .mcTarget{color:#b7f0df}
+.mcActual{font:800 13px var(--mono);color:#fda4af;flex:none;white-space:nowrap;padding-left:8px;border-left:1px solid rgba(255,255,255,.22)}
+.mcRow[data-ok=true] .mcActual{color:#6ee7b7}
+@media(max-width:700px){.missionConstraintsCard{margin:10px 8px 6px;padding:13px 10px 10px}.mcPlaque{font-size:9px;padding:1px 9px}.mcPlaque::before,.mcPlaque::after{width:22px}.mcTopLeft{flex:1 1 100%}.mcGoal{font-size:14px}}
+
+/* Principle Guide Tab & Panel (原理引导) */
+#inspectorBar #btnPrinciple{color:#7af5e5;border-color:rgba(86,229,210,.34);background:linear-gradient(180deg,rgba(14,44,50,.8),rgba(9,27,33,.9))}
+#inspectorBar #btnPrinciple:hover{border-color:var(--a);color:#fff}
+#inspectorBar #btnPrinciple[aria-expanded=true]{background:#12454c;border-color:var(--a);color:#e6fffc;box-shadow:0 0 12px rgba(86,229,210,.2)}
+.principlePanel{display:grid;gap:11px;color:#cfe5f8;font-size:12.5px;line-height:1.58}
+.prinHeader{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.prinHeader h3{font-size:15px;font-weight:700;color:#eff8ff;margin:0}
+.prinSub{font-size:11.5px;color:#8bb0d1;margin-top:2px}
+.prinBadge{font:650 11px/1.2 var(--mono);padding:3px 8px;border-radius:999px;background:#103840;border:1px solid rgba(86,229,210,.4);color:#7bf7e6;flex:none}
+.prinDiag{padding:9px 11px;border-radius:8px;border:1px solid #24455d;border-left:3px solid var(--a);background:rgba(10,28,44,.84)}
+.prinDiag[data-tone=ok]{border-color:rgba(52,211,153,.4);border-left-color:#34d399;background:rgba(9,36,33,.72)}
+.prinDiag[data-tone=warn]{border-color:rgba(251,191,36,.45);border-left-color:#fbbf24;background:rgba(44,30,12,.72)}
+.prinDiag[data-tone=danger]{border-color:rgba(251,113,133,.5);border-left-color:#fb7185;background:rgba(48,14,24,.76)}
+.prinDiagTitle{font-size:12.5px;font-weight:700;color:#f1f8ff;margin-bottom:3px}
+.prinDiag[data-tone=ok] .prinDiagTitle{color:#6ef7dc}
+.prinDiag[data-tone=warn] .prinDiagTitle{color:#ffd082}
+.prinDiag[data-tone=danger] .prinDiagTitle{color:#fda4af}
+.prinDiag p{margin:0;color:#d6e8f8;font-size:12px;line-height:1.55}
+.prinGrid{display:grid;gap:11px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:1020px){.prinGrid{grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);align-items:start}}
+.prinCard{padding:10px 12px;border-radius:8px;border:1px solid #1b344c;background:rgba(7,16,29,.88)}
+.prinCard h4{font-size:12.5px;font-weight:700;color:#7af5e5;margin:0 0 6px;letter-spacing:.02em}
+.prinIntuition{padding:7px 9px;border-radius:6px;background:rgba(16,46,56,.52);border-left:2px solid var(--a);color:#e4fbf8;font-weight:550;margin-bottom:8px}
+.prinMechList{margin:0;padding-left:16px;display:grid;gap:4px;color:#c7def2}
+.prinSvgWrap{background:#050d18;border:1px solid #193148;border-radius:7px;padding:6px;margin-bottom:6px}
+.prinSvgWrap svg{width:100%;height:112px;display:block}
+.prinSvgCap{font-size:11.5px;color:#93b6d6;line-height:1.45}
+.prinTags{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.prinTags span{font:600 10.5px/1.2 var(--mono);padding:2px 6px;border-radius:4px;background:#0e2135;border:1px solid #22405c;color:#9ed0f5}
+.prinEffects{display:grid;gap:6px}
+.prinEffRow{padding:7px 9px;border-radius:6px;background:rgba(5,13,24,.75);border:1px solid #183047;display:grid;gap:3px}
+.prinEffCtrl{font-weight:700;color:#e7f3ff;font-size:12px}
+.prinEffSplit{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;font-size:11.5px;color:#bdd5ec}
+.prinEffSplit b{color:#7af5e5;font-weight:650;margin-right:4px}
+.prinEffSplit span:last-child b{color:#fbbf24}
+@media(max-width:640px){.prinEffSplit{grid-template-columns:1fr}}
+.prinNotes{margin:0;padding-left:16px;display:grid;gap:4px;color:#c1d9ef;font-size:12px}
+.prinFolds{display:grid;gap:8px}
+details.principleFold{border:1px solid #1d3852;border-radius:8px;background:rgba(7,16,29,.88);padding:8px 11px}
+details.principleFold summary{cursor:pointer;font-size:12.5px;font-weight:650;color:#ffd082;user-select:none;display:flex;align-items:center;justify-content:space-between}
+details.principleFold[open] summary{margin-bottom:7px}
+.prinPromptList{margin:0;padding-left:16px;display:grid;gap:5px;color:#d6e9fb}
+.prinFormulaList{display:grid;gap:6px}
+.prinFormulaRow{padding:6px 8px;border-radius:6px;background:rgba(5,12,22,.82);border:1px solid #1a3147}
+.prinFormulaExpr{font:650 12.5px/1.4 var(--mono);color:#7df7e7}
+.prinFormulaDesc{font-size:11.5px;color:#9ab9d6;margin-top:2px}
+.answerPrincipleNudge{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+  margin-bottom:9px;padding:7px 10px;border-radius:7px;
+  border:1px solid rgba(86,229,210,.32);background:rgba(12,38,44,.7);color:#cef7f2;font-size:12px;
+}
+.answerPrincipleNudge button{
+  padding:3px 9px;border-radius:5px;font-size:11.5px;font-weight:650;
+  background:#144950;border:1px solid var(--a);color:#8afcf0;
+}
+.answerPrincipleNudge button:hover{background:#1b626b;color:#fff}
+
+:root[data-theme=light] .missionConstraintsCard{
+  background:linear-gradient(180deg,#fffbeb 0%,#fef3c7 100%);
+  border:1.5px solid #d97706;
+  box-shadow:0 6px 18px rgba(217,119,6,.16),inset 0 1px 0 #ffffff;
+}
+:root[data-theme=light] .missionConstraintsCard[data-all-passed=true]{
+  background:linear-gradient(180deg,#ecfdf5 0%,#d1fae5 100%);
+  border-color:#059669;
+  box-shadow:0 6px 18px rgba(5,150,105,.16),inset 0 1px 0 #ffffff;
+}
+:root[data-theme=light] .mcPlaque{background:#fffbeb;border-color:#d97706;color:#9a3412;box-shadow:0 2px 8px rgba(217,119,6,.2)}
+:root[data-theme=light] .mcPlaque::before{background:linear-gradient(90deg,transparent,#d97706)}
+:root[data-theme=light] .mcPlaque::after{background:linear-gradient(90deg,#d97706,transparent)}
+:root[data-theme=light] .missionConstraintsCard[data-all-passed=true] .mcPlaque{background:#ecfdf5;border-color:#059669;color:#065f46;box-shadow:0 2px 8px rgba(5,150,105,.2)}
+:root[data-theme=light] .missionConstraintsCard[data-all-passed=true] .mcPlaque::before{background:linear-gradient(90deg,transparent,#059669)}
+:root[data-theme=light] .missionConstraintsCard[data-all-passed=true] .mcPlaque::after{background:linear-gradient(90deg,#059669,transparent)}
+:root[data-theme=light] .mcCorners i{border-color:#d97706;filter:none}
+:root[data-theme=light] .missionConstraintsCard[data-all-passed=true] .mcCorners i{border-color:#059669}
+:root[data-theme=light] .mcBeam{background:linear-gradient(90deg,transparent 0%,rgba(245,158,11,.12) 50%,transparent 100%)}
+:root[data-theme=light] .missionConstraintsCard[data-all-passed=true] .mcBeam{background:linear-gradient(90deg,transparent 0%,rgba(16,185,129,.12) 50%,transparent 100%)}
+:root[data-theme=light] .mcTitle{background:#d97706;border-color:#b45309;color:#ffffff;box-shadow:0 2px 6px rgba(217,119,6,.25)}
+:root[data-theme=light] .mcTitle::before{color:currentColor}
+:root[data-theme=light] .missionConstraintsCard[data-all-passed=true] .mcTitle{background:#059669;border-color:#047857;color:#ffffff;box-shadow:0 2px 6px rgba(5,150,105,.25)}
+:root[data-theme=light] .missionConstraintsCard[data-all-passed=true] .mcTitle::before{color:currentColor}
+:root[data-theme=light] .mcActual{border-left-color:rgba(15,30,50,.15)}
+:root[data-theme=light] .mcCount{background:#fff7ed;border-color:#d97706;color:#9a3412;box-shadow:none}
+:root[data-theme=light] .mcCount[data-ok=true]{background:#ecfdf5;border-color:#059669;color:#065f46;box-shadow:none}
+:root[data-theme=light] .mcBtnPrinciple{background:#0d9488;border-color:#0f766e;color:#ffffff;box-shadow:none}
+:root[data-theme=light] .mcBtnPrinciple:hover{background:#0f766e;color:#ffffff}
+:root[data-theme=light] .mcBtnToggle{background:rgba(255,255,255,.86);border-color:#d97706;color:#78350f}
+:root[data-theme=light] .missionConstraintsCard[data-all-passed=true] .mcBtnToggle{border-color:#059669;color:#065f46}
+:root[data-theme=light] .mcGoal{color:#1c1406}
+:root[data-theme=light] .missionConstraintsCard[data-all-passed=true] .mcGoal{color:#042f2e}
+:root[data-theme=light] .mcMeta{color:#6b4407}
+:root[data-theme=light] .missionConstraintsCard[data-all-passed=true] .mcMeta{color:#065f46}
+:root[data-theme=light] .mcRow{background:rgba(255,255,255,.92);border:1.5px solid #f59e0b}
+:root[data-theme=light] .mcRow[data-ok=true]{background:#ffffff;border-color:#10b981;box-shadow:0 2px 8px rgba(16,185,129,.12)}
+:root[data-theme=light] .mcRow[data-ok=false]{background:#fff1f2;border-color:#e11d48;animation:none;box-shadow:0 2px 8px rgba(225,29,72,.12)}
+:root[data-theme=light] .mcIcon{background:#ffe4e6;color:#be123c;border-color:#fda4af}
+:root[data-theme=light] .mcRow[data-ok=true] .mcIcon{background:#d1fae5;color:#047857;border-color:#6ee7b7}
+:root[data-theme=light] .mcLabel{color:#1f2937}
+:root[data-theme=light] .mcTarget{color:#4b5563}
+:root[data-theme=light] .mcRow[data-ok=true] .mcTarget{color:#065f46}
+:root[data-theme=light] .mcActual{color:#be123c}
+:root[data-theme=light] .mcRow[data-ok=true] .mcActual{color:#047857}
+:root[data-theme=light] #inspectorBar #btnPrinciple{background:#e5f7f4;border-color:#84cfc6;color:#066e65}
+:root[data-theme=light] #inspectorBar #btnPrinciple[aria-expanded=true]{background:#ccefe9;border-color:#0a8a7f;color:#04524b;box-shadow:none}
+:root[data-theme=light] .principlePanel{color:#1f374f}
+:root[data-theme=light] .prinHeader h3{color:#0f1d2e}
+:root[data-theme=light] .prinSub{color:#526a82}
+:root[data-theme=light] .prinBadge{background:#dff5f2;border-color:#79cec3;color:#066e65}
+:root[data-theme=light] .prinDiag{background:#f3f9fc;border-color:#bcd2e6}
+:root[data-theme=light] .prinDiag[data-tone=ok]{background:#e6f9f4;border-color:#76cbbe}
+:root[data-theme=light] .prinDiag[data-tone=warn]{background:#fff7e6;border-color:#e4be73}
+:root[data-theme=light] .prinDiag[data-tone=danger]{background:#fff0f3;border-color:#eb99ab}
+:root[data-theme=light] .prinDiagTitle{color:#0f1d2e}
+:root[data-theme=light] .prinDiag[data-tone=ok] .prinDiagTitle{color:#067369}
+:root[data-theme=light] .prinDiag[data-tone=warn] .prinDiagTitle{color:#9c5b06}
+:root[data-theme=light] .prinDiag[data-tone=danger] .prinDiagTitle{color:#be1f43}
+:root[data-theme=light] .prinDiag p{color:#233b54}
+:root[data-theme=light] .prinCard,:root[data-theme=light] details.principleFold{background:#ffffff;border-color:#cbd8e6}
+:root[data-theme=light] .prinCard h4{color:#07776d}
+:root[data-theme=light] .prinIntuition{background:#e7f7f5;color:#0f3a36}
+:root[data-theme=light] .prinMechList,:root[data-theme=light] .prinNotes,:root[data-theme=light] .prinPromptList{color:#264059}
+:root[data-theme=light] .prinTags span{background:#edf4fb;border-color:#c6d5e4;color:#23476b}
+:root[data-theme=light] .prinEffRow,:root[data-theme=light] .prinFormulaRow{background:#f5f9fd;border-color:#d2deeb}
+:root[data-theme=light] .prinEffCtrl{color:#0f1d2e}
+:root[data-theme=light] .prinEffSplit{color:#354e68}
+:root[data-theme=light] .prinEffSplit b{color:#07776d}
+:root[data-theme=light] .prinEffSplit span:last-child b{color:#a15c05}
+:root[data-theme=light] details.principleFold summary{color:#9c5b06}
+:root[data-theme=light] .prinFormulaExpr{color:#07776d}
+:root[data-theme=light] .prinFormulaDesc{color:#506880}
+:root[data-theme=light] .answerPrincipleNudge{background:#e7f7f5;border-color:#82cec5;color:#11423d}
+:root[data-theme=light] .answerPrincipleNudge button{background:#0a8a7f;border-color:#09786e;color:#ffffff}
 </style>
 <!--
 ISC License
@@ -2715,6 +3061,7 @@ lucide/dist/esm/lucide.js:
 <main>
 <section class="stage">
   <div id="stageMissionBar" aria-label="任务配置"><div id="workbenchHeader"></div></div>
+  <section id="missionConstraintsCard" class="missionConstraintsCard" aria-label="当前任务与约束"></section>
   <div id="viewport3d" data-inspector-open="false">
     <div id="labelsOverlay"></div>
     <div id="settlementFX" aria-hidden="true"></div>
@@ -2723,6 +3070,7 @@ lucide/dist/esm/lucide.js:
         <div class="settleCodeWrap"><span class="settleLed"></span><span id="settleCode"></span></div>
         <div class="settleActions">
           <button id="btnSettleMute" type="button" title="切换结算音效" aria-pressed="false">音效</button>
+          <button id="btnSettlePrinciple" type="button" title="查看原理引导">原理引导</button>
           <button id="btnSettleDebrief" type="button" title="展开任务复盘">查看复盘</button>
           <button id="btnSettleReplay" type="button" title="重播结算动画">重播</button>
           <button id="btnSettleFree" type="button" title="释放镜头自由观察">自由观察</button>
@@ -2800,6 +3148,9 @@ lucide/dist/esm/lucide.js:
             <div id="missionTargetGrid" class="targetMatrix"></div>
           </div>
         </div>
+        <div id="tabPanelPrinciple" class="hidden">
+          <section id="principlePanel" class="principlePanel" aria-label="原理引导"></section>
+        </div>
         <div id="tabPanelAnswer" class="hidden">
           <section id="answerPanel" class="refData" aria-label="参考答案" hidden></section>
         </div>
@@ -2811,6 +3162,7 @@ lucide/dist/esm/lucide.js:
       <button id="tabBtnPlanner" type="button" role="tab" aria-selected="false" aria-pressed="false"><i data-lucide="activity"></i><span>曲线与态势</span></button>
       <button id="inspectPlan" type="button" role="tab" aria-selected="false" aria-pressed="false" hidden><i data-lucide="gauge"></i><span>轨道诊断</span></button>
       <button id="tabBtnDebrief" type="button" role="tab" aria-selected="false" aria-pressed="false"><i data-lucide="clipboard-list"></i><span>简报与复盘</span><span id="debriefDot" class="hidden"></span></button>
+      <button id="btnPrinciple" type="button" role="tab" aria-controls="principlePanel" aria-expanded="false" aria-selected="false"><i data-lucide="compass"></i><span>原理引导</span></button>
       <button id="btnAnswer" type="button" role="tab" aria-controls="answerPanel" aria-expanded="false" aria-selected="false"><i data-lucide="lightbulb"></i><span>参考答案</span></button>
     </div>
     <span class="inspectorHint" id="inspectorBarHint">展开宽幅图表与复盘</span>
@@ -5860,6 +6212,1369 @@ lucide/dist/esm/lucide.js:
       }
 
       // =========================================================================
+      // 4B. MISSION CONSTRAINTS VIEW, PRINCIPLE DIAGNOSIS & PRINCIPLE GUIDE
+      // =========================================================================
+      function buildMissionConstraintsView(sc, res, opts = {}) {
+        if (!sc || !res) {
+          return { goalSummary: '', metaText: '', items: [], passedCount: 0, totalCount: 0, allPassed: false, isLessonStage1: false };
+        }
+        const mode = opts.mode || sc.mode || 'practice';
+        const lessonStage = opts.lessonStage || 2;
+        const isLessonStage1 = mode === 'lesson' && lessonStage === 1;
+        const rawConstraints = Array.isArray(res.constraints) ? res.constraints : [];
+        const activeConstraints = isLessonStage1
+          ? rawConstraints.filter(c => c.key === 'ha' || c.key === 'fuel')
+          : rawConstraints;
+
+        let goalSummary = sc.goal || '';
+        let metaText = '';
+        const deadlineMin = Math.round((sc.deadlineSec || 0) / 60);
+        const budgetText = Number.isFinite(sc.fuelBudgetKg) ? `预算 ≤ ${sc.fuelBudgetKg.toFixed(1)} kg` : '';
+
+        if (isLessonStage1) {
+          goalSummary = '第一步：沿飞行方向加速，将对侧远地点抬升至 600 ± 10 km';
+          metaText = `初始 400 × 400 km · ${budgetText}`;
+        } else if (sc.type === 'transfer') {
+          const dir = sc.targetAltKm > sc.initHa ? '升轨' : sc.targetAltKm < sc.initHp ? '降轨' : '圆化';
+          goalSummary = `${dir}至 ${sc.targetAltKm} ± ${sc.tolKm} km 圆轨道（近/远地点同时入围）`;
+          metaText = `初始 ${sc.initHp} × ${sc.initHa} km · ${budgetText} · 时限 ${deadlineMin} min`;
+        } else if (sc.type === 'plane') {
+          goalSummary = `倾角 ${sc.initIncDeg.toFixed(1)}° → ${sc.targetIncDeg.toFixed(1)}°（夹角 ≤ ${sc.angleTolDeg}°），保圆 ${sc.keepAltKm} ± ${sc.keepTolKm} km`;
+          metaText = `初始 ${sc.initHp} km 圆轨 · ${budgetText} · 时限 ${deadlineMin} min`;
+        } else if (sc.type === 'deorbit') {
+          goalSummary = `施加逆向制动将近地点压至 < 120 km，并在截止前向下穿越 120 km 大气界`;
+          metaText = `初始 ${sc.initHp} × ${sc.initHa} km · ${budgetText} · 截止 T+${formatTimeMMSS(sc.deadlineSec)}`;
+        } else if (sc.type === 'debris') {
+          goalSummary = `全预警期与碎片间距 ≥ ${sc.safeDistKm} km，且全程高度保持在 ${sc.keepAltKm} ± ${sc.keepTolKm} km`;
+          metaText = `预计交会 T+${formatTimeMMSS(sc.predictedTcaSec)} · ${budgetText}`;
+        } else if (sc.type === 'docking') {
+          goalSummary = `低轨追赶后依次停泊 400 / 30 / 5 m，满足对准与接触速度并完成锁紧`;
+          metaText = `偏差限 ±${sc.maxCm} cm / ±${sc.maxDeg}° · 速度 3–${sc.maxSpeed} cm/s · ${budgetText}`;
+        } else if (sc.type === 'reentry') {
+          goalSummary = `离轨再入并按时开伞着陆：过载 ≤ ${sc.maxG} g，开伞 ≤ ${sc.maxOpenSpeed} m/s，触地 ≤ ${sc.maxTouchSpeed} m/s`;
+          metaText = `初始 ${sc.initHp} km 圆轨 · ${budgetText} · 120 km 界限`;
+        } else if (sc.type === 'lunar') {
+          goalSummary = `地月转移并在首次近月点捕获制动，进入 ${sc.lunarAlt} ± ${sc.tolKm} km 环月圆轨`;
+          metaText = `400 km 近地出发 · ${budgetText} · 5 天内入轨`;
+        } else if (sc.type === 'freeReturn') {
+          goalSummary = `单次注入绕月转向后无动力返航，9 天内以入界角 −6.5° ± ${sc.angleTol}° 穿越 120 km`;
+          metaText = `近月窗口 100–3000 km · ${budgetText}`;
+        } else if (sc.type === 'landing') {
+          goalSummary = `月面动力下降软着陆：落点 ±${sc.radius} m，垂速 ≤ ${sc.speedLimit} m/s，水平 ≤ 1 m/s`;
+          metaText = `初始高度 ${sc.height} m · 前方目标 ${sc.targetX} m · 时限 90 s`;
+        } else if (sc.type === 'planet' || sc.type === 'moon') {
+          const b = sc.body;
+          goalSummary = `避开${sc.hazard ? sc.hazard.label : '危险界限'}，完成${b.short}近心捕获：${sc.goal}`;
+          metaText = `v∞ ≈ ${b.id === 'phobos' ? (sc.vInf * 1000).toFixed(1) + ' m/s' : sc.vInf.toFixed(2) + ' km/s'} · ${budgetText}`;
+        } else if (sc.type === 'geo') {
+          goalSummary = `利用高度差漂移至 ${sc.goal}，圆化后跟踪保持至少 1 圈`;
+          metaText = `起点东经 ${sc.startLon}° · ${budgetText}`;
+        } else if (sc.type === 'constellation') {
+          goalSummary = `分批释放调相部署 ${sc.goal}（含首尾闭合间隔）`;
+          metaText = `基准高度 ${sc.initHp} km · ${budgetText}`;
+        } else if (sc.type === 'l1') {
+          goalSummary = `在日地 L1 旋转系实施轨道维持修正：${sc.goal}`;
+          metaText = `初始速偏 X ${signedValue(sc.biasX, 2)} / Y ${signedValue(sc.biasY, 2)} m/s · ${budgetText}`;
+        } else if (sc.type === 'asteroid') {
+          goalSummary = `横向调整飞越距表面 ${sc.targetAlt} ± ${sc.tol} km（安全 ≥ 20 km），在最近点 ${sc.windowSec} s 内拍摄`;
+          metaText = `相对速度 0.5 km/s · ${budgetText}`;
+        }
+
+        const items = activeConstraints.map((c, idx) => ({
+          key: c.key || ('c-' + idx),
+          label: c.label,
+          targetText: c.targetText,
+          actualText: c.actualText,
+          diffText: c.diffText || '',
+          passed: !!c.passed
+        }));
+        const passedCount = items.filter(i => i.passed).length;
+        const totalCount = items.length;
+        return {
+          goalSummary,
+          metaText,
+          items,
+          passedCount,
+          totalCount,
+          allPassed: totalCount > 0 && passedCount === totalCount,
+          isLessonStage1
+        };
+      }
+
+      function diagnosePrinciple(sc, res, burns = [], opts = {}) {
+        if (!sc || !res) {
+          return { tone: 'info', code: 'READY', title: '等待规划计算', body: '调节点火或控制参数后，这里会即时给出对应的物理归因。' };
+        }
+        const mode = opts.mode || sc.mode || 'practice';
+        const lessonStage = opts.lessonStage || 2;
+        const t = sc.type;
+
+        // Priority 1: Pre-flight / Command / Fuel Failure
+        if (res.fuelFailure) {
+          return {
+            tone: 'danger',
+            code: 'FUEL_LIMIT',
+            title: '推进剂质量预算不足（火箭方程指数惩罚）',
+            body: '由齐奥尔科夫斯基公式 Δv = g₀·Isp·ln(m₀/m₁) 可知，推进剂消耗随所需 Δv 呈非线性增长，且预算不足时当前脉冲及后续指令会被整体拒止。请减少无效抵消或过大的脉冲分量，尽量利用低点奥伯特效应、早期微小相位积累或分步圆化来降低总 Δv。'
+          };
+        }
+        if (res.timingError) {
+          return {
+            tone: 'danger',
+            code: 'TIMING_ORDER',
+            title: '点火时刻顺序或任务时限越界',
+            body: '轨道机动的每一步都建立在前一步改变后的轨道几何之上。若后续脉冲早于前序脉冲或超出截止时间，后续指令无法按物理时序生效；请保证各次脉冲按时间严格递增排列。'
+          };
+        }
+        if (res.nodeError) {
+          return {
+            tone: 'warn',
+            code: 'NO_UNIQUE_NODE',
+            title: '初始与目标轨道面重合，交线不唯一',
+            body: '升降交点（AN/DN）是两个不同倾斜轨道面的交线。当两者倾角完全一致时交线消失，此时无法用交点触发脉冲，应改用定时点火或移除多余改面脉冲。'
+          };
+        }
+        if (res.lateBurn) {
+          return {
+            tone: 'warn',
+            code: 'LATE_BURN',
+            title: '点火预定时刻晚于大气界限穿越或碰撞事件',
+            body: '航天器在预定脉冲尚未到来前已经向下穿越 120 km 大气界或进入危险区，仿真会在该物理边界处终止，后续未执行的脉冲不再发生作用。'
+          };
+        }
+
+        // Priority 2: Catastrophic Trajectory Anomalies
+        if (t === 'planet' || t === 'moon') {
+          const b = sc.body;
+          if (res.crashed) {
+            if (res.hazardEvent && res.hazardEvent.postBurn) {
+              return {
+                tone: 'danger',
+                code: 'POST_CAPTURE_HAZARD',
+                title: `捕获后远侧跌入${sc.hazard.label}`,
+                body: `虽然在首次近心点制动降低了能量，但逆向制动幅度过大，使新椭圆的对侧高度低于${sc.hazard.label}，探测器绕行半圈后坠入危险区。请适当减小 B2 逆向制动强度。`
+              };
+            }
+            return {
+              tone: 'danger',
+              code: 'PRE_CAPTURE_HAZARD',
+              title: `进近双曲线过低，触及${sc.hazard.label}`,
+              body: `当前进近角动量偏小，近心点深陷${b.short}的${sc.hazard.label}之内，尚未等到近心点制动就会发生烧毁、撞环或撞面。需要在远离天体时施加正向横向修正（+T）来增大角动量 h = r × v、抬高近心距。`
+            };
+          }
+          if (!res.arrived) {
+            return {
+              tone: 'danger',
+              code: 'MISSED_ENCOUNTER',
+              title: `偏离${b.short}捕获走廊`,
+              body: `进近轨迹的近心点过远或未在时限内抵达近心点，无法有效借力近心区的高速区（奥伯特效应）完成捕获。请通过 B1 途中横向修正把近心高度拉回目标走廊。`
+            };
+          }
+          if (!res.orbit || !res.orbit.isElliptical) {
+            return {
+              tone: 'warn',
+              code: 'HYPERBOLIC_ESCAPE',
+              title: '比机械能仍 ≥ 0：双曲线飞掠逃逸',
+              body: `在近心点施加 B2 逆向制动后，探测器速率仍高于当地逃逸速率 √(2μ/r)，导致轨道比机械能 ε = v²/2 − μ/r ≥ 0。只有把近心速率压到逃逸速率以下，双曲线才会闭合为椭圆环绕轨道。`
+            };
+          }
+        }
+
+        if (t === 'lunar') {
+          if (res.crashed) {
+            return {
+              tone: 'danger',
+              code: 'LUNAR_IMPACT',
+              title: '近月轨迹过低导致撞击或坠入大气',
+              body: '离地注入速度直接决定了到达月球时的近月点位置与交会几何。注入能量过偏使相对月心轨迹穿入月面半径以内，需先微调 B1 使近月高度抬升至安全目标带。'
+            };
+          }
+          if (!res.arrived) {
+            return {
+              tone: 'danger',
+              code: 'LUNAR_MISS',
+              title: '未能在 5 天内进入月球捕获窗',
+              body: '离地速度不足以把远地点送到月球轨道半径，或相对相位错开，探测器未经过近月点即回落地球。增大 B1 注入量可提升地心半长轴以抵达月球引力范围。'
+            };
+          }
+          if (!res.orbit || !res.orbit.isElliptical) {
+            return {
+              tone: 'warn',
+              code: 'LUNAR_ESCAPE',
+              title: '近月制动不足：月心比机械能仍为正',
+              body: '探测器虽安全抵达近月点，但相对于月球仍处于双曲线飞掠状态（v > √(2μ_M/r)）。需要在近月点沿月心运动反方向施加更大制动，把相对机械能降为负值才能被月球捕获。'
+            };
+          }
+        }
+
+        if (t === 'freeReturn') {
+          if (res.crashed) {
+            return {
+              tone: 'danger',
+              code: 'FREERETURN_IMPACT',
+              title: '近月飞掠高度过低导致撞月',
+              body: '在无途中修正的自由返回轨道中，离地注入速度的微小改变都会被地月三天两百余千公里的长杠杆放大为近月点偏移。请微调离地注入速度把近月高度拉回安全走廊。'
+            };
+          }
+          if (!res.arrived) {
+            return {
+              tone: 'warn',
+              code: 'FREERETURN_MISS',
+              title: '未在 5 天内建立有效的绕月引偏飞掠',
+              body: '注入能量偏离了绕月走廊，月球引力未能把探测器折返回地球方向。利用 0.01 m/s 级微调离地注入量，先让探测器顺利掠过月球背面。'
+            };
+          }
+          if (!res.entryEvent) {
+            return {
+              tone: 'warn',
+              code: 'FREERETURN_NO_ENTRY',
+              title: '绕月后未能回到地球 120 km 大气界',
+              body: '借月球引力弯折后的返航近地点仍高于 120 km 或耗时超出 9 天，探测器在绕月后停留在高椭圆上无法再入。需通过 0.001 m/s 级的精细注入微调改变近月偏转角。'
+            };
+          }
+        }
+
+        if (t === 'reentry') {
+          if (!res.entryEvent) {
+            return {
+              tone: 'warn',
+              code: 'NO_ENTRY',
+              title: '离轨制动过小，近地点尚未落入大气层',
+              body: '若逆向减速 Δv 不足，轨道近地点仍高于 120 km 大气界限，飞船只会在稀薄真空中沿椭圆继续绕飞而无法进入气动减速阶段。需要增大逆向制动量以压低近地点。'
+            };
+          }
+          const loadC = res.constraints.find(c => c.key === 'load');
+          const chuteC = res.constraints.find(c => c.key === 'chute');
+          const touchC = res.constraints.find(c => c.key === 'touch');
+          if (res.entryEvent && touchC && touchC.diffText && touchC.diffText.includes('再次出界')) {
+            return {
+              tone: 'warn',
+              code: 'SKIP_OUT',
+              title: '入界角过浅：发生大气“打水漂”弹跳出界',
+              body: '由于离轨制动偏弱，飞船擦着 120 km 边缘浅角度切入，高层稀薄空气阻力不足以在一趟穿行内耗散足够的轨道能量，飞船经过最低点后重新弹回太空。适度加大逆向制动可使轨迹更稳健地沉入稠密大气层。'
+            };
+          }
+          if (loadC && !loadC.passed) {
+            return {
+              tone: 'danger',
+              code: 'OVERLOAD',
+              title: '入界角过陡导致峰值气动过载超限',
+              body: '离轨制动过大压低了近地点并使再入倾角变陡，飞船未及在高层大气充分减速就以高速冲入低空高密度大气（ρ 随高度呈指数级暴增），动压 ρv²/2 急剧攀升引起超标过载。请适度减小逆向制动量。'
+            };
+          }
+          if (chuteC && !chuteC.passed) {
+            return {
+              tone: 'danger',
+              code: 'CHUTE_LOCK',
+              title: '开伞瞬间动压/速率超限触发锁止保护',
+              body: '在设定高度尝试开伞时，大气阻力尚未把飞船充分减速至开伞安全速度以内，强行开伞会撕裂伞衣，故系统锁止不予展开。适当降低开伞高度让低空稠密大气继续减速，或微调制动使减速曲线更从容。'
+            };
+          }
+          if (touchC && !touchC.passed) {
+            return {
+              tone: 'danger',
+              code: 'HARD_TOUCHDOWN',
+              title: '开伞过晚或未到达减速稳态，触地过快',
+              body: '主伞完全展开需要充气时间（标准模型 12 s），且有效减速距离取决于开伞高度。若开伞高度过低，主伞来不及充分张开并把下降速度拉低至终端平衡速度即已触地。请在安全速率允许范围内适当提高开伞高度。'
+            };
+          }
+        }
+
+        if (t === 'landing') {
+          if (res.crashed) {
+            return {
+              tone: 'danger',
+              code: 'LUNAR_CRASH',
+              title: '动力制动过晚或剩余速度过高导致硬着陆',
+              body: '月面近乎真空无空气阻力，全靠发动机向上推力抵消 1.62 m/s² 月球重力并消耗下沉动能。若点火高度偏低或转入慢降的垂速目标过大，制动距离不足以把垂直速度降至安全门限。'
+            };
+          }
+          const touchC = res.constraints.find(c => c.key === 'touch');
+          if (touchC && !touchC.passed) {
+            return {
+              tone: 'warn',
+              code: 'LANDING_TIMEOUT',
+              title: '过早开始慢速下降，重力损耗耗尽时间/燃料',
+              body: '在较高位置就提前减速并进入低速匀速下降，意味着发动机需要长时间悬停抵抗重力（即“重力损耗” g·Δt），既浪费燃料又容易在 90 s 时限前无法触地。适当延后主制动点火高度更省燃料。'
+            };
+          }
+        }
+
+        if (t === 'debris') {
+          const safeC = res.constraints.find(c => c.key === 'safe');
+          const dcaC = res.constraints.find(c => c.key === 'dca');
+          const keepC = res.constraints.find(c => c.key === 'keep');
+          if (safeC && !safeC.passed) {
+            return {
+              tone: 'danger',
+              code: 'REENTRY_CRASH',
+              title: '逆向制动过大导致卫星坠入 120 km 大气层',
+              body: '规避碎片只需改变几米每秒的速度以错开到达交汇区的时间，过强的逆向减速会把对侧近地点拉低至再入阈值以下。'
+            };
+          }
+          if (dcaC && !dcaC.passed) {
+            return {
+              tone: 'warn',
+              code: 'DCA_TOO_CLOSE',
+              title: '交会错开距离（DCA）不足，仍处于危险近距',
+              body: '核心避撞原理是改变轨道周期 T = 2π√(a³/μ)，让卫星提前或推迟抵达两轨交点。切向脉冲越早施加（提前约半圈），速度微变累积出的沿迹相位差越大；当前脉冲量或方向不足以在交会时刻拉开足够间距。'
+            };
+          }
+          if (keepC && !keepC.passed) {
+            return {
+              tone: 'warn',
+              code: 'ALT_BAND_VIOLATION',
+              title: '避撞脉冲过大，轨道高度飞出任务安全轨带',
+              body: '切向加速会直接抬高对侧远地点（减速则压低对侧近地点）。规避时虽然拉开了与碎片的距离，但速度增量过大导致最高点或最低点越出了允许的高度走廊。应减小单次 Δv，依靠更早施加小脉冲来换取相位差。'
+            };
+          }
+        }
+
+        if (t === 'docking') {
+          if (!res.reachedGate) {
+            return {
+              tone: 'warn',
+              code: 'GATE_NOT_REACHED',
+              title: '未能按时抵达 5 m 对接检查门限',
+              body: '近距导引段或远程交会耗用了过多燃料/时间，飞船在抵达最终检查点前中止。可检查远程交会用时与推进剂余量是否合理。'
+            };
+          }
+          if (res.withdrew) {
+            return {
+              tone: 'warn',
+              code: 'DOCK_RETREAT',
+              title: '5 m 检查触发撤离，飞船安全退回 30 m 停泊点',
+              body: 'CW 交会最后阶段必须同时满足径向位置余差、轴线姿态角与轴向接触速度三项门限（或取消主动撤离指令），任一超标都会触发自动保护撤离以防止对接机构碰撞损伤。'
+            };
+          }
+        }
+
+        if (t === 'asteroid') {
+          if (res.crashed) {
+            return {
+              tone: 'danger',
+              code: 'ASTEROID_IMPACT',
+              title: '横向偏移不足导致撞击小行星表面',
+              body: '小行星局部近直线飞越中，垂直于来流方向的横向修正决定最小掠过距。当前横向修正未把轨迹推离半径加上安全净空之外，请向远离小行星中心的一侧增大横向修正。'
+            };
+          }
+        }
+
+        if (t === 'deorbit') {
+          const hpC = res.constraints.find(c => c.key === 'hp');
+          const entryC = res.constraints.find(c => c.key === 'entry');
+          if ((hpC && !hpC.passed) || (entryC && !entryC.passed)) {
+            const curHp = res.finalElements?.hp;
+            return {
+              tone: 'warn',
+              code: 'DEORBIT_INSUFFICIENT',
+              title: Number.isFinite(curHp) && curHp >= ATM_ALT_KM ? '近地点仍在 120 km 大气界以上' : '近地点已达标，但截止前尚未飞抵穿越点',
+              body: Number.isFinite(curHp) && curHp >= ATM_ALT_KM
+                ? '仅在顺行方向逆向减速才能降低对侧的近地点高度。若为椭圆轨道，在远地点（最高、最慢处）施加逆向制动对压低近地点的能量杠杆最大；请增大逆向 −T 制动量。'
+                : '虽然理论椭圆的近地点已低于 120 km，但卫星在任务截止时刻前还没沿轨道滑行到 120 km 界面。继续加大逆向减速可让轨迹更陡地提前穿入大气层（或提前点火时刻）。'
+            };
+          }
+        }
+
+        if (t === 'transfer' && res.crashed) {
+          return {
+            tone: 'danger',
+            code: 'TRANSFER_CRASH',
+            title: '降轨或反向点火过猛，近地点跌入 120 km 大气层',
+            body: '过大的逆向减速脉冲使对侧近地点高度低于再入界限，卫星进入稠密大气烧毁。请减小逆向减速幅度或确认脉冲方向符合升降轨需求。'
+          };
+        }
+
+        if ((t === 'transfer' || t === 'plane') && res.finalElements && !res.finalElements.isElliptical) {
+          return {
+            tone: 'danger',
+            code: 'ORBIT_ESCAPE',
+            title: '加速过量使速度突破当地逃逸速率，轨道开放逃逸',
+            body: '当前比机械能 ε ≥ 0（e ≥ 1），地球引力已无法束缚卫星返回闭合轨道。请大幅减小正向 ΔvT。'
+          };
+        }
+
+        if (t === 'plane') {
+          const angC = res.constraints.find(c => c.key === 'planeAngle');
+          const hpC = res.constraints.find(c => c.key === 'hp');
+          const haC = res.constraints.find(c => c.key === 'ha');
+          if (angC && angC.passed && ((hpC && !hpC.passed) || (haC && !haC.passed))) {
+            return {
+              tone: 'warn',
+              code: 'PLANE_ELLIPSE_COUPLE',
+              title: '仅倾角达标但圆轨道被拉成椭圆（速度矢量未等模旋转）',
+              body: '当仅施加法向脉冲 ΔvN 时，新速率变为 √(v² + ΔvN²) > v，多余的动能会直接抬高对侧远地点破坏圆轨！必须同步施加微小逆向切向分量 ΔvT = v·(cos Δi − 1)，让合速度矢量只旋转方向而不改变速率大小。'
+            };
+          }
+        }
+
+        // Priority 3: Target Tolerance Misses
+        if (mode === 'lesson' && lessonStage === 1) {
+          const ha = res.finalElements?.ha ?? 400;
+          const rb0 = res.resolvedBurns && res.resolvedBurns[0];
+          if (!rb0 || Math.abs(rb0.dvT || 0) < 0.05) {
+            return {
+              tone: 'info',
+              code: 'LESSON_S1_INIT',
+              title: '尚未施加升轨加速脉冲',
+              body: '当前卫星维持在 400 km 圆轨道。沿着飞行方向（+T）加速会增加轨道总机械能，使卫星向外摆出更高的远地点。'
+            };
+          }
+          if (ha < 590) {
+            return {
+              tone: 'warn',
+              code: 'LESSON_S1_LOW',
+              title: '轨道动能增量尚不足，远地点偏低',
+              body: '增加沿飞行方向的加速量，可进一步增大半长轴 a，把对侧远地点抬高至目标范围。'
+            };
+          }
+          if (ha > 610) {
+            return {
+              tone: 'warn',
+              code: 'LESSON_S1_HIGH',
+              title: '注入加速过大，远地点冲过目标高度',
+              body: '正切向加速过高导致椭圆拉得太扁太高，请回调减小加速脉冲幅度。'
+            };
+          }
+          return {
+            tone: 'ok',
+            code: 'LESSON_S1_OK',
+            title: '原理解析已验证：第一脉冲成功抬升远地点',
+            body: '正向速度增量增大了轨道半长轴，远地点精准落入目标高度带；注意原点火处（400 km 近地点）高度未变，因此仿真会展示卫星半圈后如何回落原点。'
+          };
+        }
+
+        if (!res.passed) {
+          if (t === 'transfer') {
+            const rb0 = res.resolvedBurns?.[0];
+            const goHigher = sc.targetAltKm > sc.initHa;
+            const firstHalfOk = rb0 && Math.abs((goHigher ? rb0.postElements.ha : rb0.postElements.hp) - sc.targetAltKm) <= sc.tolKm;
+            if (!firstHalfOk) {
+              return {
+                tone: 'warn',
+                code: 'TRF_B1_MISS',
+                title: `第一脉冲尚未把转移轨${goHigher ? '远' : '近'}地点送达目标高度`,
+                body: `霍曼转移遵循“先改对侧、再圆化”：${goHigher ? '升轨须用正 +T 加速抬高远地点' : '降轨须用负 −T 减速压低近地点'}。应先调节 B1 使第一次点火后的${goHigher ? '远' : '近'}地点落入目标圆轨带，再调 B2。`
+              };
+            }
+            return {
+              tone: 'warn',
+              code: 'TRF_B2_MISS',
+              title: '第二脉冲（远/近地点圆化）能量未匹配目标圆轨速率',
+              body: `到达转移椭圆的${goHigher ? '最高点（远地点）' : '最低点（近地点）'}后，需要${goHigher ? '再次沿 +T 加速以抬高对侧近地点' : '再次沿 −T 减速以压低对侧远地点'}，使当地速度恰好等于圆轨道速率 √(μ/r)。`
+            };
+          }
+          if (t === 'plane') {
+            return {
+              tone: 'warn',
+              code: 'PLANE_ANGLE_MISS',
+              title: '轨道面法向角动量偏转不足或方向相反',
+              body: '在轨道交点处，所需法向脉冲方向取决于交点类型（升交点或降交点）及目标倾角增减方向。若夹角缩小反而变大，说明法向符号选反；若夹角仍偏大，请调整 Δi 或法向 ΔvN 幅度。'
+            };
+          }
+          if (t === 'lunar' || t === 'planet' || t === 'moon') {
+            return {
+              tone: 'warn',
+              code: 'CAPTURE_ORBIT_MISS',
+              title: '已被天体引力捕获，但近/远心点偏离目标环绕轨道',
+              body: '近心点高度主要受 B1 途中修正（角动量微调）控制，而 B2 近心点逆向制动幅度决定被捕获椭圆的半长轴与远心点高度——制动越强，对侧远心点压得越低（圆化时令两者相等）。'
+            };
+          }
+          if (t === 'freeReturn') {
+            return {
+              tone: 'warn',
+              code: 'FREERETURN_CORRIDOR',
+              title: '返航入界角偏离安全走廊',
+              body: '入界角比 −6.5° 更负（过陡）会加大大气过载，比 −6.5° 更平（过浅）则可能引发大气弹跳。通过 0.001 m/s 级微调离地注入速度可以灵敏地调整绕月偏转后的再入倾角。'
+            };
+          }
+          if (t === 'geo' || t === 'constellation') {
+            return {
+              tone: 'warn',
+              code: 'PHASING_DRIFT_ERR',
+              title: t === 'geo' ? '调相漂移角与目标经度存在偏差' : '调相释放周期未形成等角间隔星座',
+              body: '由开普勒第三定律 T = 2π√(a³/μ) 可知，轨道越高周期越长（相对地球向西滞后），轨道越低周期越短（向东超前）。单圈累计的相位差乘以调相圈数即为总漂移角，可通过微调 ΔvT 或圈数精准匹配。'
+            };
+          }
+          if (t === 'l1') {
+            return {
+              tone: 'warn',
+              code: 'L1_DRIFT',
+              title: '旋转系速度残差引起指数发散漂移',
+              body: '日地 L1 点属于动力学鞍点（不稳定平衡点），任何微小速度误差和延迟点火都会沿不稳定流形指数放大。尽早沿着初始偏差的精确反方向抵消速度残差，才能把 30 天位置漂移压在门限内。'
+            };
+          }
+          if (t === 'asteroid') {
+            return {
+              tone: 'warn',
+              code: 'ASTEROID_TIMING_OR_ALT',
+              title: '掠过高度或最近点拍摄时机存在偏差',
+              body: '横向速度 ΔvY 会同时改变飞越轨迹的垂直高度以及最近点出现时刻（轨迹偏转后，连线垂足位置随之移动）。先调准最近点高度，再把拍摄偏移对齐新的预计最近点时刻。'
+            };
+          }
+          if (t === 'landing') {
+            return {
+              tone: 'warn',
+              code: 'LANDING_PRECISION',
+              title: '落点偏差、水平速度或触地垂速尚未全部收敛',
+              body: '点火高度决定垂直减速起点与总飞行时间，从而间接改变水平滑行距离；而水平制动与末段慢降速度则共同决定触地瞬间两向残余速度。'
+            };
+          }
+          return {
+            tone: 'warn',
+            code: 'GENERIC_MISS',
+            title: '部分硬性约束尚未进入容差范围',
+            body: '请结合下方「因果关系」观察各项约束变化趋势，先调整影响主几何构型的脉冲，再精细微调。'
+          };
+        }
+
+        // Priority 4: Passed Verification
+        const passBodies = {
+          transfer: '两脉冲霍曼转移能量匹配成功：第一脉冲改变半长轴并把对侧送到目标高度，第二脉冲在极值点把速度精准调至当地圆轨速率 √(μ/r)。',
+          plane: '轨道交点处的法向与微弱逆向耦合脉冲使速度矢量实现了纯旋转，在偏转轨道角动量方向的同时保持了圆轨道速率不变。',
+          deorbit: '逆向减速有效降低了轨道总能量并压低近地点至大气层内，卫星在任务时限前顺利向下切入 120 km 再入界面。',
+          debris: '提前施加的小幅切向 Δv 改变了轨道周期，经过半圈至一圈积累出足够的沿迹相位差避开碎片，同时保持了轨带安全。',
+          docking: '从低轨周期差追赶、CW 相对导引到 5 m 窗口对准与低速接触全部在容差内完成，实现安全软捕获与锁紧。',
+          reentry: '离轨制动确立了恰当的再入走廊，既避免了浅角弹跳出界，又控制了动压过载与开伞前气动减速，最终平稳伞降触地。',
+          lunar: '离地注入精确瞄准了近月走廊，且近月点逆向制动将月心双曲线比机械能降至负值，使探测器稳定进入环月圆轨。',
+          freeReturn: '单次离地注入借月球引力弯折自然折返地球，并在 9 天内以安全入界角切入大气再入走廊。',
+          landing: '动力减速起始高度与推力匹配合理，在低重力损耗下同时消除了垂直与水平残余速度并精准落入目标区。',
+          planet: `途中修正利用长臂杠杆将双曲线近心点调入安全窗口，随后近心点捕获制动借助高速区奥伯特效应高效把比机械能压入负值环绕态。`,
+          moon: `途中修正精准避开表面/环境威胁，近心点逆向捕获脉冲把双曲线能量消减至椭圆束缚轨道。`,
+          geo: '通过改变半长轴与周期差实现受控经度漂移，并在回归同步高度时等量反向圆化锁定经度。',
+          constellation: '利用调相椭圆与基准圆轨的周期差逐圈错开相位，完成全星座等角间隔部署。',
+          l1: '及时抵消不稳定鞍点附近的微小速度扰动，抑制了三体动力学下的指数偏离。',
+          asteroid: '横向修正控制了最小安全飞越高度，并将成像快门精确对齐几何最近点窗口。'
+        };
+        return {
+          tone: 'ok',
+          code: 'PRINCIPLE_VERIFIED',
+          title: '原理验证通过：物理机制与约束完全自洽',
+          body: passBodies[t] || '当前控制策略在轨道能量、角动量与时间演化上均满足任务物理约束。'
+        };
+      }
+
+      function buildPrincipleGuide(sc, res, burns = [], opts = {}) {
+        const mode = opts.mode || sc?.mode || 'practice';
+        const lessonStage = opts.lessonStage || 2;
+        const control = opts.control || 'basic';
+        const difficulty = opts.difficulty || sc?.difficulty || 'easy';
+        const isProMode = mode === 'practice' && control === 'pro';
+        const t = sc ? sc.type : 'transfer';
+        const diagnosis = diagnosePrinciple(sc, res, burns, { mode, lessonStage, control });
+
+        const hardDiffNote = difficulty === 'hard'
+          ? '当前为「挑战」难度：目标容差与燃料/时间裕度显著收紧，微小 Δv 或时刻偏差会更明显地体现为终端误差，建议结合微调与理论公式推演。'
+          : null;
+
+        let guide;
+
+        if (mode === 'lesson') {
+          const isS1 = lessonStage === 1;
+          guide = {
+            id: `lesson-s${lessonStage}`,
+            scenarioType: 'transfer',
+            title: isS1 ? '霍曼转移（1/2）：抬升远地点' : '霍曼转移（2/2）：远地点圆化轨道',
+            subtitle: '引导课程 · 椭圆过渡轨的能量与几何关系',
+            badge: `课程第 ${lessonStage} 步`,
+            intuition: isS1
+              ? '轨道上任意一点的切向加速，不会把整条轨道直接“抬高”，而是会改变轨道“正对面”那一点的高度。'
+              : '一次加速只能得到椭圆轨道；要想稳在高处不掉回来，必须在最高最慢的远地点再次顺向加速，把近地点也“拽”上来。',
+            mechanism: [
+              '由活力公式 v² = μ(2/r − 1/a) 可知，在当前位置沿飞行方向（+T）增加速度，会增大半长轴 a 与总机械能。',
+              '由于加速点本身仍在轨迹上，加速点成为新椭圆的近地点（最低点），而半圈后的正对面位置向外甩出成为新的远地点（最高点）。',
+              isS1
+                ? '本步刻意只做一次点火：请亲眼观察卫星经过最高点后，如何必然在半圈后落回原来的 400 km 起点。'
+                : '当卫星滑行到远地点时速度最慢；此时顺向施加第二脉冲，把速率补齐到当地圆轨速率 √(μ/r)，近地点便随之抬升至与远地点等高。'
+            ],
+            diagram: {
+              kind: 'hohmann',
+              variant: isS1 ? 'stage1' : 'up',
+              caption: isS1
+                ? '单次 +T 加速：原点保持为近地点，对侧甩出更高远地点'
+                : '双脉冲霍曼升轨：近地点 B1 抬远地点，远地点 B2 抬近地点圆化',
+              tags: isS1 ? ['B1 (+T)', '近地点不变', '远地点升高'] : ['B1 (+T)', '转移半圈', 'B2 (+T) 圆化']
+            },
+            effects: [
+              { control: 'B1 沿飞行方向增量 (+T)', increase: '对侧远地点升高、转移半周期变长；过大可能逃逸', decrease: '远地点升高幅度减小；为负值则变为降轨压低对侧' },
+              ...(isS1 ? [] : [{ control: 'B2 远地点增量 (+T)', increase: '把原点（近地点）向上拉高；过大则会反超使远/近地点互换', decrease: '近地点偏低、轨道维持椭圆扁平状态' }])
+            ],
+            proNotes: [
+              '本课程采用分步引导控制，帮助你先建立“每次切向点火只直接改对侧高度”的核心直觉。',
+              ...(hardDiffNote ? [hardDiffNote] : [])
+            ],
+            prompts: isS1
+              ? [
+                  '想一想：在近地点向前喷气加速后，卫星在到达最高点（远地点）时，速度是比原来 400 km 圆轨更快还是更慢？',
+                  '如果只加一次速、不做第二次点火，半圈之后卫星经过最高点会停留在高处，还是重新滑回 400 km？'
+                ]
+              : [
+                  '为什么第二次圆化点火一定要选在“远地点”而不是半途其他位置？',
+                  '若第二次加速不慎加得太大，原来固定的那一段高度会发生什么角色反转？'
+                ],
+            quiz: {
+              id: 'lesson-hohmann-q',
+              question: '猜一猜：如果只在近地点沿飞行方向加速一次、不在远地点二次点火，卫星到达最高点后会怎样？',
+              options: [
+                { id: 'stay', label: '停留在高圆轨', correct: false, explain: '仅靠一次加速形成的是椭圆轨道，最高点速率不足以维持高圆轨，卫星必然向下滑落。' },
+                { id: 'return', label: '半圈后落回原近地点', correct: true, explain: '正确！闭合开普勒轨道总是经过每一次点火位置，因此不圆化就会每圈都回到原点火高度。' },
+                { id: 'escape', label: '直接飞离地球逃逸', correct: false, explain: '温和的升轨增量远小于达到逃逸速度所需的增量（约 √2 倍圆轨速度），轨道依然闭合。' }
+              ]
+            },
+            formulas: [
+              { expr: 'v = √(μ · (2/r − 1/a))', desc: '活力公式：半长轴 a = (r_p + r_a)/2 越大，总能量越高' },
+              { expr: 'v_circ = √(μ / r)', desc: '半径 r 处的圆轨道速率（需在 B2 后恰好匹配此值）' },
+              { expr: 'T = 2π · √(a³ / μ)', desc: '转移椭圆周期：完整转移耗时约为转移椭圆周期的一半' }
+            ]
+          };
+        } else if (t === 'transfer') {
+          const goHigher = sc.targetAltKm > sc.initHa;
+          const isEllip = Math.abs(sc.initHa - sc.initHp) > 5;
+          guide = {
+            id: `transfer-${goHigher ? 'up' : 'down'}-${isEllip ? 'ellip' : 'circ'}-${control}`,
+            scenarioType: t,
+            title: `霍曼转移：${goHigher ? '圆/椭圆升轨' : '圆/椭圆降轨'}原理`,
+            subtitle: isEllip ? '初始为椭圆轨道 · 先选准高效率起点拱点' : '切向双脉冲能量阶梯转移',
+            badge: goHigher ? '升轨转移' : '降轨转移',
+            intuition: goHigher
+              ? '升轨像“撑杆跳”：先顺向加速把对面甩到目标高度，等飞到最高点时再顺向补一脚把脚下轨道拉平。'
+              : '降轨则完全镜像：先逆向踩一脚“刹车”让对面沉到目标低高度，到达最低点后再逆向刹车把高处拉下来圆化。',
+            mechanism: [
+              `在任何无径向冲量的纯切向脉冲中，点火位置固定为转移椭圆的近地点或远地点，只直接改变正对侧拱点的高度。`,
+              isEllip
+                ? `本题初始是椭圆轨：由奥伯特效应，速度越快（近地点）时做正功越划算，速度越慢（远地点）时换向/降轨越易控制；${goHigher ? '升轨通常从低处的近地点出发更省燃料' : '降轨常利用远地点先行减速'}。`
+                : '圆轨道各处速率相等，任意时刻点火后经过半个转移椭圆周期即可到达正对侧极值点完成第二次圆化。',
+              `燃料效率与 Δv 严格呈正相关，减少不必要的反复拉扯即可获得更高经济性评分。`
+            ],
+            diagram: {
+              kind: 'hohmann',
+              variant: goHigher ? 'up' : 'down',
+              caption: goHigher ? '升轨：B1 (+T) 抬高远地点 → 半圈后 B2 (+T) 圆化' : '降轨：B1 (−T) 压低近地点 → 半圈后 B2 (−T) 降远圆化',
+              tags: goHigher ? ['B1 (+T)', '远地点圆化', 'B2 (+T)'] : ['B1 (−T)', '近地点圆化', 'B2 (−T)']
+            },
+            effects: [
+              { control: 'B1 切向增量 ΔvT', increase: '正值抬高对侧高度（升轨方向）', decrease: '负值压低对侧高度（降轨方向）；过低会坠入 120 km 大气' },
+              { control: 'B2 切向增量 ΔvT', increase: '在远地点正值用于抬高近地点完成升轨圆化', decrease: '在近地点负值用于压低远地点完成降轨圆化' }
+            ],
+            proNotes: isProMode
+              ? [
+                  '进阶模式开放 RTN 全三轴与定时点火：非切向（R 径向 / N 法向）分量会浪费推进剂并额外倾斜轨道面或旋转拱线。',
+                  '若初始为椭圆轨，选择“近地点 / 远地点”触发可精确对齐拱线；用“立即”则以当前真近点角作为切点，未必处于最省能的拱点上。',
+                  ...(hardDiffNote ? [hardDiffNote] : [])
+                ]
+              : [
+                  '入门模式已把两脉冲分别锁定在最佳极值点并限制在纯切向 T 轴；右下角还提供“按第二次点火位置计算圆化量”辅助对照转移速度差。',
+                  ...(hardDiffNote ? [hardDiffNote] : [])
+                ],
+            prompts: [
+              goHigher
+                ? '升轨的两次点火都是正向加速（+T），为什么不会因为两次加速而飞离地球？'
+                : '为什么降轨时虽然最终要进到更低、更快旋转的低圆轨，两次点火却都必须“减速（−T）”？',
+              '如果第一脉冲在非拱点（或把远地点打高过头）就去圆化，燃料和时间会发生什么变化？'
+            ],
+            quiz: {
+              id: 'trf-quiz',
+              question: '在把低圆轨转移到高圆轨并最终圆化的过程中，卫星最终的速度大小与初始低轨相比如何变化？',
+              options: [
+                { id: 'faster', label: '最终速率更快（因为加了两次速）', correct: false, explain: '这是最常见的轨道力学悖论！加速后卫星爬升时动能转化为重力势能，到达高圆轨后速率反而更慢。' },
+                { id: 'slower', label: '最终速率更慢（势能增幅大于机械能增幅）', correct: true, explain: '正确！由 v = √(μ/r) 可知半径 r 越大圆轨速率越小；两次加速的能量绝大部分都用来克服地球引力爬升高度了。' },
+                { id: 'same', label: '速率完全相同', correct: false, explain: '只有同一高度的圆轨速率才相同，高度越高圆轨速率越低。' }
+              ]
+            },
+            formulas: [
+              { expr: 'Δv₁ = √(μ(2/r₁ − 1/a_t)) − √(μ/r₁)', desc: '第一脉冲：由初轨速率转为转移椭圆速率' },
+              { expr: 'Δv₂ = √(μ/r₂) − √(μ(2/r₂ − 1/a_t))', desc: '第二脉冲：由转移轨极值速率补齐/减至目标圆轨速率' },
+              { expr: 'a_t = (r₁ + r₂) / 2', desc: '霍曼转移椭圆半长轴' }
+            ]
+          };
+        } else if (t === 'plane') {
+          const incUp = sc.targetIncDeg > sc.initIncDeg;
+          guide = {
+            id: `plane-${incUp ? 'up' : 'down'}-${control}`,
+            scenarioType: t,
+            title: `轨道面调整：${incUp ? '增大倾角' : '减小倾角'}与保圆耦合`,
+            subtitle: '改变角动量矢量方向 · 等模旋转速度矢量',
+            badge: '轨道面机动',
+            intuition: '改变倾角本质上是“把速度矢量原地掰偏一个角度 Δi”，只掰方向不改变长度，轨道才会保持原先的圆形高度。',
+            mechanism: [
+              '轨道面由角动量矢量 h = r × v 的方向唯一决定。要使新旧两轨道面瞬间衔接，点火点必须位于两平面的交线（升交点 AN 或降交点 DN）上。',
+              '在交点处，若仅沿法向 N 施加 ΔvN，新速度矢量长度变为 √(v² + ΔvN²) > v，速度变大就会把原本的圆轨拉成远地点更高的椭圆！',
+              '因此必须同时施加微小的逆向切向分量 ΔvT = v·(cos Δi − 1) < 0，让合速度三角形构成等腰三角形：速率 |v| 不变、方向偏转 Δi。'
+            ],
+            diagram: {
+              kind: 'plane',
+              variant: incUp ? 'up' : 'down',
+              caption: '交点处向量三角形：法向 ΔvN 配合逆向 ΔvT，使合速度 v′ 等模旋转 Δi',
+              tags: ['交点 AN / DN', 'ΔvN 法向偏转', 'ΔvT 负向保圆']
+            },
+            effects: isProMode
+              ? [
+                  { control: '法向增量 ΔvN', increase: '朝 +N 偏转角动量平面（随交点类型决定倾角增减）', decrease: '朝 −N 偏转轨道平面' },
+                  { control: '切向增量 ΔvT', increase: '补偿不足或正值加速会把对侧拉高成椭圆', decrease: '适量负值（v·(cos Δi − 1)）恰好抵消速率膨胀，保持圆轨' },
+                  { control: '点火位置（AN / DN）', increase: '需与目标交点匹配，选错交点会把倾角往反方向拧偏', decrease: '在非交点改面无法完全消除平面夹角（产生升交点赤经偏移）' }
+                ]
+              : [
+                  { control: '转面角度 Δi', increase: '正向增大轨道倾角（入门模式自动在对应交点同步计算 ΔvN 与保圆 ΔvT）', decrease: '负向减小轨道倾角' }
+                ],
+            proNotes: isProMode
+              ? [
+                  '进阶模式需手动搭配 ΔvN = v·sin(Δi) 与负值 ΔvT = v·(cos Δi − 1)；记得在相对升交点还是降交点检查法向正负号！',
+                  '改面极其消耗燃料（改面 60° 的 Δv 几乎等于整个轨道速率本身），所以卫星往往先升到低速高轨改面再降回。',
+                  ...(hardDiffNote ? [hardDiffNote] : [])
+                ]
+              : [
+                  '入门模式已为你绑定“交点位置 + 法向/切向矢量保圆耦合”，你可以切到进阶模式观察对应的纯向量分解。',
+                  ...(hardDiffNote ? [hardDiffNote] : [])
+                ],
+            prompts: [
+              '为什么必须等卫星经过两平面的交点（AN 或 DN）才能用一次瞬时点火完成换面？在远离交点的地方打法向推力会怎样？',
+              '哪怕你只想改变倾角、不想改变高度，为什么还必须往“反方向（−T）”稍微减一点速？'
+            ],
+            quiz: {
+              id: 'plane-quiz',
+              question: '如果在轨道交点只施加纯法向推力 ΔvN（令 ΔvT = 0），新轨道会变成什么样子？',
+              options: [
+                { id: 'circle', label: '保持同高度圆轨道，仅倾角改变', correct: false, explain: '垂直于原速度施加推力会增大总速率 √(v² + ΔvN²)，总机械能必定增加。' },
+                { id: 'ellipse', label: '倾角改变的同时，被拉成更高远地点的椭圆轨', correct: true, explain: '正确！合成速率大于圆轨速率，点火点变为近地点，对侧远地点会明显升高。' },
+                { id: 'drop', label: '轨道高度下降坠入大气', correct: false, explain: '速率增大只会抬高对侧高度，不会降低轨道。' }
+              ]
+            },
+            formulas: [
+              { expr: 'Δv = 2 · v · sin(|Δi| / 2)', desc: '等模纯转面所需的理论总速度增量' },
+              { expr: 'ΔvN = v · sin(Δi)', desc: '法向速度分量（偏转轨道面）' },
+              { expr: 'ΔvT = v · (cos(Δi) − 1) ≤ 0', desc: '逆向切向补偿分量（维持合速度大小 |v′| = |v|）' }
+            ]
+          };
+        } else if (t === 'deorbit') {
+          const isEllip = Math.abs(sc.initHa - sc.initHp) > 5;
+          guide = {
+            id: `deorbit-${isEllip ? 'ellip' : 'circ'}-${control}`,
+            scenarioType: t,
+            title: '受控离轨：降低近地点并按时再入',
+            subtitle: '压低对侧近地点至 120 km 大气层界限以下',
+            badge: '受控离轨',
+            intuition: '在太空中“往下掉”靠的不是直接向下喷气，而是逆着飞行方向减速，削弱离心趋势让引力把对侧拽进大气层。',
+            mechanism: [
+              '逆向（−T）减速减少轨道机械能与半长轴 a；当点火位置仍保留为轨道远点时，对侧近地点半径 r_p = 2a − r_1 随之骤降。',
+              isEllip
+                ? '对于初始椭圆轨道，在远地点（最高、速率最慢处）施加逆向减速最省燃料——因为此刻向心速度最小、用最小的 Δv 就能最有效地缩减角动量并压低近地点。'
+                : '对于初始圆轨道，任何时刻逆向减速都会立即把当前位置变为远地点，半圈后在正对侧达到最低高度。',
+              '离轨任务同时考核理论近地点（< 120 km）与“实际向下穿越 120 km 的时刻”：若近地点只刚好擦到 118 km，卫星必须走完近半圈才能切入界面；更充足的制动会让轨迹更陡、更快跨越界限。'
+            ],
+            diagram: {
+              kind: 'deorbit',
+              variant: isEllip ? 'ellip' : 'circ',
+              caption: '在远地点逆向 −T 制动，将对侧近地点压穿 120 km 大气再入界面',
+              tags: ['−T 逆向制动', '120 km 大气界', '限时向下穿越']
+            },
+            effects: [
+              { control: '逆向制动量 (−T)', increase: '近地点压得更低，向下穿越 120 km 的时间大幅提前；但消耗更多燃料', decrease: '近地点偏高甚至仍留在 120 km 以上，或耗时太久错过截止时间' },
+              ...(isProMode ? [{ control: '点火位置', increase: '椭圆轨选在远地点最省燃料；若延后点火则会缩短剩余滑行窗口', decrease: '圆轨上“立即”点火可留出最长滑行时间完成穿越' }] : [])
+            ],
+            proNotes: isProMode
+              ? [
+                  '进阶模式下你可以比较“立即”与“远地点”点火的燃耗差距，以及向径向 R 喷气为何反而容易擦着边飞、不如切向 −T 省燃料。',
+                  ...(hardDiffNote ? [hardDiffNote] : [])
+                ]
+              : [
+                  '入门模式已将制动固定在最省燃料的切向 −T（椭圆轨选在远地点），你只需权衡近地点深度、穿越时限与燃料预算。',
+                  ...(hardDiffNote ? [hardDiffNote] : [])
+                ],
+            prompts: [
+              '为什么想让卫星掉回地球，是向“正后方（−T）”刹车而不是向“正下方（地心方向 +R）”推？',
+              '假设你的制动量正好把理论近地点降到 115 km，为什么有时候仍然会因为“超时未穿越”而失败？'
+            ],
+            quiz: {
+              id: 'deorbit-quiz',
+              question: '对于一条 350 × 800 km 的椭圆轨道，在哪里施加逆向制动把近地点降到 120 km 以下最省燃料？',
+              options: [
+                { id: 'perigee', label: '在 350 km 近地点', correct: false, explain: '近地点速率最快且此时就在 350 km，在这里减速率只能压低远地点，很难直接降低脚下的近地点。' },
+                { id: 'apogee', label: '在 800 km 远地点', correct: true, explain: '正确！远地点速率最慢，且它的正对侧就是近地点——在此处轻轻刹车就能用最小的 Δv 把对侧近地点大幅拉低。' },
+                { id: 'same', label: '轨道上任意一点耗时耗油都完全一样', correct: false, explain: '距离地心越远速率越慢，角动量杠杆（r_a）越长，因此远地点对改变近地点高度效率最高。' }
+              ]
+            },
+            formulas: [
+              { expr: 'Δv = √(μ(2/r_a − 2/(r_a + r_p,tgt))) − v_a', desc: '在远地点将近地点压低至目标半径 r_p,tgt 所需的逆向速度增量' },
+              { expr: 'h_p = r_p − R_E < 120 km', desc: '进入大气层强阻力区的理论近地点门槛' }
+            ]
+          };
+        } else if (t === 'debris') {
+          guide = {
+            id: `debris-${control}`,
+            scenarioType: t,
+            title: '空间碎片规避：微小周期差积累安全相位',
+            subtitle: '早下手、小脉冲，用时间换取几十公里的交会距离',
+            badge: 'DCA / TCA 避撞',
+            intuition: '避撞靠的不是“横向闪开”，而是提前轻踩一脚油门或刹车改变轨道周期，让自己提前或晚到几秒到达交叉点——按 7.6 km/s 的轨道速率，早到 5 秒就能拉开近 40 km！',
+            mechanism: [
+              '卫星以约 7.5–7.8 km/s 高速飞行，只要到达交汇点（TCA）的时间错开几秒，沿迹位移就足以远远大于安全距离门槛。',
+              '由周期公式 T = 2π√(a³/μ)，微小的切向增量 ΔvT 会改变半长轴 a，进而在半圈至一圈的时间内持续累积时间/相位差：越早点火，所需的 Δv 越小！',
+              '约束双刃剑：脉冲过小则最小交会距离 DCA 不足；脉冲过大虽能拉开间距，却会把对侧轨道高度推出任务允许的安全轨带（甚至坠入大气）。'
+            ],
+            diagram: {
+              kind: 'debris',
+              variant: 'phase',
+              caption: '提前施加小幅 ±T 脉冲改变轨道周期，使卫星与碎片错峰通过交叉区',
+              tags: ['提前 ±T 调相', '时间差 × 7.6 km/s', '保持在允许轨带内']
+            },
+            effects: [
+              { control: '切向增量 ΔvT（+T 或 −T）', increase: '正向加速：当前半圈后周期变长滞后、对侧高度上升；过大会越出轨带上限', decrease: '负向减速：近半圈对侧高度下降先“抄近路”超前；过低会越出下限' },
+              ...(isProMode ? [{ control: '点火时刻延迟', increase: '越临近碰撞才点火，留给相位差积累的时间越短，所需 Δv 暴增', decrease: '立即（t=0）点火拥有最长积累臂长，燃料与高度代价最小' }] : [])
+            ],
+            proNotes: isProMode
+              ? [
+                  '进阶模式可自由试验“何时点火”以及是否使用法向 N/径向 R 避撞——你会立刻发现同样 Δv 下切向 +T/−T 提前半圈拉开的 DCA 远大于径向或法向瞬时偏移！',
+                  ...(hardDiffNote ? [hardDiffNote] : [])
+                ]
+              : [
+                  '入门模式固定为“立即施加切向脉冲”，正值（+T）与负值（−T）都可以错峰避让，注意观察哪一侧在允许高度带内的安全裕度更大。',
+                  ...(hardDiffNote ? [hardDiffNote] : [])
+                ],
+            prompts: [
+              '为什么在轨道上施加 5 m/s 的速度变化，就能在半圈后拉开几十公里的距离？',
+              '如果任务要求同时保持高度在一个窄带内，应该“早点用小 Δv”还是“临撞前用大 Δv”？'
+            ],
+            quiz: {
+              id: 'debris-quiz',
+              question: '在距离预计碰撞还有约半圈时，哪种 3 m/s 的微小脉冲最能有效拉开最小交会距离（DCA）？',
+              options: [
+                { id: 'radial', label: '径向（+R）向太空外侧推一把', correct: false, explain: '径向脉冲主要让轨道旋转一小角度并略微偏心，缺乏随时间持续累积的沿迹相位漂移。' },
+                { id: 'normal', label: '法向（+N）向轨道面侧方推一把', correct: false, explain: '法向推力只在交会瞬间产生几个公里的振幅偏移，而且半圈后刚好回到原轨道交线处效果极差。' },
+                { id: 'tangential', label: '切向（±T）提前改变半长轴与周期', correct: true, explain: '正确！切向脉冲改变周期，经过半圈把微小的周期差放大为几十公里的沿迹错峰距离。' }
+              ]
+            },
+            formulas: [
+              { expr: 'Δs ≈ −3π · (ΔvT / v) · r · N_rev', desc: '经过 N_rev 圈后切向脉冲累积的沿迹相位位移近似值' },
+              { expr: 'Δh_opp ≈ 4 · r · (ΔvT / v)', desc: '小切向增量引起的对侧拱点高度变化（制约轨带上限）' }
+            ]
+          };
+        } else if (t === 'docking') {
+          guide = {
+            id: `docking-${control}`,
+            scenarioType: t,
+            title: '交会对接：低轨追赶与 CW 相对运动控制',
+            subtitle: '高轨慢、低轨快 · 停泊检查与安全撤离决策',
+            badge: 'RVD 交会对接',
+            intuition: '在轨道上“追赶前车”不能直接往前加速——反而要留在更低的轨道上靠“低轨周期短”自然超车，再在近距按相对运动方程精准刹车停泊。',
+            mechanism: [
+              '调相追赶段：本船处于低于目标数百至千余米的圆轨道上，角速度 ω = √(μ/r³) 更大，因此每分钟都在自然缩短后方距离。',
+              '远程交会段（CW 相对导引）：由希尔 / CW 线性相对运动方程（包含科里奥利力耦合），飞船并非走直线靠近，而是沿弧线精准抵达目标正后方 400 m 停泊点并把相对速度归零。',
+              '近距停泊与放行（400 m → 30 m → 5 m）：5 m 最终检查点必须同时满足径向偏心误差、轴线姿态夹角与轴向接触速度限制，才能获得“软捕获 → 拉紧锁紧”许可；否则必须安全退回 30 m。'
+            ],
+            diagram: {
+              kind: 'docking',
+              variant: 'cw',
+              caption: '低轨快速追赶 → CW 弧线进近 400 m 制动 → 30 m / 5 m 停泊对准与接触锁紧',
+              tags: ['低轨追赶', '400m / 30m / 5m 停泊', '偏心/夹角/接触速检查']
+            },
+            effects: [
+              { control: '远程交会用时', increase: '放缓交会节奏，通常降低燃料消耗，但可能超出任务总时限', decrease: '快速切入 400 m 停泊点，但科里奥利耦合需要更大的制动 Δv' },
+              { control: '末段接触速度', increase: '缩短 5 m 最后碰靠耗时，但超过上限会损坏对接机构或触发保护撤离', decrease: '柔顺接触，但低于下限（3 cm/s）时捕获环难以触发机械锁紧' },
+              ...(isProMode ? [
+                  { control: '径向修正 / 轴线角修正', increase: '需要抵消初始横向与姿态偏差，使 5 m 处落入容许圆域内', decrease: '未精准归零会导致 5 m 门限不放行而自动撤离' },
+                  { control: '近距导引耗时（400→30 / 30→5 m）', increase: '平移更平稳省燃料', decrease: '平移过急会增大加减速推进剂消耗' }
+                ] : [])
+            ],
+            proNotes: isProMode
+              ? [
+                  '进阶模式需亲自输入「径向修正」和「轴线角修正」来精准抵消题面给定的初始对准偏差，并掌控各停泊段推进剂消耗。',
+                  '工作台支持勾选「停泊点暂停」：可在 400 m / 30 m / 5 m 停泊检查点暂停核对，模拟真实航天员手控放行或主动撤离决策。',
+                  ...(hardDiffNote ? [hardDiffNote] : [])
+                ]
+              : [
+                  '入门模式自动为你补偿了径向和轴线角初始偏差，重点练习远程交会用时、安全接触速度以及异常时的撤离判断。',
+                  ...(hardDiffNote ? [hardDiffNote] : [])
+                ],
+            prompts: [
+              '为什么在近距（几百米内）直接对着前方的空间站向前开火加速，飞船反而会“飘到上方并且往后落”？',
+              '当飞船停在 5 m 门限处发现偏差或速度超标时，为什么工程上优先选择撤回到 30 m 而不是在 5 m 处强行大推力硬掰？'
+            ],
+            quiz: {
+              id: 'docking-quiz',
+              question: '飞船与目标空间站在同一轨道平面内，目标在前、飞船在后下方低轨，依靠自然运动轨迹飞船的相对位置会如何变化？',
+              options: [
+                { id: 'behind', label: '轨道更低速度慢，越落越远', correct: false, explain: '低轨道引力更强，维持圆轨需要更快的速度和更短的轨道周期。' },
+                { id: 'catchup', label: '轨道更低周期短、速度更快，自然向前追赶目标', correct: true, explain: '正确！由开普勒定律 v = √(μ/r)，低轨不仅线速度更快而且周长更短，因此角速度明显超前。' },
+                { id: 'fall', label: '在引力作用下直接往下掉', correct: false, explain: '低轨圆轨道处于向心力与离心力平衡态，不会自行坠落。' }
+              ]
+            },
+            formulas: [
+              { expr: 'Δω ≈ (3/2) · n · (Δr / r)', desc: '低轨高度差 Δr 带来的相对追赶角速度差（n = √(μ/r³)）' },
+              { expr: 'ẍ − 2n·ẏ − 3n²·x = a_x', desc: 'CW 相对运动径向方程：径向与沿迹运动存在科里奥利耦合' },
+              { expr: 'ÿ + 2n·ẋ = a_y', desc: 'CW 相对运动沿迹方程' }
+            ]
+          };
+        } else if (t === 'reentry') {
+          guide = {
+            id: `reentry-${control}`,
+            scenarioType: t,
+            title: '飞船返回再入：再入走廊、峰值过载与伞降',
+            subtitle: '指数大气阻力减速 · 过陡烧毁、过浅弹跳的窄走廊博弈',
+            badge: '返回再入',
+            intuition: '返回再入必须踩进“刚好能靠空气刹车停下来、又不会撞墙式瞬间过载”的窄走廊；降落伞则是不能提前硬拉的最后一道低速刹车。',
+            mechanism: [
+              '第一段（离轨制动）：减速幅度直接决定切入 120 km 大气界面时的再入角 γ。',
+              '第二段（大气再入走廊）：大气密度 ρ = ρ₀·e^(−h/H) 随高度呈指数级急剧增厚，动压 q = ½ρv² 正比于密度与速度平方。制动过浅会导致高层阻力不足以耗能而再次“打水漂”弹出；制动过深（过陡）则会让高速飞船猛砸进低空稠密空气，峰值过载（g 值）爆表。',
+              '第三段（主伞展开）：开伞高度高则环境空气稀薄、飞船尚未充分气动减速，容易超过开伞限速触发保护锁止；开伞太低虽速度够慢，但留给主伞展开与平稳减速的高度不足，触地会超速。'
+            ],
+            diagram: {
+              kind: 'reentry',
+              variant: 'corridor',
+              caption: '离轨制动决定再入倾角，平衡“过浅弹跳”与“过陡过载”；低空减速达标后再开伞',
+              tags: ['120 km 入界', '再入走廊（防弹跳/防过载）', '开伞安全速率窗口']
+            },
+            effects: [
+              { control: '逆向制动量 (−T)', increase: '入界角变陡：消除弹跳风险且更快抵达低空，但峰值过载（g 值）升高', decrease: '入界角变浅：峰值过载更温和，但过弱会无法入界或发生大气弹跳出界' },
+              { control: '开伞高度', increase: '留出更长的伞降减速段，但此时大气减速尚不充分、容易超速锁止', decrease: '让稠密大气多减一会儿速以降低开伞速度，但过低会来不及充气导致触地超速' },
+              ...(isProMode ? [
+                  { control: '制动前等待 / 大气与伞面参数', increase: '改变落区相位或放大模型空气密度/伞面阻力可实验不同减速曲线', decrease: '降低阻力或缩短充气时间可观察终端速度与热流变化' }
+                ] : [])
+            ],
+            proNotes: isProMode
+              ? [
+                  '进阶模式额外开放「实验模式」可自定义大气标高、飞船迎风面积、主伞面积与充气时间（此时以标准模型作参考对比，不计分）。',
+                  '开伞锁止保护一旦触发，本局后续不会二次开伞——这模拟真实返回舱开伞机构过载拉断后无法挽回的工程约束。',
+                  ...(hardDiffNote ? [hardDiffNote] : [])
+                ]
+              : [
+                  '入门模式使用标准地球大气指数模型与固定伞面参数，集中体会“离轨制动量”与“开伞高度”两个关键开关的协同。',
+                  ...(hardDiffNote ? [hardDiffNote] : [])
+                ],
+            prompts: [
+              '为什么不能一进入 120 km 大气层就提前把大降落伞打开慢慢飘下来？',
+              '当“峰值过载超限”和“再入弹跳出界”像两堵墙一样夹在左右两侧时，你应该向哪边调离轨制动量？'
+            ],
+            quiz: {
+              id: 'reentry-quiz',
+              question: '如果再入返回时，在设定高度触发了“开伞超速锁止”导致无法开伞，下一步应该如何调整？',
+              options: [
+                { id: 'higher', label: '提高开伞高度，让降落伞早点介入减速', correct: false, explain: '高度越高飞船减速越少、空气越稀薄、当前速率反而更大，会更严重地超出开伞限速！' },
+                { id: 'lower', label: '适度降低开伞高度，让飞船借助低空稠密大气继续减速', correct: true, explain: '正确！低空指数级增厚的空气会像无形刹车片一样把高速飞船先拉到亚音速以下，再安全开伞。' },
+                { id: 'zero', label: '把离轨制动量调小到几乎不制动', correct: false, explain: '过小的制动会让飞船无法进入大气甚至弹跳回太空。' }
+              ]
+            },
+            formulas: [
+              { expr: 'ρ(h) = 1.225 · exp(−h / H_s)', desc: '指数大气模型：高度每下降标高 H_s，空气密度放大 e 倍' },
+              { expr: 'a_drag = ½ · ρ · v² · (S_body + S_chute · f²) / m', desc: '气动减速加速度与过载（过载 = a_drag / g₀）' },
+              { expr: 'q̇ ∝ √ρ · v³', desc: '驻点气动热流经验尺度（对速度的三次方极为敏感）' }
+            ]
+          };
+        } else if (t === 'lunar') {
+          guide = {
+            id: `lunar-${control}`,
+            scenarioType: t,
+            title: '地月转移与近月捕获（限制性三体）',
+            subtitle: '高精度的 TLI 奔月注入 + 近月点逆向减速入轨',
+            badge: 'TLI 奔月捕获',
+            intuition: '地月转移就像横跨 38 万公里的打靶：出发时毫厘级的速度误差会被三天多飞行放大成几百公里的近月高度差；到达月球旁时再反向刹车才能留下来。',
+            mechanism: [
+              'B1 奔月注入（TLI）：在近地轨道顺向（+T）把轨道半长轴猛然拉大到接近地月距离。由于远地点附近能量对速度极度敏感，0.01 m/s 的注入速度差就能明显移动到达月球时的高度。',
+              '三体引力切换：当探测器飞入月球附近时，相对月球的运动几乎是一条绕月飞掠的双曲线——速度依然高于月球局部逃逸速率。',
+              'B2 近月点捕获制动（LOI）：在首次抵达最接近月球的“近月点”时沿月心运动反方向减速（奥伯特效应效率最高），把月心比机械能压为负值并令远月点收敛至目标环月圆轨。'
+            ],
+            diagram: {
+              kind: 'lunar',
+              variant: 'capture',
+              caption: '400 km 近地注入 B1 飞向移动中的月球 → 首次近月点逆向制动 B2 闭合环月轨道',
+              tags: ['B1 毫米/秒级注入', '引力交会窗', 'B2 近月点捕获制动']
+            },
+            effects: [
+              { control: isProMode ? 'B1 注入速度增量 (+T)' : '期望近月高度 / 反算 B1', increase: '抬高转移远地点并改变到达月球的相对相位与近月高度', decrease: '降低远地点；过小则根本够不到月球引力走廊，过大或过偏可能直接撞月' },
+              { control: 'B2 近月点逆向制动 (−T)', increase: '减弱逆向刹车：被捕获后的远月点更高，或制动不足维持双曲线逃逸', decrease: '增强逆向刹车（更负）：把远月点不断拉低直到与近月点等高形成圆轨' }
+            ],
+            proNotes: isProMode
+              ? [
+                  '进阶模式开放 B1 的全三轴 RTN 与「注入前等待 delay」：推迟注入会错开出发时预设的地月几何相位，导致飞掠高度整体漂移。',
+                  '若在未到达近月点或已撞月的情况下调 B2 是无效的——必须先用 B1 确保“安全到达近月点”。',
+                  ...(hardDiffNote ? [hardDiffNote] : [])
+                ]
+              : [
+                  '入门模式内置“期望近月高度 → 一键打靶反算 B1”与“近月点一键圆化”，让你先直观理解两阶段分工；再尝试微调 B1 看近月点有多灵敏。',
+                  ...(hardDiffNote ? [hardDiffNote] : [])
+                ],
+            prompts: [
+              '为什么只是几厘米每秒的 B1 速度误差，飞行 3 天后却能让近月点高度偏差上百公里？',
+              '为什么抵达月球后若不踩刹车，月球这么大的引力还是抓不住探测器？'
+            ],
+            quiz: {
+              id: 'lunar-quiz',
+              question: '在奔月飞行末段探测器逼近月球，却不执行任何 B2 逆向制动，最终会发生什么？',
+              options: [
+                { id: 'capture', label: '被月球引力自动拉进绕月圆轨道', correct: false, explain: '保守引力场中没有耗散机制：从无穷远掉进引力井加速多少，冲出引力井时还会剩下多少速度。' },
+                { id: 'flyby', label: '绕过近月点后沿双曲线甩出逃逸（除非直接撞月）', correct: true, explain: '正确！相对月球比机械能为正，必须在近月点靠火箭逆向消耗掉多余能量才能闭合为椭圆。' },
+                { id: 'hover', label: '悬停在半空中拉格朗日点', correct: false, explain: '高能进近轨迹的速率远超平衡点条件。' }
+              ]
+            },
+            formulas: [
+              { expr: 'ε_M = v_rel² / 2 − μ_M / r_rel < 0', desc: '月心捕获判据：制动后月心比机械能必须为负' },
+              { expr: 'v_circ,M = √(μ_M / (R_M + h))', desc: '环月圆轨道目标速率（决定 B2 圆化需减至的速率）' }
+            ]
+          };
+        } else if (t === 'freeReturn') {
+          guide = {
+            id: `freeReturn-${control}`,
+            scenarioType: t,
+            title: '绕月自由返回：单次注入与引力弹弓折返',
+            subtitle: '全程零中途修正 · 靠月球背面引力自然调头返回 120 km',
+            badge: '阿波罗自由返回',
+            intuition: '这是一条“发出去就会自己拐回来”的保险轨道：只要出发那一脚速度和时机极其精准，绕过月球背面后月球引力就会像弹弓一样把飞船刚好丢回地球大气层。',
+            mechanism: [
+              '单脉冲长程约束：起飞后发动机全程熄火，注入速度必须同时满足三件事——5 天内掠过月球安全窗（100–3000 km）、绕月后返航回地球、且在 9 天内以约 −6.5° 的窄角切入 120 km 界限。',
+              '引力拐弯杠杆：飞船从月球前方（顺行外侧）绕过背面时，月球自身的公转与引力场会改变飞船的地心角动量，使原本高高在上的远地点折回成一个地心近地点落入地球大气内的长椭圆。',
+              '超精细灵敏度：注入速率差 0.01 m/s 决定能不能进返回走廊，而 0.001 m/s（毫米/秒级）的微小调整就足以把再入角往“过陡”或“过浅”推动一度。'
+            ],
+            diagram: {
+              kind: 'freeReturn',
+              variant: 'figure8',
+              caption: '8 字形自由返回轨：单次 TLI 注入 → 绕月球顺行弯折 → 无动力直插 120 km 走廊',
+              tags: ['单次注入', '月球背面引偏', '−6.5° 再入走廊']
+            },
+            effects: [
+              { control: '地月注入 Δv', increase: '改变飞行时间与到达月球前方/后方的交会位置，从而灵敏偏转返航近地点与入界角', decrease: '向另一侧移动近月高度和返航倾角；过低可能撞月或够不到月球' },
+              ...(isProMode ? [{ control: '注入前等待 delay', increase: '延迟出发导致地月相对相位角漂移，整个 8 字走廊随之偏移', decrease: '零等待对应初始校准好的参考地月相位' }] : [])
+            ],
+            proNotes: isProMode
+              ? [
+                  '进阶模式可探索「注入前等待」带来的相位敏感性：哪怕等待几十秒，也会因为地球圆轨旋转而使 8 字轨错位。',
+                  '调参策略建议由粗到细：先以 0.01 m/s 步长找到能“返回 120 km”的区间，再用 0.001 m/s 微调入界角到 −6.5° 附近。',
+                  ...(hardDiffNote ? [hardDiffNote] : [])
+                ]
+              : [
+                  '自由返回工程上正是阿波罗登月飞船的生命保险：万一主发动机故障无法近月制动，飞船无需再次点火也能自行回到地球。',
+                  ...(hardDiffNote ? [hardDiffNote] : [])
+                ],
+            prompts: [
+              '自由返回任务在出发后“一滴燃料都不再烧”，飞船是怎么自己改变方向往地球飞回来的？',
+              '为什么必须用 0.001 m/s（毫米每秒）级的精度去调节 3100 m/s 的离地注入速度？'
+            ],
+            quiz: {
+              id: 'freereturn-quiz',
+              question: '在阿波罗式“绕月自由返回”轨道中，如果返航入界角比标准 −6.5° 更浅（例如变成 −2°），会发生什么危险？',
+              options: [
+                { id: 'skip', label: '切入大气太浅，阻尼不够而“打水漂”弹回深空', correct: true, explain: '正确！入界角过浅会导致气动减速不足，无法一次性捕获进地面；反之过陡则会产生致命的过载和烧毁。' },
+                { id: 'overload', label: '瞬间过载飙升烧毁', correct: false, explain: '过载飙升是入界角“过陡”（如 −12°）猛砸进低空稠密大气引起的。' },
+                { id: 'moon', label: '在地面又飞回月球', correct: false, explain: '弹跳出界后仍留在高离心地球轨道中，很难直接再次精准交会月球。' }
+              ]
+            },
+            formulas: [
+              { expr: 'γ_entry = atan2(r · v, |r × v|)', desc: '120 km 界限处的飞行航迹角（入界角负值代表向下穿入）' },
+              { expr: '100 km ≤ h_perilune ≤ 3000 km', desc: '安全无撞击且具备足够引偏能力的近月飞越窗口' }
+            ]
+          };
+        } else if (t === 'landing') {
+          guide = {
+            id: `landing-${control}`,
+            scenarioType: t,
+            title: '月球软着陆：恒重力下的末段动力下降',
+            subtitle: '避免“重力损耗”的悬停陷阱 · 同步消去垂直与水平速度',
+            badge: 'LGC 动力着陆',
+            intuition: '月面没有空气帮你托底，下落越久重力就会白白给你多加速越多——所以越晚在安全极限高度开启大推力精准“接住”自己，反而越省燃料！',
+            mechanism: [
+              '全程分三段：高空无动力自由加速下落 → 在设定「点火高度」开启主减速（同时在 10 s 内用水平制动消去横向速度）→ 降到设定「末段下降速度」后转为仅刚好抵消 1.62 m/s² 重力的匀速慢降直至触地。',
+              '重力损耗原理：只要引擎还在空中燃烧抵消重力，每秒就白白消耗 1.62 m/s 的有效 Δv（称为重力损耗）。若「点火高度」设得过高，飞船很早就在高空慢速飘落，燃料会被耗尽导致半空熄火坠毁！',
+              '水平距离耦合：自由下落时间越长，水平初速度带着着陆器往前滑行越远——因此改变点火高度也会联动改变最终的落点前后位置。'
+            ],
+            diagram: {
+              kind: 'landing',
+              variant: 'powered',
+              caption: '自由加速下落 → 点火高度起主制动（+水平消速） → 短促匀速慢降轻触月面',
+              tags: ['自由下降', '主制动（消垂直+水平速）', '短距慢降触地']
+            },
+            effects: [
+              { control: '点火高度', increase: '提早开始减速：留出充足高度但显著增加慢降悬停的重力燃料损耗，且水平前飞距离变短（或随慢降时间变化）', decrease: '延迟点火更省油：但过低会来不及把下沉速度减到安全门限即撞毁' },
+              { control: '末段下降速度', increase: '更早结束高能耗主制动并缩短总飞行时间，但触地垂速上限卡死不能超过安全限值', decrease: '触地更轻柔，但需要更长的主制动与慢降消耗更多燃料' },
+              ...(isProMode ? [
+                  { control: '向上推力加速度', increase: '重力损耗更小（刹车瞬间极短、接近“自杀式精准点火”最省燃料），要求点火高度更精确', decrease: '减速更平缓但净制动加速度 (a − 1.62) 变小，必须极早点火否则撞地' },
+                  { control: '水平制动量', increase: '前 10 秒内快速刹停水平前进速度并缩短前冲落点', decrease: '触地时残留过大的水平侧滑速度会导致着陆器倾覆' }
+                ] : [])
+            ],
+            proNotes: isProMode
+              ? [
+                  '进阶模式需自己设定「水平制动量」使触地水平速度 ≤ 1 m/s，同时可以调节「向上推力加速度」体验高推重比“晚点火急停”对节省推进剂的惊人效果。',
+                  ...(hardDiffNote ? [hardDiffNote] : [])
+                ]
+              : [
+                  '入门模式已为你匹配好向上推力和水平制动抵消量，集中探索“点火高度”与“末段下降速度”怎样刚好让主制动在月面上方几米处完成！',
+                  ...(hardDiffNote ? [hardDiffNote] : [])
+                ],
+            prompts: [
+              '为什么在距离月面很高处早早把速度减到 1 m/s 然后慢慢飘下去，燃料反而会比“多掉一会儿再猛刹车”更容易耗尽？',
+              '如果你调整了「点火高度」，除了触地速度之外，着陆器在地面的前后落点位置为什么也会跟着改变？'
+            ],
+            quiz: {
+              id: 'landing-quiz',
+              question: '为了把宝贵的推进剂消耗降到最低，同时又安全软着陆，理想的主制动结束高度应该在哪里？',
+              options: [
+                { id: 'high', label: '在 300 m 高空早早刹停，再以 1 m/s 匀速慢慢飘下去', correct: false, explain: '1 m/s 匀速飘 300 m 需要足足 300 秒，期间抵抗月面重力就要白白烧掉近 500 m/s 等效 Δv！' },
+                { id: 'justabove', label: '尽量贴近月面上方几米处刚好减速至安全垂速，几乎不留长距离匀速悬停', correct: true, explain: '正确！这就是航天器著名的“重力转弯/晚点火最短制动”原则——把重力损耗压到最低。' },
+                { id: 'below', label: '等触地瞬间再点火', correct: false, explain: '主发动机需要一定的垂直减速距离，零高度点火无法抵消已积累的几十米每秒下落速度。' }
+              ]
+            },
+            formulas: [
+              { expr: 'Δv_loss = g_M · t_hover  (g_M = 1.62 m/s²)', desc: '重力损耗：在空中多悬停 1 秒就多浪费 1.62 m/s 的推进剂等效增量' },
+              { expr: 'v² − v_sink² = 2 · (a_up − g_M) · Δh_brake', desc: '恒定净减速度下消耗掉下落动能所需的最小垂直制动高度' }
+            ]
+          };
+        } else if (t === 'planet' || t === 'moon') {
+          const b = sc.body;
+          const hasRing = !!(b.ring && b.ring.opacity > 0.35 && sc.hazard?.kind === 'ring');
+          const hasAtm = !hasRing && b.atmKm > 0;
+          const isPhobos = b.id === 'phobos';
+          const variant = hasRing ? 'ring' : hasAtm ? 'atm' : isPhobos ? 'weak' : 'airless';
+          const hazardClause = hasRing
+            ? `${b.short}拥有致密的宽阔主星环（外缘延伸至 ${Math.round(sc.hazard.alt)} km），近心点绝不可穿入环带。`
+            : hasAtm
+              ? `${b.short}存在高层大气（界限 ${sc.hazard.alt} km），轨迹穿入大气会导致气动烧毁，须始终保持在其上方。`
+              : isPhobos
+                ? `${b.short}（火卫一）引力极其微弱（逃逸速度仅几十 m/s），微小的速率差异就会直接决定被捕获还是永远飞离！`
+                : `${b.short}表面真空无大气，安全底线即天体固体表面（高度 > 0 km）。`;
+          guide = {
+            id: `${t}-${b.id}-${sc.isCircular ? 'circ' : 'ellip'}-${control}`,
+            scenarioType: t,
+            title: `${b.name}（${b.en}）近心捕获原理`,
+            subtitle: `${b.system} · μ=${b.mu} km³/s² · R=${b.radius} km · ${sc.isCircular ? '圆轨捕获' : '椭圆科学轨捕获'}`,
+            badge: `${b.short}捕获`,
+            intuition: `探测器携带多余的“双曲余速 v∞”高速冲向${b.short}：必须先远距离微调瞄准安全的近心高度，再在引力井最底部的近心点狠踩一脚逆向刹车，才能把双曲线锁进${b.short}怀抱。`,
+            mechanism: [
+              `途中修正（B1）：利用远距离的横向杠杆调整角动量 h = r × v，把近心距瞄准到目标高度。${hazardClause}`,
+              `奥伯特效应与 B2 捕获制动：探测器滑落到${b.short}最近处（近心点）时速率达到巅峰 v_p = √(v∞² + 2μ/r_p)。因为动能变化 ΔE = v · Δv，在速度最高点施加逆向制动（−T），用同样多的燃料能抽走最多机械能，效率远高于在远处减速。`,
+              sc.isCircular
+                ? `本题要求进入环${b.short}圆轨道：B2 须一路把近心速度压低至当地圆轨速率 √(μ/r_p)，使对侧远心点恰好缩回与近心点同高。`
+                : `本题要求进入大偏心椭圆科学轨道：B2 只需把比机械能压为负值并令远心点落入目标高度带即可，不需要消耗额外燃料强行压圆！`
+            ],
+            diagram: {
+              kind: 'capture',
+              variant,
+              caption: `双曲线进近 → B1 调准近心距避开${sc.hazard?.label || '危险区'} → B2 在近心点逆向捕获进入${sc.isCircular ? '圆轨' : '椭圆轨'}`,
+              tags: ['双曲线进近', 'B1 瞄准近心点', hasRing ? '避开主环带' : hasAtm ? '避开大气层' : '避开表面', 'B2 逆向捕获']
+            },
+            effects: [
+              { control: isProMode ? 'B1 途中横向修正 (ΔvT)' : '期望近心高度 / 反算 B1', increase: '增大角动量，把进近近心点向外推高（避开撞击/大气/星环）', decrease: '拉低近心点，过低将触发天体碰撞或危险带' },
+              { control: 'B2 近心点捕获制动 (−T)', increase: '逆向制动量不足：可能停留在比机械能 ≥ 0 的双曲线飞掠逃逸态，或远心点偏高', decrease: '增大逆向幅度（更负）：降低远心点；但过猛会把对侧远心点拉成新近心点并跌入危险区' },
+              ...(isProMode ? [{ control: 'B1 修正前等待 / R 与 N 分量', increase: '越晚修正残余飞行臂越短，需要更大 Δv；非切向分量还会扭曲进近平面', decrease: '尽早（t=0）仅用横向 T 瞄准是最省燃料的方式' }] : [])
+            ],
+            proNotes: isProMode
+              ? [
+                  `进阶模式开放 B1 的延迟与全三轴调节：对比 ${b.short} 与其他天体（μ 跨越数个数量级），你会亲手体会到像${isPhobos ? '火卫一这样几乎没有引力的天体需要厘米/秒级精调' : b.mu > 5e6 ? '木星/土星这样巨行星的极深引力井需要几公里每秒量级的强力捕获制动' : '不同质量天体在奥伯特捕获效率上的巨大差异'}。`,
+                  ...(hardDiffNote ? [hardDiffNote] : [])
+                ]
+              : [
+                  `入门模式提供“输入目标近心高度 → 反算 B1”和“计算捕获制动 B2”辅助功能，工作台顶部天体条可随时一键切换太阳系 24 颗天体对比引力井深度与危险带差异！`,
+                  ...(hardDiffNote ? [hardDiffNote] : [])
+                ],
+            prompts: [
+              `同样要减速被${b.short}捕获，为什么不刚出场就立刻在远处把速度降下来，而要等掉进近心点速度最快的时候才点 B2？`,
+              '如果 B2 逆向刹车一不小心踩过头了（远超出圆轨所需减速量），新轨道的对侧会发生什么危险？'
+            ],
+            quiz: {
+              id: `cap-quiz-${b.id}`,
+              question: hasRing
+                ? `飞向${b.short}时，即使近心高度已高于天体固体表面，为什么仍然可能任务失败？`
+                : hasAtm
+                  ? `飞向${b.short}时，即使近心高度大于 0 km（没有撞到固体表面），为什么仍可能任务失败？`
+                  : `探测器在${b.short}近心点执行 B2 逆向制动时，速度必须降到什么门槛以下才算“被引力捕获”？`,
+              options: hasRing
+                ? [
+                    { id: 'ring', label: '近心点若低于行星主环带外缘，探测器会高速撞碎在环粒中', correct: true, explain: `正确！${b.short}的主环带向外延伸很远，B1 必须把近心高度瞄准在主环安全界限以上。` },
+                    { id: 'sun', label: '会被太阳光吹走', correct: false, explain: '短时间近心捕获过程由主天体中心引力主导。' },
+                    { id: 'spin', label: '天体自转太快无法靠近', correct: false, explain: '二体轨道捕获不受天体固体自转阻止，危险来自环粒撞击或逃逸能量。' }
+                  ]
+                : hasAtm
+                  ? [
+                      { id: 'atm', label: '近心高度若落入高层大气界限内，超高速气动加热会烧毁探测器', correct: true, explain: `正确！${b.short}拥有致密大气层，未装备再入热盾的轨道器必须全程飞在大气界限之上。` },
+                      { id: 'moon', label: '会被大卫星撞击', correct: false, explain: '本模型采用目标天体中心二体模型，主要威胁是高层大气烧毁或双曲线逃逸。' },
+                      { id: 'mag', label: '磁场会直接弹飞探测器', correct: false, explain: '引力轨道力学中决定能否留在环绕态的是机械能和大气安全界限。' }
+                    ]
+                  : [
+                      { id: 'vesc', label: '当地双曲线逃逸速率 √(2μ/r_p) 以下', correct: true, explain: '正确！只要速度降到逃逸速率以下，比机械能 ε < 0，双曲线就会立刻闭合为椭圆环绕轨道（要成圆轨还需继续减到 √(μ/r_p)）。' },
+                      { id: 'vcirc', label: '必须一下子减到 0 m/s 停在空中', correct: false, explain: '减到 0 探测器会失去离心支撑，直接垂直砸向表面！' },
+                      { id: 'vinf', label: '只要减到等于进近余速 v∞ 即可', correct: false, explain: '进近速率 √(v∞² + 2μ/r_p) 已经包含了引力井加速的动能，必须剥离 v∞ 并压低于逃逸速率。' }
+                    ]
+            },
+            formulas: [
+              { expr: 'v_p = √(v∞² + 2μ / r_p)', desc: '双曲线飞抵近心点 r_p 时的巅峰速率（比无引力时大得多）' },
+              { expr: 'v_esc = √(2μ / r_p)', desc: '近心点逃逸边界速率（B2 制动后速率必须严格小于此值）' },
+              { expr: 'v_tgt = √(μ · (2/r_p − 1/a_tgt))', desc: '进入目标半长轴 a_tgt 捕获轨道所需的近心点目标速率' }
+            ]
+          };
+        } else if (t === 'geo' || t === 'constellation') {
+          const isGeo = t === 'geo';
+          const east = isGeo ? sc.shift > 0 : false;
+          guide = {
+            id: `${t}-${east ? 'east' : 'west'}-${control}`,
+            scenarioType: t,
+            title: isGeo ? `地球同步定点：向${east ? '东' : '西'}经度漂移` : `星座部署：${sc.count} 星调相等间隔组网`,
+            subtitle: isGeo ? '“低轨快向东追、高轨慢向西退”的共面调相原理' : '一次升入调相轨，每间隔数圈依次释放一颗卫星回原圆轨圆化',
+            badge: isGeo ? 'GEO 经度漂移' : '多星调相组网',
+            intuition: isGeo
+              ? '要想在静止轨道上往东挪动位置，得先减速降入更低更快的轨道“跑得比地球自转快”；想往西挪，反而得加速升到更高的轨道“等地球转过去”！'
+              : '所有卫星一开始挤在一起，只需让待部署卫星进入一条周期略长的“慢速等待椭圆轨”，每隔固定圈数放下一颗回主圆轨，就能像发牌一样把它们均匀撒满整圈。',
+            mechanism: [
+              '调相本质：在切点处施加切向脉冲 ΔvT，改变轨道半长轴 a，从而使调相轨周期 T_phase 与目标圆轨周期 T_0 产生精确差值 ΔT = T_phase − T_0。',
+              isGeo
+                ? `每绕调相椭圆飞行 1 圈，卫星相对地球自转的星下点经度就漂移 Δλ = −360° × (T_phase − T_0)/T_0：减速（−T）入低轨向东漂，加速（+T）入高轨向西漂。`
+                : `首星留在原圆轨基准，其余 ${sc.count - 1} 颗星沿更高、周期更长的椭圆调相轨运行；每飞完设定圈数回到切点时放下一颗并反向脉冲圆化，相邻卫星间隔即等于期间累计的相位滞后角。`,
+              '自动圆化闭环：经过整圈整数倍（漂移/释放圈数）回到原点火切点时，施加精确等量反向的 −ΔvT 脉冲即可恢复原先圆轨并彻底锁定新相位。'
+            ],
+            diagram: {
+              kind: 'phasing',
+              variant: isGeo ? (east ? 'east' : 'west') : 'constellation',
+              caption: isGeo
+                ? (east ? '减速 (−T) 入低椭圆内轨 → 周期变短向东超前 → 回到切点圆化' : '加速 (+T) 入高椭圆外轨 → 周期变长向西滞后 → 回到切点圆化')
+                : '首星留守基准圆轨，其余卫星入高周期椭圆轨逐批按圈释放圆化',
+              tags: isGeo ? [east ? '−T 减速东漂' : '+T 加速西漂', '整数圈回切点', '自动反向圆化'] : ['+T 入高调相轨', '周期差滞后错位', '分批圆化入列']
+            },
+            effects: [
+              { control: '切向变速 ΔvT', increase: isGeo ? '正向加速抬高周期（向西漂移更明显，或抵消东漂）' : '增大半长轴与单圈相位滞后角（每圈错开更多角度）', decrease: isGeo ? '负向减速缩短周期（向东漂移更明显）' : '减小单圈相位差，需要更多圈数才能完成分步间隔' },
+              ...(isProMode ? [{ control: isGeo ? '漂移圈数' : '释放间隔（圈数）', increase: '每圈只需更小 ΔvT 更省燃料，但总漂移/部署耗时变长（留意任务截止与跟踪 1 圈要求）', decrease: '缩短任务耗时，但需要更大调相 ΔvT 才够一圈错开目标角度' }] : [])
+            ],
+            proNotes: isProMode
+              ? [
+                  `进阶模式可同时调控「${isGeo ? '漂移圈数' : '释放间隔圈数'}」与「ΔvT」：圈数越多，同一总角度分摊到每圈的 Δv 就越小，但总任务时间不能挤掉${isGeo ? '定点后跟踪 1 圈所需的 24 小时' : '全部卫星释放后的任务时限'}。`,
+                  ...(hardDiffNote ? [hardDiffNote] : [])
+                ]
+              : [
+                  `入门模式已选定合适圈数，只需微调单向 ΔvT 精确控制每圈错开的相位角；注意${isGeo ? '东移与西移正负号相反' : '包含末星与首星之间首尾闭合间隔的均匀性'}。`,
+                  ...(hardDiffNote ? [hardDiffNote] : [])
+                ],
+            prompts: [
+              isGeo
+                ? '为什么同步卫星想往“东边（地球自转前方）”移动时，反而要先在切向踩刹车（−T）？'
+                : '为什么部署 n 颗等间隔星座时，不仅要看第 1 颗到第 2 颗的间隔，还要检查最后一颗与第 1 颗之间的首尾闭合间隔？',
+              '在省燃料与赶时间之间，“用更多调相圈数 + 更小 ΔvT”和“用少圈数 + 更大 ΔvT”各自适合什么场景？'
+            ],
+            quiz: {
+              id: isGeo ? 'geo-quiz' : 'const-quiz',
+              question: isGeo
+                ? '地球同步静止卫星（与地球自转同速）想要从当前经度向“西边”移动 20°，第一步应该向什么方向点火？'
+                : '如果在同一条圆轨道部署 4 颗等间隔卫星，只要前 3 颗释放时每次都向后滞后了 90°，第 4 颗与第 1 颗间隔是多少？',
+              options: isGeo
+                ? [
+                    { id: 'pro', label: '沿飞行方向正向加速（+T），进入更高的慢速轨道', correct: true, explain: '正确！更高轨道的周期大于地球自转的恒星日，卫星跑得比地面慢，相对地面星下点就会持续向西倒退。' },
+                    { id: 'retro', label: '逆向减速（−T），进入低轨', correct: false, explain: '低轨角速度比地球快，星下点会超前向东漂移。' },
+                    { id: 'rad', label: '直接向地心方向推进', correct: false, explain: '纯径向脉冲不改变半长轴与轨道周期，漂移一圈后平均经度不变。' }
+                  ]
+                : [
+                    { id: '90', label: '刚好也是 90°（构成 360° 均匀四等分）', correct: true, explain: '正确！总圆周是 360°，若前 3 个间隔都是精确的 90°，首尾闭合间隔自动也是 90°；但只要每次滞后略有误差（如 88°），第 4 段会积累全部误差变成 96°！' },
+                    { id: '270', label: '270°', correct: false, explain: '3×90° 已占 270°，闭合剩余部分是 360° − 270° = 90°。' },
+                    { id: '0', label: '0°（和第 1 颗重合）', correct: false, explain: '只有总滞后满 360° 才会与第 1 颗重合。' }
+                  ]
+            },
+            formulas: [
+              { expr: 'ΔT / T₀ ≈ (3 / 2) · (Δa / a₀) ≈ 3 · ΔvT / v₀', desc: '小切向 ΔvT 引起的轨道周期相对变化率（开普勒第三定律一阶展开）' },
+              { expr: 'Δλ_loop = −360° · (T_phase − T₀) / T₀', desc: '每经过 1 个调相周期累计的星下点经度（或相位）漂移角' }
+            ]
+          };
+        } else if (t === 'l1') {
+          guide = {
+            id: `l1-${control}`,
+            scenarioType: t,
+            title: '日地 L1 点轨道维持：鞍点动力学抑制发散',
+            subtitle: '旋转系中的不稳定平衡区 · 尽早精确反抵速度扰动',
+            badge: 'L1 轨道维持',
+            intuition: '日地 L1 点就像把一颗弹珠放在马鞍正中央：沿着日地连线方向只要有一丁点儿偏离速度，引力与离心力失衡就会让偏离呈指数级越滚越大。',
+            mechanism: [
+              '平动点特性：在日地旋转系（X 指向地球、Y 沿地球公转方向）中，L1 附近的 Halo / Lissajous 周期轨道存在一对强不稳定特征根 e^(+λt)。',
+              '双分量协同：初始速度偏差同时包含 X 与 Y 分量（并且受旋转系科里奥利力 ±2n·v 相互耦合）。尽早把当前偏离速度沿反方向精确抵消，就能把状态拉回中心流形（稳定周期环绕）。',
+              '时间代价：在指数发散系统中，等待哪怕几十小时再去修正，期间积累的位移误差不仅让修正效果大打折扣，30 天内的峰值位置偏差也会迅速突破容差上限。'
+            ],
+            diagram: {
+              kind: 'l1',
+              variant: 'saddle',
+              caption: '日地旋转系（+X 朝地球，+Y 沿公转）：尽早施加反向 (ΔvX, ΔvY) 抵消初始速度扰动',
+              tags: ['L1 不稳定鞍点', 'X/Y 旋转耦合', '尽早修正抑发散']
+            },
+            effects: [
+              { control: 'X 向修正 / Y 向修正', increase: '沿 +X/+Y 补偿（应与题面给出的初始速度偏差符号相反以抵消扰动）', decrease: '沿 −X/−Y 补偿；单轴漏调或符号反了会成倍放大偏移' },
+              ...(isProMode ? [{ control: '修正前等待 (h)', increase: '延迟修正让位置偏差在指数发散通道中提前成长，即使后续消掉速度也已留下巨大位置漂移', decrease: '0 小时立即修正能直接从源头掐断发散' }] : [])
+            ],
+            proNotes: isProMode
+              ? [
+                  '进阶模式开放「修正前等待（0–240 h）」：亲自把等待拉长再看 30 天位置偏差曲线，你会震撼于三体鞍点“失之毫厘、月后差之千里”的指数特性！',
+                  ...(hardDiffNote ? [hardDiffNote] : [])
+                ]
+              : [
+                  '入门模式固定立即（0 h）执行修正，只需分别把 X 和 Y 两个方向的速度偏差精准抵消，并观察科里奥利力如何耦合两个坐标轴。',
+                  ...(hardDiffNote ? [hardDiffNote] : [])
+                ],
+            prompts: [
+              '为什么在普通的低地球圆轨道上迟一分钟点火影响不大，但在日地 L1 点附近哪怕推迟几天修正偏差就会暴涨？',
+              'X 方向的初始偏差抵消了，为什么 Y 方向的残差最终也会把探测器推向 X 方向偏离？'
+            ],
+            quiz: {
+              id: 'l1-quiz',
+              question: '航天器在日地 L1 点附近（如韦伯望远镜/DSCOVR）必须每隔几周就做一次微小轨控，根本原因是什么？',
+              options: [
+                { id: 'drag', label: '那里地球高层大气阻力很大', correct: false, explain: 'L1 距地球约 150 万公里，处于极高真空深空，不存在地球大气阻力。' },
+                { id: 'saddle', label: 'L1 在动力学上是不稳定鞍点，微小扰动会呈指数级放大偏离', correct: true, explain: '正确！拉格朗日 L1/L2/L3 都是不稳定共线平动点，没有定期维持控制就会滑离标称周期轨。' },
+                { id: 'moon', label: '为了躲避月球频繁碰撞', correct: false, explain: '月球轨道半径约 38 万公里，远不到 150 万公里的 L1 处。' }
+              ]
+            },
+            formulas: [
+              { expr: 'ẍ − 2n·ẏ − n²(1 + 2c)·x = 0', desc: 'L1 旋转系径向方程：存在正曲率项导致指数不稳定模式' },
+              { expr: 'ÿ + 2n·ẋ − n²(1 − c)·y = 0', desc: 'L1 旋转系切向方程（与 X 轴通过科里奥利力 2n 耦合）' }
+            ]
+          };
+        } else {
+          // asteroid flyby
+          guide = {
+            id: `asteroid-${control}`,
+            scenarioType: t,
+            title: '小行星高速飞越：横向偏移与最近点快门时机',
+            subtitle: '几何垂足移动规律 · 避撞净空与最佳成像窗口协同',
+            badge: '深空飞越探测',
+            intuition: '横向轻轻推一把不仅改变了“贴得多近”，同时还把整条直线航向掰偏了一个角度——所以“最近点发生的时间”也会跟着一起提前或推后！',
+            mechanism: [
+              '横向净空控制：小行星局部近直线飞越中（沿 +X 高速掠过），垂直于航向的横向修正 ΔvY 决定最终最小掠过距。注意初始坐标在 +Y 一侧，因此向 +Y 侧横推会增大飞越高度，向 −Y 推则会拉近（过近会触发撞击风险）。',
+              '最近点时刻耦合（关键直觉！）：当速度矢量变成 (v_X, v_Y) 斜穿坐标系时，连线垂足（最近点 TCA）满足位置矢量与相对速度矢量正交 r · v = 0。所以改完 ΔvY 后，预计最近点时刻不再是默认的 T+1200 s！',
+              '成像时机协同：先调准飞越高度，再读取轨道诊断或预测卡片给出的新“预计最近点”时刻，将拍摄偏移对齐到该时刻附近才能完成高分辨率抓拍。'
+            ],
+            diagram: {
+              kind: 'asteroid',
+              variant: 'flyby',
+              caption: '横向修正 ΔvY 改变轨迹倾角，同时移动最近点（垂足 TCA）的时刻与距离',
+              tags: ['+Y 横推增高', '安全净空 ≥ 20 km', 'TCA 垂足时刻联动']
+            },
+            effects: [
+              { control: '横向修正 ΔvY', increase: '正向（+Y）横推增大飞越高度，并使最近点出现时刻提前（需要把拍摄偏移往负方向调）', decrease: '负向（−Y）横推压低飞越高度（小心撞击或低于 20 km 安全线）' },
+              { control: '拍摄偏移 (相对 T+1200s)', increase: '延后拍摄触发时刻', decrease: '提前拍摄触发时刻（以匹配上移偏转后的新最近点时刻）' },
+              ...(isProMode ? [{ control: '修正前等待 delay', increase: '缩短从点火到最近点的横向飘移臂长，相同 ΔvY 产生的高度偏移减小', decrease: '0 s 立即修正拥有最长偏转臂，最省燃料' }] : [])
+            ],
+            proNotes: isProMode
+              ? [
+                  '进阶模式开放「修正前等待」：晚些才横推会缩小有效偏移距离（ΔY = v_Y · Δt_rem），你需要自行加大 ΔvY 或尽早执行。',
+                  ...(hardDiffNote ? [hardDiffNote] : [])
+                ]
+              : [
+                  '小技巧：每次调完横向修正 ΔvY 后，记得看一眼左侧/顶部预测给出的“预计最近点”新时刻，再把拍摄偏移（以 T+1200 s 为 0）匹配上去！',
+                  ...(hardDiffNote ? [hardDiffNote] : [])
+                ],
+            prompts: [
+              '小行星在原点 (0,0)，飞船从 (−600, +35) 出发向右飞。如果你向上（+Y）推了一把，为什么最接近小行星的时刻会比原先的 1200 秒提前？',
+              '如果只调拍摄时刻、忘了先调横向修正，或者调反了横向推力方向，会出现什么后果？'
+            ],
+            quiz: {
+              id: 'asteroid-quiz',
+              question: '探测器以 0.5 km/s 沿 +X 飞越位于原点的天体，从 (−600, +35) km 出发。如果在早期施加一个正向（+Y）横向推力，最近点（TCA）的时刻会怎么变化？',
+              options: [
+                { id: 'early', label: '比原本通过 x=0 的时刻（1200 s）更早发生', correct: true, explain: '正确！轨迹斜向上偏转后，原点到直线轨迹的垂足落在 x < 0 的左侧区域，因此探测器会提前抵达几何最近点。' },
+                { id: 'same', label: '永远固定在 1200 s（x=0 处）', correct: false, explain: '只有在纯水平飞行（v_Y = 0）时最近点才刚好在 x = 0 处。' },
+                { id: 'late', label: '会推迟到 1200 s 之后', correct: false, explain: '只有向下（−Y）偏转穿过第一象限时，垂足才会落到 x > 0 的右侧（即推迟）。' }
+              ]
+            },
+            formulas: [
+              { expr: 'r(t_ca) · v_rel = 0  ⇒  t_ca = t_burn − (r_b · v) / |v|²', desc: '几何最近点条件：位置矢量与相对速度正交' },
+              { expr: 'h_min = |r_b × v| / |v| − R_ast', desc: '最小掠过表面高度（受角动量与表面半径共同制约）' }
+            ]
+          };
+        }
+
+        guide.id = `${guide.id}-${diagnosis.code}`;
+        guide.diagnosis = diagnosis;
+        return guide;
+      }
+
+      // =========================================================================
       // 5. APPLICATION STATE & DOM REFERENCES
       // =========================================================================
       const state = {
@@ -5890,6 +7605,9 @@ lucide/dist/esm/lucide.js:
         directorSlowmo: true,
         dockProfileRange: 'all',
         lessonQuizChoice: null,
+        principleQuizChoice: null,
+        principleFoldState: { prompts: false, quiz: false, formulas: false },
+        constraintsCollapsed: false,
         rafId: null
       };
 
@@ -12698,7 +14416,7 @@ lucide/dist/esm/lucide.js:
       // =========================================================================
       // 7. WORKBENCH STATE ACTIONS
       // =========================================================================
-      const INSPECTOR_TITLES = { planner: '曲线与态势', analysis: '轨道诊断', debrief: '简报与复盘', answer: '参考答案' };
+      const INSPECTOR_TITLES = { planner: '曲线与态势', analysis: '轨道诊断', debrief: '简报与复盘', principle: '原理引导', answer: '参考答案' };
       function syncInspectorTabs() {
         const prof = $('profile');
         const hasProfile = !!(prof && !prof.hidden && prof.innerHTML.trim() !== '');
@@ -12732,6 +14450,8 @@ lucide/dist/esm/lucide.js:
         $('inspectPlan').setAttribute('aria-selected', 'false');
         dom.tabBtnDebrief.setAttribute('aria-pressed', 'false');
         dom.tabBtnDebrief.setAttribute('aria-selected', 'false');
+        $('btnPrinciple')?.setAttribute('aria-expanded', 'false');
+        $('btnPrinciple')?.setAttribute('aria-selected', 'false');
         $('btnAnswer').setAttribute('aria-expanded', 'false');
         $('btnAnswer').setAttribute('aria-selected', 'false');
         const hint = $('inspectorBarHint');
@@ -12751,23 +14471,30 @@ lucide/dist/esm/lucide.js:
         dom.viewport3d.dataset.inspectorOpen = isOpen ? 'true' : 'false';
         if ($('inspectorTitle')) $('inspectorTitle').textContent = INSPECTOR_TITLES[tab] || '态势与分析';
         $('scrollBody').scrollTop = 0;
-        const isP = tab === 'planner', isA = tab === 'analysis', isD = tab === 'debrief', isAns = tab === 'answer';
+        const isP = tab === 'planner', isA = tab === 'analysis', isD = tab === 'debrief', isPrin = tab === 'principle', isAns = tab === 'answer';
         dom.tabBtnPlanner.setAttribute('aria-pressed', String(isOpen && isP));
         dom.tabBtnPlanner.setAttribute('aria-selected', String(isOpen && isP));
         $('inspectPlan').setAttribute('aria-pressed', String(isOpen && isA));
         $('inspectPlan').setAttribute('aria-selected', String(isOpen && isA));
         dom.tabBtnDebrief.setAttribute('aria-pressed', String(isOpen && isD));
         dom.tabBtnDebrief.setAttribute('aria-selected', String(isOpen && isD));
+        $('btnPrinciple')?.setAttribute('aria-expanded', String(isOpen && isPrin));
+        $('btnPrinciple')?.setAttribute('aria-selected', String(isOpen && isPrin));
         $('btnAnswer').setAttribute('aria-expanded', String(isOpen && isAns));
         $('btnAnswer').setAttribute('aria-selected', String(isOpen && isAns));
         dom.tabPanelPlanner.classList.toggle('hidden', !isP);
         $('tabPanelAnalysis').classList.toggle('hidden', !isA);
         dom.tabPanelDebrief.classList.toggle('hidden', !isD);
+        $('tabPanelPrinciple')?.classList.toggle('hidden', !isPrin);
         $('tabPanelAnswer').classList.toggle('hidden', !isAns);
+        if (isPrin && isOpen) {
+          renderPrinciplePanel(true);
+        }
         if (isAns && isOpen) {
           const ap = $('answerPanel');
           ap.innerHTML = answerMarkup(state.scenario);
           ap.hidden = false;
+          ap.querySelector('[data-open-principle]')?.addEventListener('click', () => setActiveTab('principle', true));
         }
         const hint = $('inspectorBarHint');
         if (hint) hint.textContent = isOpen ? '点击画布或按 Esc 收起' : '展开宽幅图表与复盘';
@@ -12779,6 +14506,7 @@ lucide/dist/esm/lucide.js:
       }
 
       function loadLessonMode(stage = 1) {
+        const keepPrinciple = state.mode === 'lesson' && state.inspectorOpen && state.activeTab === 'principle';
         stopSettlement(false);
         state.mode = 'lesson';
         state.scenarioType = 'transfer';
@@ -12788,6 +14516,8 @@ lucide/dist/esm/lucide.js:
         state.simStatus = 'planning';
         state.simTime = 0;
         state.confirmedDockGateCount = 0;
+        state.lessonQuizChoice = null;
+        state.principleQuizChoice = null;
         if (stage === 1) {
           state.burns = [{ id: 'b-1', timingMode: 'now', customTime: 0, dvT: 0, dvR: 0, dvN: 0, enabled: true }];
         } else {
@@ -12799,13 +14529,16 @@ lucide/dist/esm/lucide.js:
         }
         state.selectedBurnId = state.burns[state.burns.length - 1].id;
         dom.debriefPanel.classList.add('hidden'); dom.debriefDot.classList.add('hidden');
-        setActiveTab('planner', false);
+        setActiveTab(keepPrinciple ? 'principle' : 'planner', keepPrinciple);
         recomputeAll();
         resetScenarioCamera();
         renderAllUI();
+        if (keepPrinciple) setActiveTab('principle', true);
       }
 
       function loadPracticeMode(type = state.scenarioType, difficulty = state.difficulty, customSeed = null, bodyId = null) {
+        const sameType = state.mode === 'practice' && state.scenarioType === type;
+        const keepPrinciple = sameType && state.inspectorOpen && state.activeTab === 'principle';
         stopSettlement(false);
         const targetBody = (type==='planet'||type==='moon')
           ? (bodyId || state.selectedBodies[type] || DEFAULT_BODY[type])
@@ -12822,16 +14555,20 @@ lucide/dist/esm/lucide.js:
         state.simStatus = 'planning';
         state.simTime = 0;
         state.confirmedDockGateCount = 0;
+        state.lessonQuizChoice = null;
+        state.principleQuizChoice = null;
 
         state.burns=initialPlan(next);
         state.savedPlan=null;
         state.selectedBurnId=state.burns[0].id;
         dom.debriefPanel.classList.add('hidden'); dom.debriefDot.classList.add('hidden');
-        setActiveTab('planner', false);
+        setActiveTab(keepPrinciple ? 'principle' : 'planner', keepPrinciple);
         recomputeAll();
         // Plane change benefits immediately from a tilted/side-friendly 3D perspective
         resetScenarioCamera();
-        renderAllUI();return true;
+        renderAllUI();
+        if (keepPrinciple) setActiveTab('principle', true);
+        return true;
       }
 
       function recomputeAll() {
@@ -12850,6 +14587,8 @@ lucide/dist/esm/lucide.js:
         if(isDock())renderDockSteps();
         renderDebrisChart();
         rebuild3DOrbits();
+        renderMissionConstraintsCard();
+        if(state.inspectorOpen&&state.activeTab==='principle')renderPrinciplePanel();
         syncInspectorTabs();
         if(leaveDetail){
           resetScenarioCamera();
@@ -13021,6 +14760,8 @@ lucide/dist/esm/lucide.js:
         renderBurnWorkspace();
         renderDebrisChart();
         updateHUD();
+        renderMissionConstraintsCard();
+        if(state.inspectorOpen&&state.activeTab==='principle')renderPrinciplePanel(true);
         if(state.activeTab==='planner')$('scrollBody').scrollTop=0;
         $('controlPanel').querySelector(`[data-control="${control}"]`)?.focus({preventScroll:true});
       }
@@ -13357,7 +15098,7 @@ lucide/dist/esm/lucide.js:
         dom.teachingHintText.textContent=sc.hint;
         const auto=fields.filter(f=>f[6]&&isBasic()).map(([key,label,,,,unit])=>label+' '+b[key]+' '+unit);
         dom.activeBurnEditor.innerHTML=`<div id="missionEditor">
-          <h3>${sc.goal}</h3>
+          <h3>操控指令</h3>
           ${fields.filter(f=>!f[6]||isPro()).map(([key,label,min,max,step,unit])=>
             `<div class="channel">${numericField('cmd-'+key,label,b[key],min,max,step,unit)}
             <input type="range" aria-label="${label}滑块" id="range-${key}" min="${min}" max="${max}" step="${step}" value="${b[key]}">
@@ -14705,6 +16446,346 @@ lucide/dist/esm/lucide.js:
             <div>当地圆轨速率<b>${res.arrived?(1000*circular).toFixed(1)+' m/s':'—'}</b></div>
           </div>`;
       }
+      function renderPrincipleDiagramSVG(diagram) {
+        if (!diagram) return '';
+        const k = diagram.kind;
+        const v = diagram.variant;
+        let inner = '';
+        if (k === 'hohmann') {
+          const isDown = v === 'down';
+          const isS1 = v === 'stage1';
+          inner = `
+            <circle cx="100" cy="54" r="13" fill="#2563eb" stroke="#7dd3fc" stroke-width="1.2"/>
+            <circle cx="100" cy="54" r="${isDown ? 40 : 22}" fill="none" stroke="#64748b" stroke-dasharray="3 2" stroke-width="1.2"/>
+            <circle cx="100" cy="54" r="${isDown ? 22 : 40}" fill="none" stroke="#34d399" stroke-dasharray="4 3" stroke-width="1.3"/>
+            <ellipse cx="${isDown ? 91 : 109}" cy="54" rx="31" ry="27" fill="none" stroke="#38bdf8" stroke-width="1.8"/>
+            <circle cx="${isDown ? 140 : 78}" cy="54" r="3.6" fill="#fbbf24"/>
+            <path d="M${isDown ? 140 : 78} 54 L${isDown ? 140 : 78} ${isDown ? 72 : 34}" stroke="#56e5d2" stroke-width="2" stroke-linecap="round"/>
+            ${!isS1 ? `<circle cx="${isDown ? 60 : 140}" cy="54" r="3.6" fill="#fbbf24"/><path d="M${isDown ? 60 : 140} 54 L${isDown ? 60 : 140} ${isDown ? 36 : 72}" stroke="#fbbf24" stroke-width="2" stroke-linecap="round"/>` : ''}
+            <text x="174" y="34" fill="#94a3b8" font-size="10" font-family="monospace">${isDown ? '初始高轨' : '初始低轨'}</text>
+            <text x="174" y="54" fill="#38bdf8" font-size="10" font-family="monospace">转移椭圆</text>
+            <text x="174" y="74" fill="#34d399" font-size="10" font-family="monospace">${isS1 ? '需二次圆化' : '目标圆轨'}</text>`;
+        } else if (k === 'plane') {
+          inner = `
+            <line x1="34" y1="68" x2="156" y2="68" stroke="#64748b" stroke-width="1.5" stroke-dasharray="3 2"/>
+            <line x1="34" y1="68" x2="146" y2="30" stroke="#a78bfa" stroke-width="1.8"/>
+            <path d="M98 68 A60 60 0 0 0 92 48" fill="none" stroke="#fbbf24" stroke-width="1.4"/>
+            <circle cx="34" cy="68" r="4" fill="#fbbf24"/>
+            <path d="M180 78 L250 78" stroke="#64748b" stroke-width="1.6"/>
+            <path d="M180 78 L236 32" stroke="#34d399" stroke-width="1.9"/>
+            <path d="M250 78 L236 32" stroke="#a78bfa" stroke-width="1.8" stroke-dasharray="3 2"/>
+            <text x="40" y="84" fill="#94a3b8" font-size="9.5" font-family="monospace">交点 AN/DN</text>
+            <text x="98" y="44" fill="#fbbf24" font-size="10" font-family="monospace">Δi</text>
+            <text x="206" y="94" fill="#94a3b8" font-size="9" font-family="monospace">v (等模)</text>
+            <text x="244" y="56" fill="#a78bfa" font-size="9" font-family="monospace">ΔvN+ΔvT</text>`;
+        } else if (k === 'deorbit') {
+          inner = `
+            <circle cx="110" cy="54" r="18" fill="#2563eb" stroke="#7dd3fc" stroke-width="1.2"/>
+            <circle cx="110" cy="54" r="24" fill="none" stroke="#fb923c" stroke-dasharray="4 3" stroke-width="1.4"/>
+            <circle cx="110" cy="54" r="38" fill="none" stroke="#64748b" stroke-dasharray="3 2" stroke-width="1.2"/>
+            <ellipse cx="101" cy="54" rx="47" ry="27" fill="none" stroke="#38bdf8" stroke-width="1.7"/>
+            <circle cx="148" cy="54" r="3.6" fill="#fbbf24"/>
+            <path d="M148 54 L148 72" stroke="#fb923c" stroke-width="2" stroke-linecap="round"/>
+            <circle cx="56" cy="54" r="3.4" fill="#fb7185"/>
+            <text x="174" y="36" fill="#94a3b8" font-size="10" font-family="monospace">初始高轨</text>
+            <text x="174" y="56" fill="#fb923c" font-size="10" font-family="monospace">120km 大气界</text>
+            <text x="174" y="76" fill="#fb7185" font-size="10" font-family="monospace">h_p &lt; 120km</text>`;
+        } else if (k === 'debris') {
+          inner = `
+            <path d="M24 68 Q125 48 265 44" fill="none" stroke="#64748b" stroke-dasharray="4 3" stroke-width="1.4"/>
+            <path d="M24 68 Q125 32 265 24" fill="none" stroke="#56e5d2" stroke-width="1.8"/>
+            <line x1="150" y1="18" x2="215" y2="90" stroke="#fb7185" stroke-width="1.7"/>
+            <circle cx="182" cy="54" r="14" fill="none" stroke="#fb7185" stroke-dasharray="2 2" stroke-width="1.2"/>
+            <circle cx="182" cy="54" r="3.5" fill="#fb7185"/>
+            <circle cx="152" cy="34" r="3.5" fill="#56e5d2"/>
+            <circle cx="32" cy="67" r="3.5" fill="#fbbf24"/>
+            <text x="18" y="88" fill="#fbbf24" font-size="9.5" font-family="monospace">提前 ±T</text>
+            <text x="122" y="20" fill="#56e5d2" font-size="9.5" font-family="monospace">错峰通过</text>
+            <text x="200" y="74" fill="#fb7185" font-size="9.5" font-family="monospace">DCA 净空</text>`;
+        } else if (k === 'docking') {
+          inner = `
+            <path d="M22 76 L92 76 Q142 74 166 54 L254 54" fill="none" stroke="#56e5d2" stroke-width="1.8"/>
+            <circle cx="166" cy="54" r="3.5" fill="#fbbf24"/>
+            <circle cx="212" cy="54" r="3.5" fill="#38bdf8"/>
+            <circle cx="238" cy="54" r="3.5" fill="#34d399"/>
+            <rect x="256" y="45" width="18" height="18" rx="3" fill="#38bdf8" fill-opacity=".28" stroke="#7dd3fc" stroke-width="1.4"/>
+            <text x="20" y="94" fill="#94a3b8" font-size="9.5" font-family="monospace">低轨快追</text>
+            <text x="152" y="40" fill="#fbbf24" font-size="9" font-family="monospace">400m</text>
+            <text x="200" y="40" fill="#38bdf8" font-size="9" font-family="monospace">30m</text>
+            <text x="230" y="40" fill="#34d399" font-size="9" font-family="monospace">5m</text>`;
+        } else if (k === 'reentry') {
+          inner = `
+            <path d="M18 86 Q150 64 282 86" fill="none" stroke="#38bdf8" stroke-width="1.3" opacity=".6"/>
+            <path d="M18 52 Q150 32 282 52" fill="none" stroke="#fb923c" stroke-dasharray="4 3" stroke-width="1.3"/>
+            <path d="M28 24 Q112 36 160 66 Q192 84 236 86" fill="none" stroke="#56e5d2" stroke-width="2"/>
+            <path d="M90 36 Q165 20 250 18" fill="none" stroke="#fbbf24" stroke-dasharray="3 2" stroke-width="1.2"/>
+            <path d="M90 36 Q128 54 146 82" fill="none" stroke="#fb7185" stroke-dasharray="3 2" stroke-width="1.2"/>
+            <circle cx="195" cy="76" r="4" fill="#34d399"/>
+            <text x="198" y="20" fill="#fbbf24" font-size="9" font-family="monospace">过浅弹跳</text>
+            <text x="86" y="88" fill="#fb7185" font-size="9" font-family="monospace">过陡过载</text>
+            <text x="204" y="72" fill="#34d399" font-size="9" font-family="monospace">开伞着陆</text>`;
+        } else if (k === 'lunar' || k === 'freeReturn') {
+          const isFR = k === 'freeReturn';
+          inner = `
+            <circle cx="52" cy="54" r="14" fill="#2563eb" stroke="#7dd3fc" stroke-width="1.2"/>
+            <circle cx="222" cy="54" r="8" fill="#94a3b8" stroke="#e2e8f0" stroke-width="1.2"/>
+            <path d="M52 36 C125 12 248 24 248 54 C248 80 180 76 146 66" fill="none" stroke="#38bdf8" stroke-width="1.7"/>
+            ${isFR ? '<path d="M146 66 C112 56 80 34 52 38" fill="none" stroke="#34d399" stroke-width="1.7" stroke-dasharray="4 2"/>' : '<circle cx="222" cy="54" r="16" fill="none" stroke="#34d399" stroke-width="1.5"/>'}
+            <circle cx="52" cy="36" r="3.4" fill="#fbbf24"/>
+            <circle cx="242" cy="54" r="3.4" fill="${isFR ? '#fb923c' : '#56e5d2'}"/>
+            <text x="24" y="88" fill="#fbbf24" font-size="9.5" font-family="monospace">${isFR ? '单次注入' : 'B1 注入'}</text>
+            <text x="176" y="92" fill="#34d399" font-size="9.5" font-family="monospace">${isFR ? '绕月自返 120km' : 'B2 近月捕获'}</text>`;
+        } else if (k === 'landing') {
+          inner = `
+            <line x1="16" y1="88" x2="284" y2="88" stroke="#94a3b8" stroke-width="1.8"/>
+            <path d="M40 16 Q96 34 134 56 Q162 72 178 88" fill="none" stroke="#38bdf8" stroke-width="1.8"/>
+            <line x1="126" y1="56" x2="220" y2="56" stroke="#fbbf24" stroke-dasharray="3 2" stroke-width="1.2"/>
+            <circle cx="134" cy="56" r="3.8" fill="#fbbf24"/>
+            <circle cx="178" cy="88" r="3.8" fill="#34d399"/>
+            <text x="24" y="26" fill="#94a3b8" font-size="9.5" font-family="monospace">自由下落</text>
+            <text x="148" y="52" fill="#fbbf24" font-size="9.5" font-family="monospace">点火高度</text>
+            <text x="190" y="82" fill="#34d399" font-size="9.5" font-family="monospace">目标落点</text>`;
+        } else if (k === 'capture') {
+          const isRing = v === 'ring';
+          const isAtm = v === 'atm';
+          inner = `
+            <circle cx="116" cy="54" r="14" fill="#d97706" stroke="#fde68a" stroke-width="1.2"/>
+            ${isRing ? '<ellipse cx="116" cy="54" rx="30" ry="9" fill="none" stroke="#fb7185" stroke-width="2" stroke-dasharray="3 2"/>' : ''}
+            ${isAtm ? '<circle cx="116" cy="54" r="21" fill="none" stroke="#fb923c" stroke-width="1.5" stroke-dasharray="3 2"/>' : ''}
+            <path d="M18 22 Q98 46 150 54 Q160 56 150 76" fill="none" stroke="#38bdf8" stroke-width="1.7"/>
+            <ellipse cx="96" cy="54" rx="54" ry="28" fill="none" stroke="#34d399" stroke-width="1.7" stroke-dasharray="4 2"/>
+            <circle cx="48" cy="31" r="3.5" fill="#fbbf24"/>
+            <circle cx="150" cy="54" r="3.8" fill="#56e5d2"/>
+            <text x="166" y="34" fill="#fbbf24" font-size="9.5" font-family="monospace">B1 调近心避险</text>
+            <text x="166" y="54" fill="#56e5d2" font-size="9.5" font-family="monospace">B2 近心捕获</text>
+            <text x="166" y="74" fill="${isRing || isAtm ? '#fb7185' : '#34d399'}" font-size="9.5" font-family="monospace">${isRing ? '避开主环带' : isAtm ? '避开大气界' : '闭合捕获轨'}</text>`;
+        } else if (k === 'phasing') {
+          const isEast = v === 'east';
+          inner = `
+            <circle cx="104" cy="54" r="13" fill="#2563eb" stroke="#7dd3fc" stroke-width="1.2"/>
+            <circle cx="104" cy="54" r="28" fill="none" stroke="#34d399" stroke-width="1.6"/>
+            <ellipse cx="${isEast ? 94 : 114}" cy="54" rx="${isEast ? 22 : 38}" ry="${isEast ? 23 : 33}" fill="none" stroke="#fbbf24" stroke-dasharray="4 3" stroke-width="1.6"/>
+            <circle cx="132" cy="54" r="3.8" fill="#56e5d2"/>
+            <text x="164" y="36" fill="#34d399" font-size="9.5" font-family="monospace">基准圆轨 (T₀)</text>
+            <text x="164" y="56" fill="#fbbf24" font-size="9.5" font-family="monospace">${isEast ? '低轨快→东漂' : '高轨慢→西漂/错位'}</text>
+            <text x="164" y="76" fill="#56e5d2" font-size="9.5" font-family="monospace">回切点圆化</text>`;
+        } else if (k === 'l1') {
+          inner = `
+            <circle cx="38" cy="54" r="12" fill="#f59e0b"/>
+            <circle cx="242" cy="54" r="9" fill="#38bdf8"/>
+            <line x1="56" y1="54" x2="226" y2="54" stroke="#475569" stroke-dasharray="3 3" stroke-width="1.2"/>
+            <ellipse cx="142" cy="54" rx="22" ry="30" fill="none" stroke="#34d399" stroke-width="1.6"/>
+            <path d="M142 24 C174 20 198 12 224 10" fill="none" stroke="#fb7185" stroke-dasharray="3 2" stroke-width="1.5"/>
+            <circle cx="142" cy="54" r="3.5" fill="#fbbf24"/>
+            <text x="26" y="84" fill="#fbbf24" font-size="9.5" font-family="monospace">Sun</text>
+            <text x="128" y="96" fill="#34d399" font-size="9.5" font-family="monospace">L1 周期轨</text>
+            <text x="180" y="24" fill="#fb7185" font-size="9" font-family="monospace">发散漂移</text>
+            <text x="228" y="84" fill="#7dd3fc" font-size="9.5" font-family="monospace">Earth</text>`;
+        } else {
+          // asteroid
+          inner = `
+            <circle cx="170" cy="70" r="12" fill="#64748b" stroke="#cbd5e1" stroke-width="1.2"/>
+            <circle cx="170" cy="70" r="24" fill="none" stroke="#fb7185" stroke-dasharray="3 2" stroke-width="1.2"/>
+            <line x1="26" y1="38" x2="272" y2="38" stroke="#64748b" stroke-dasharray="3 3" stroke-width="1.2"/>
+            <path d="M26 38 L78 38 L266 18" fill="none" stroke="#56e5d2" stroke-width="1.8"/>
+            <line x1="170" y1="70" x2="162" y2="29" stroke="#fbbf24" stroke-dasharray="2 2" stroke-width="1.3"/>
+            <circle cx="78" cy="38" r="3.5" fill="#fbbf24"/>
+            <circle cx="162" cy="29" r="3.5" fill="#34d399"/>
+            <text x="64" y="56" fill="#fbbf24" font-size="9.5" font-family="monospace">+Y 横推</text>
+            <text x="174" y="26" fill="#34d399" font-size="9.5" font-family="monospace">新 TCA 拍摄</text>
+            <text x="198" y="88" fill="#fb7185" font-size="9" font-family="monospace">≥20km 净空</text>`;
+        }
+        const tags = (diagram.tags || []).map(t => `<span>${t}</span>`).join('');
+        return `<div class="prinSvgWrap"><svg viewBox="0 0 300 108" aria-hidden="true">${inner}</svg></div>
+          <div class="prinSvgCap">${diagram.caption || ''}</div>
+          ${tags ? `<div class="prinTags">${tags}</div>` : ''}`;
+      }
+
+      function ensureMissionConstraintsShell(host) {
+        if (host.dataset.shellReady === '1') return host.querySelector('.mcContent');
+        host.dataset.shellReady = '1';
+        host.innerHTML = `
+          <div class="mcScanClip" aria-hidden="true"><div class="mcBeam"></div><div class="mcTopSpark"></div></div>
+          <div class="mcCorners" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+          <div class="mcPlaque" aria-hidden="true">CORE MISSION OBJECTIVES &amp; CONSTRAINTS</div>
+          <div class="mcContent"></div>
+        `;
+        return host.querySelector('.mcContent');
+      }
+
+      const _mcPrevState = { scKey: '', allPassed: false, items: Object.create(null) };
+
+      function renderMissionConstraintsCard() {
+        const host = $('missionConstraintsCard');
+        const sc = state.scenario, res = state.simResult;
+        if (!host || !sc || !res) return;
+        const view = buildMissionConstraintsView(sc, res, { mode: state.mode, lessonStage: state.lessonStage });
+        const scKey = `${sc.seed ?? ''}|${sc.type ?? ''}|${sc.bodyId ?? ''}|${state.mode ?? ''}|${state.lessonStage ?? ''}`;
+        const sig = JSON.stringify({ k: scKey, v: view, c: !!state.constraintsCollapsed });
+        if (host.dataset.renderKey === sig) return;
+        host.dataset.renderKey = sig;
+
+        const sameScenario = _mcPrevState.scKey === scKey;
+        const justCleared = sameScenario && !_mcPrevState.allPassed && !!view.allPassed;
+        const justPassedKeys = new Set();
+        const nextItems = Object.create(null);
+        for (const item of view.items) {
+          if (sameScenario && _mcPrevState.items[item.key] === false && item.passed) {
+            justPassedKeys.add(item.key);
+          }
+          nextItems[item.key] = !!item.passed;
+        }
+        _mcPrevState.scKey = scKey;
+        _mcPrevState.allPassed = !!view.allPassed;
+        _mcPrevState.items = nextItems;
+
+        const content = ensureMissionConstraintsShell(host);
+        const plaque = host.querySelector('.mcPlaque');
+        if (plaque) {
+          plaque.textContent = view.allPassed ? 'ALL MISSION CONSTRAINTS VERIFIED' : 'CORE MISSION OBJECTIVES & CONSTRAINTS';
+        }
+        host.dataset.allPassed = view.allPassed ? 'true' : 'false';
+        host.dataset.collapsed = state.constraintsCollapsed ? 'true' : 'false';
+        if (justCleared) {
+          host.dataset.justCleared = 'true';
+          clearTimeout(host._clearedTimer);
+          host._clearedTimer = setTimeout(() => { delete host.dataset.justCleared; }, 900);
+        } else if (!view.allPassed) {
+          delete host.dataset.justCleared;
+        }
+
+        content.innerHTML = `
+          <div class="mcTopRow">
+            <div class="mcTopLeft">
+              <span class="mcTitle">任务目标与约束</span>
+              <span class="mcGoal">${view.goalSummary}</span>
+              ${view.metaText ? `<span class="mcMeta">${view.metaText}</span>` : ''}
+            </div>
+            <div class="mcActions">
+              <span class="mcCount" data-ok="${view.allPassed}">${view.passedCount} / ${view.totalCount} 达标</span>
+              <button type="button" class="mcBtnPrinciple" data-open-principle="1">原理引导</button>
+              <button type="button" class="mcBtnToggle" data-toggle-constraints="1" aria-expanded="${!state.constraintsCollapsed}">${state.constraintsCollapsed ? '展开' : '收起'}</button>
+            </div>
+          </div>
+          <div class="mcList">
+            ${view.items.map(item => `
+              <div class="mcRow" data-ok="${item.passed}"${justPassedKeys.has(item.key) ? ' data-just-passed="true"' : ''} title="${item.diffText || ''}">
+                <div class="mcRowLeft">
+                  <span class="mcIcon">${item.passed ? '✓' : '!'}</span>
+                  <span class="mcLabel">${item.label}</span>
+                  <span class="mcTarget">${item.targetText}</span>
+                </div>
+                <span class="mcActual">${item.actualText}</span>
+              </div>
+            `).join('')}
+          </div>
+        `;
+        content.querySelector('[data-open-principle]')?.addEventListener('click', () => setActiveTab('principle', true));
+        content.querySelector('[data-toggle-constraints]')?.addEventListener('click', () => {
+          state.constraintsCollapsed = !state.constraintsCollapsed;
+          renderMissionConstraintsCard();
+          repositionFloatingPanel();
+        });
+      }
+
+      function renderPrinciplePanel(force = false) {
+        const panel = $('principlePanel');
+        const sc = state.scenario, res = state.simResult;
+        if (!panel || !sc || !res) return;
+        const guide = buildPrincipleGuide(sc, res, state.burns, {
+          mode: state.mode, lessonStage: state.lessonStage,
+          control: state.control, difficulty: state.difficulty
+        });
+        const sig = `${guide.id}|${state.control}|${state.difficulty}|${state.principleQuizChoice || ''}|${JSON.stringify(state.principleFoldState)}`;
+        if (!force && panel.dataset.renderKey === sig) return;
+        panel.dataset.renderKey = sig;
+        const chosen = guide.quiz?.options?.find(o => o.id === state.principleQuizChoice);
+        const f = state.principleFoldState || { prompts: false, quiz: false, formulas: false };
+        panel.innerHTML = `
+          <div class="prinHeader">
+            <div>
+              <h3>${guide.title}</h3>
+              <div class="prinSub">${guide.subtitle}</div>
+            </div>
+            <span class="prinBadge">${guide.badge}</span>
+          </div>
+          <div class="prinDiag" data-tone="${guide.diagnosis.tone}">
+            <div class="prinDiagTitle">原理诊断 · ${guide.diagnosis.title}</div>
+            <p>${guide.diagnosis.body}</p>
+          </div>
+          <div class="prinGrid">
+            <div class="prinCard">
+              <h4>核心原理与力学机制</h4>
+              <div class="prinIntuition">${guide.intuition}</div>
+              <ul class="prinMechList">${guide.mechanism.map(m => `<li>${m}</li>`).join('')}</ul>
+            </div>
+            <div class="prinCard">
+              <h4>力学概念示意图</h4>
+              ${renderPrincipleDiagramSVG(guide.diagram)}
+            </div>
+          </div>
+          <div class="prinCard">
+            <h4>操控参数因果关系（当前：${state.mode === 'lesson' ? '引导模式' : isPro() ? '进阶模式' : '入门模式'}）</h4>
+            <div class="prinEffects">
+              ${guide.effects.map(ef => `
+                <div class="prinEffRow">
+                  <div class="prinEffCtrl">${ef.control}</div>
+                  <div class="prinEffSplit">
+                    <span><b>调大 / 正向</b>${ef.increase}</span>
+                    <span><b>调小 / 反向</b>${ef.decrease}</span>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+            ${guide.proNotes?.length ? `<ul class="prinNotes mt-2">${guide.proNotes.map(n => `<li>${n}</li>`).join('')}</ul>` : ''}
+          </div>
+          <div class="prinFolds">
+            <details class="principleFold" data-fold="prompts" ${f.prompts ? 'open' : ''}>
+              <summary>思考提示（不剧透）<span>${guide.prompts.length} 条线索</span></summary>
+              <ol class="prinPromptList">${guide.prompts.map(p => `<li>${p}</li>`).join('')}</ol>
+            </details>
+            ${guide.quiz ? `
+              <details class="principleFold" data-fold="quiz" ${f.quiz || chosen ? 'open' : ''}>
+                <summary>原理小测（不计分）<span>${chosen ? (chosen.correct ? '已答对' : '可再试') : '猜一猜'}</span></summary>
+                <div>
+                  <p class="mb-2 text-slate-200">${guide.quiz.question}</p>
+                  <div class="principleQuizOpts">
+                    ${guide.quiz.options.map(opt => `<button type="button" data-quiz-id="${opt.id}" aria-pressed="${state.principleQuizChoice === opt.id}">${opt.label}</button>`).join('')}
+                  </div>
+                  ${chosen ? `<div class="principleQuizAns">${chosen.explain}</div>` : ''}
+                </div>
+              </details>
+            ` : ''}
+            <details class="principleFold" data-fold="formulas" ${f.formulas ? 'open' : ''}>
+              <summary>核心物理公式<span>${guide.formulas.length} 条</span></summary>
+              <div class="prinFormulaList">
+                ${guide.formulas.map(fm => `
+                  <div class="prinFormulaRow">
+                    <div class="prinFormulaExpr">${fm.expr}</div>
+                    <div class="prinFormulaDesc">${fm.desc}</div>
+                  </div>
+                `).join('')}
+              </div>
+            </details>
+          </div>
+        `;
+        panel.querySelectorAll('details.principleFold').forEach(det => {
+          det.addEventListener('toggle', () => {
+            const key = det.dataset.fold;
+            if (key) state.principleFoldState[key] = det.open;
+          });
+        });
+        panel.querySelectorAll('[data-quiz-id]').forEach(btn => {
+          btn.onclick = () => {
+            state.principleQuizChoice = btn.dataset.quizId;
+            state.lessonQuizChoice = btn.dataset.quizId;
+            state.principleFoldState.quiz = true;
+            renderPrinciplePanel(true);
+            if (state.mode === 'lesson') renderLessonPrincipleCard();
+          };
+        });
+      }
+
       function renderLessonPrincipleCard() {
         const card = $('lessonPrincipleCard');
         if (!card || state.mode !== 'lesson') return;
@@ -14712,49 +16793,39 @@ lucide/dist/esm/lucide.js:
         const res = state.simResult;
         const ha = res?.finalElements?.ha ?? 400;
         const hp = res?.finalElements?.hp ?? 400;
-        const renderKey = `${stage}|${state.simStatus}|${hp.toFixed(1)}|${ha.toFixed(1)}|${state.lessonQuizChoice || ''}`;
+        const activeChoice = state.principleQuizChoice || state.lessonQuizChoice || '';
+        const renderKey = `${stage}|${state.simStatus}|${hp.toFixed(1)}|${ha.toFixed(1)}|${activeChoice}`;
         if (card.dataset.renderKey === renderKey) return;
         card.dataset.renderKey = renderKey;
-        const explain = stage === 1
-          ? (state.simStatus === 'planning'
-              ? '在当前位置沿飞行方向加速后，卫星能量增大，会沿新的椭圆轨道向外摆动，轨道<strong>另一侧（远地点）</strong>将随之升高。'
-              : '第一次点火只抬高了轨道对侧的远地点，原有 400 km 近地点并未消失；若不二次点火，卫星每圈都会回到 400 km。')
-          : '在远地点（最高、最慢点）再次沿飞行方向加速，可将对侧的<strong>近地点</strong>从 400 km 抬升至约 600 km，完成两脉冲霍曼转移圆化。';
-        const quizChoices = [
-          { id: 'stay', label: '停在 600 km', msg: '不对哦：仅靠一次加速形成的是椭圆轨道，最高点只有 600 km，速度不足以维持圆轨，半圈后仍会落回 400 km。' },
-          { id: 'return', label: '落回约 400 km', msg: '回答正确！椭圆轨道总是经过原点火位置，所以卫星半圈后必然回到约 400 km 近地点——这正是需要第二次圆化点火的原因。' },
-          { id: 'escape', label: '继续向外飞走', msg: '不对哦：+55 m/s 的加速远小于逃逸所需能量，卫星仍被地球引力束缚在闭合椭圆内。' }
-        ];
-        const chosen = quizChoices.find(q => q.id === state.lessonQuizChoice);
-        const rx = stage === 1 ? 52 : 52;
+        const guide = buildPrincipleGuide(state.scenario, res, state.burns, {
+          mode: 'lesson', lessonStage: stage, control: 'basic', difficulty: 'easy'
+        });
+        const chosen = guide.quiz?.options?.find(q => q.id === activeChoice);
         card.innerHTML = `
           <h4>轨道原理微卡 <span>霍曼转移 ${stage === 1 ? '1/2' : '2/2'}</span></h4>
-          <p>${explain}</p>
-          <svg class="principleDiag" viewBox="0 0 260 76" aria-hidden="true">
-            <circle cx="96" cy="38" r="11" fill="#2b8ad4" stroke="#7dd3fc" stroke-width="1.2"/>
-            <circle cx="96" cy="38" r="20" fill="none" stroke="#64748b" stroke-dasharray="3 2" stroke-width="1.2"/>
-            <circle cx="96" cy="38" r="34" fill="none" stroke="#34d399" stroke-dasharray="4 3" stroke-width="1.2" opacity=".85"/>
-            <ellipse cx="110" cy="38" rx="${rx - 18}" ry="24" fill="none" stroke="#38bdf8" stroke-width="1.6"/>
-            <circle cx="76" cy="38" r="3.2" fill="#fbbf24"/>
-            <path d="M76 38 L76 22" stroke="#56e5d2" stroke-width="1.8" stroke-linecap="round"/>
-            <polygon points="76,18 73,24 79,24" fill="#56e5d2"/>
-            ${stage >= 2 ? '<circle cx="144" cy="38" r="3.2" fill="#fbbf24"/><path d="M144 38 L144 54" stroke="#fbbf24" stroke-width="1.8" stroke-linecap="round"/><polygon points="144,58 141,52 147,52" fill="#fbbf24"/>' : ''}
-            <text x="166" y="25" fill="#94a3b8" font-size="9" font-family="monospace">近地点 ${hp.toFixed(0)} km</text>
-            <text x="166" y="42" fill="#7dd3fc" font-size="9" font-family="monospace">远地点 ${ha.toFixed(0)} km</text>
-            <text x="166" y="59" fill="#34d399" font-size="9" font-family="monospace">目标圆 600 km</text>
-          </svg>
-          <details class="principleQuiz" ${chosen ? 'open' : ''}>
-            <summary>猜一猜：如果只加一次速、不在远地点二次点火，卫星会怎样？</summary>
-            <div class="principleQuizOpts">
-              ${quizChoices.map(q => `<button type="button" data-quiz-id="${q.id}" aria-pressed="${state.lessonQuizChoice === q.id}">${q.label}</button>`).join('')}
-            </div>
-            ${chosen ? `<div class="principleQuizAns">${chosen.msg}</div>` : ''}
-          </details>
+          <p>${guide.intuition}</p>
+          <p style="margin-top:4px;font-size:12px;opacity:.92">${guide.diagnosis.body}</p>
+          <div style="margin:8px 0 4px">${renderPrincipleDiagramSVG(guide.diagram)}</div>
+          <div style="display:flex;justify-content:flex-end;margin-top:4px">
+            <button type="button" class="mcBtnPrinciple" data-open-full-principle="1">展开完整原理引导与公式 →</button>
+          </div>
+          ${guide.quiz ? `
+            <details class="principleQuiz" ${chosen ? 'open' : ''}>
+              <summary>${guide.quiz.question}</summary>
+              <div class="principleQuizOpts">
+                ${guide.quiz.options.map(q => `<button type="button" data-quiz-id="${q.id}" aria-pressed="${activeChoice === q.id}">${q.label}</button>`).join('')}
+              </div>
+              ${chosen ? `<div class="principleQuizAns">${chosen.explain}</div>` : ''}
+            </details>
+          ` : ''}
         `;
+        card.querySelector('[data-open-full-principle]')?.addEventListener('click', () => setActiveTab('principle', true));
         card.querySelectorAll('[data-quiz-id]').forEach(btn => {
           btn.onclick = () => {
             state.lessonQuizChoice = btn.dataset.quizId;
+            state.principleQuizChoice = btn.dataset.quizId;
             renderLessonPrincipleCard();
+            if (state.inspectorOpen && state.activeTab === 'principle') renderPrinciplePanel(true);
           };
         });
       }
@@ -14846,6 +16917,7 @@ lucide/dist/esm/lucide.js:
             ?'入门模式支持先输入期望高度并反算 B1，再一键计算/确认 B2 捕获制动；进阶模式可手工微调。'
             :'请结合下方参考参数在右侧飞控台输入并微调，观察轨迹与诊断指标变化。';
         return `<h3>参考答案 · ${SCENARIO_META[sc.type].short}</h3>
+          <div class="answerPrincipleNudge"><span>想先结合物理原理自己推演？</span><button type="button" data-open-principle="1">查看原理引导 →</button></div>
           <div class="answerBlock"><h4>解题思路</h4><p>${guideTxt}</p></div>
           <div class="answerBlock"><h4>参考参数</h4><ul>${list}</ul></div>
           <div class="answerBlock"><h4>操作方式说明</h4><p>${note} ${opMode}</p></div>`;
@@ -14860,6 +16932,7 @@ lucide/dist/esm/lucide.js:
           return;
         }
         panel.innerHTML=answerMarkup(state.scenario);
+        panel.querySelector('[data-open-principle]')?.addEventListener('click',()=>setActiveTab('principle',true));
         setActiveTab('answer',true);
       }
 
@@ -14875,9 +16948,11 @@ lucide/dist/esm/lucide.js:
             <p>${stepReady()?'第一次加速抬高了轨道另一端。卫星仍会回到 400 km，需在远地点再次加速，才能抬高近地点。':res.finalElements.ha>610?'远地点过高，减小加速量后再试。':'远地点还未达到 590 km。增加沿飞行方向的速度，再观察远地点变化。'}</p>
             <div style="display:flex;gap:8px;margin-top:8px">
               <button id="${stepReady()?'btnUnlockStage2':'btnDebriefRetry'}" style="flex:1">${stepReady()?'继续第二次点火 →':'返回调整'}</button>
+              ${!stepReady()?'<button id="btnDebriefPrinciple" type="button" style="flex:none;padding-inline:12px">查看原理引导</button>':''}
               <button id="btnDebriefReplaySettle" type="button" style="flex:none;padding-inline:12px">重播结算</button>
             </div>`;
           panel.querySelector('#btnDebriefReplaySettle').onclick=()=>startSettlement();
+          panel.querySelector('#btnDebriefPrinciple')?.addEventListener('click',()=>setActiveTab('principle',true));
           panel.querySelector(stepReady()?'#btnUnlockStage2':'#btnDebriefRetry').onclick=()=>stepReady()?loadLessonMode(2):resetToPlanning();return;
         }
         const isLesson1Complete = state.mode === 'lesson' && state.lessonStage === 3 && res.passed;
@@ -14949,6 +17024,12 @@ lucide/dist/esm/lucide.js:
                 <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
                 <span>同题重做</span>
               </button>
+              ${!res.passed ? `
+                <button id="btnDebriefPrinciple" type="button" class="flex-1 min-w-[120px] py-2 px-3 rounded-xl border border-teal-400/50 bg-teal-500/15 hover:bg-teal-500/25 text-teal-200 text-sm font-semibold transition flex items-center justify-center gap-1.5">
+                  <i data-lucide="compass" class="w-4 h-4 text-teal-300"></i>
+                  <span>查看原理引导</span>
+                </button>
+              ` : ''}
               ${state.mode === 'lesson' && res.passed ? `
                 <button id="btnGoPractice" type="button" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition flex items-center justify-center gap-1.5">
                   <i data-lucide="arrow-right" class="w-4 h-4"></i>
@@ -14969,6 +17050,8 @@ lucide/dist/esm/lucide.js:
         if (btnRef) btnRef.addEventListener('click', toggleReferenceOverlay);
         const btnRetry = document.getElementById('btnDebriefRetry');
         if (btnRetry) btnRetry.addEventListener('click', resetToPlanning);
+        const btnDebPrin = document.getElementById('btnDebriefPrinciple');
+        if (btnDebPrin) btnDebPrin.addEventListener('click', () => setActiveTab('principle', true));
         const btnGoP = document.getElementById('btnGoPractice');
         if (btnGoP) btnGoP.addEventListener('click',()=>switchMode('practice'));
         const btnNextP = document.getElementById('btnNextPractice');
@@ -14987,7 +17070,9 @@ lucide/dist/esm/lucide.js:
           renderDebrief();
         }
         if(state.inspectorOpen&&state.activeTab==='answer'&&!$('answerPanel').hidden){
-          $('answerPanel').innerHTML=answerMarkup(state.scenario);
+          const ap=$('answerPanel');
+          ap.innerHTML=answerMarkup(state.scenario);
+          ap.querySelector('[data-open-principle]')?.addEventListener('click',()=>setActiveTab('principle',true));
         }
       }
 
@@ -15050,6 +17135,8 @@ lucide/dist/esm/lucide.js:
         $('fuelLabel').textContent=planning?'预计 / 预算':'实耗 / 预算';
         $('planFuelLabel').textContent=planning?(res.fuelFailure?'已接受燃耗':'燃料余量'):'预计总耗';
         renderAnalysis();
+        renderMissionConstraintsCard();
+        if(state.inspectorOpen&&state.activeTab==='principle')renderPrinciplePanel();
         if(isMission()){missionHUD(live);syncInspectorTabs();return;}
         if(isDock()){updateDockHUD(live);syncInspectorTabs();return;}
         const dispEl = live.elements;
@@ -15216,11 +17303,12 @@ lucide/dist/esm/lucide.js:
         function computeFloatingBounds(x,y){
           const vw=document.documentElement.clientWidth,vh=innerHeight;
           const missionRect=$('stageMissionBar')?.getBoundingClientRect();
+          const vpRect=dom.viewport3d?.getBoundingClientRect();
           const camRect=dom.cameraPresetBar?.getBoundingClientRect();
           const insp=$('stageInspector');
           const inspOpen=state.inspectorOpen&&insp&&!insp.hidden;
           const inspRect=inspOpen?insp.getBoundingClientRect():null;
-          const minTop=Math.max(72,Math.ceil((missionRect?.bottom||68)+8));
+          const minTop=Math.max(72,Math.ceil((vpRect?.top||missionRect?.bottom||68)+8));
           const safeCamTop=camRect&&camRect.height>0?Math.ceil(camRect.bottom+8):minTop;
           const w=panel.offsetWidth||380;
           let maxBottom=vh-12;
@@ -15340,6 +17428,7 @@ lucide/dist/esm/lucide.js:
       }
       setupTheme();
       setupControlPanel();
+      $('btnPrinciple').onclick=()=>toggleInspectorTab('principle');
       $('btnAnswer').onclick=()=>toggleInspectorTab('answer');
 
       dom.btnModeLesson.addEventListener('click', () => { switchMode('lesson'); });
@@ -15350,6 +17439,7 @@ lucide/dist/esm/lucide.js:
       dom.tabBtnDebrief.addEventListener('click', () => toggleInspectorTab('debrief'));
       $('btnCloseInspector')?.addEventListener('click', closeInspector);
       $('btnSettleDebrief')?.addEventListener('click', () => setActiveTab('debrief', true));
+      $('btnSettlePrinciple')?.addEventListener('click', () => setActiveTab('principle', true));
       $('btnToggleHint')?.addEventListener('click', () => {
         state.hintCollapsed = !state.hintCollapsed;
         dom.teachingHintBox.dataset.collapsed = state.hintCollapsed ? 'true' : 'false';

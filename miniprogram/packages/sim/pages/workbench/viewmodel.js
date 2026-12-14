@@ -15,6 +15,7 @@ const {
   missionFields, extendedTypes, canSimplify, planeRotation,
   referenceAnswer, longitudeError, formatTimeMMSS, signedValue,
   fuelFailureText, lunarApproach, planetaryApproach,
+  buildMissionConstraintsView, buildPrincipleGuide,
 } = physics;
 
 function isPlanetaryType(t) { return t === 'planet' || t === 'moon'; }
@@ -1243,6 +1244,34 @@ function buildReferenceAnswer(state) {
   };
 }
 
+function buildConstraintsCard(state) {
+  if (!state || !state.scenario || !state.simResult) return null;
+  return buildMissionConstraintsView(state.scenario, state.simResult, {
+    mode: state.mode,
+    lessonStage: state.lessonStage,
+  });
+}
+
+function buildPrincipleGuideVM(state, quizChoice = '') {
+  if (!state || !state.scenario || !state.simResult) return null;
+  const guide = buildPrincipleGuide(state.scenario, state.simResult, state.burns || [], {
+    mode: state.mode,
+    lessonStage: state.lessonStage,
+    control: state.control,
+    difficulty: state.difficulty,
+  });
+  const chosen = guide.quiz && Array.isArray(guide.quiz.options)
+    ? guide.quiz.options.find((o) => o.id === quizChoice) || null
+    : null;
+  return {
+    ...guide,
+    modeLabel: state.mode === 'lesson' ? '引导模式' : state.control === 'pro' ? '进阶模式' : '入门模式',
+    quizChoice: quizChoice || '',
+    quizExplain: chosen ? chosen.explain : '',
+    quizCorrect: chosen ? !!chosen.correct : false,
+  };
+}
+
 function buildBurnTicks(state) {
   const sc = state.scenario;
   const res = state.simResult;
@@ -1295,6 +1324,8 @@ module.exports = {
   buildBriefing,
   buildDebrief,
   buildReferenceAnswer,
+  buildConstraintsCard,
+  buildPrincipleGuideVM,
   buildBurnTicks,
   buildHeaderMeta,
   firstStepOf,
