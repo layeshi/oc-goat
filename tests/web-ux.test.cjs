@@ -198,3 +198,49 @@ test('lesson stage 1 and stage 2 dynamic teaching hints stay invariant within ea
   }
   assert.ok(stage1Hints.size <= 3, `Expected <=3 phase hints in Stage 1, got ${stage1Hints.size}`);
 });
+
+test('minimal view toggle markup, persistence, shortcut, and CSS isolation invariants hold', () => {
+  const styleBlock = html.slice(html.indexOf('<style>'), html.lastIndexOf('</style>'));
+  const platformCss = readFileSync(join(__dirname, '..', 'web', 'platform.css'), 'utf8');
+  const glossary = readFileSync(join(__dirname, '..', 'GLOSSARY.md'), 'utf8');
+
+  // Header & constraints card buttons + persistence + shortcut
+  assert.match(html, /id="btnToggleMinimal"/);
+  assert.match(html, /class="mcBtnViewMode"\s+data-toggle-minimal="1"/);
+  assert.match(html, /localStorage\.getItem\('perigee-view-mode'\)/);
+  assert.match(html, /const VIEW_MODE_KEY = 'perigee-view-mode';/);
+  assert.match(html, /function setMinimalView\(on, opts = \{\}\)/);
+  assert.match(html, /if\(state\.inspectorOpen\) closeInspector\(\);\s*exitFloatingPanel\(\);/);
+  assert.match(html, /else if\(e\.key\.toLowerCase\(\)==='m'\)toggleMinimalView\(\);/);
+  assert.doesNotMatch(html, /e\.key==='Escape'[^;\n]*setMinimalView/);
+
+  // 3d.html minimal view CSS rules scoped cleanly via body.minimal:not(.cinema)
+  for (const sel of [
+    'header', '#stageMissionBar', '#inspectorBar', '#stageInspector', '.telemetry', '#mobilePredStrip',
+    '.mcPlaque', '.mcScanClip', '.mcCorners', '.mcTitle', '.mcMeta', '.mcBtnPrinciple',
+    '.stageTopLeft', '.tools', '.viewfoot', '#axisKey', '#dockSteps', '.dockInfo',
+    '#btnSettleMute', '#btnSettlePrinciple', '#btnSettleDebrief',
+    '.panelBar', '.consoleStationLabel', '#consoleModeHost',
+    '#btnStepBack', '#btnStepFwd', '#altLive', '.mouse'
+  ]) {
+    assert.ok(
+      styleBlock.includes(sel) && /body\.minimal:not\(\.cinema\)/.test(styleBlock),
+      `Missing minimal view CSS coverage for ${sel}`
+    );
+  }
+  assert.match(styleBlock, /\.mcBtnViewMode\{display:none\}/);
+  assert.match(styleBlock, /body\.minimal:not\(\.cinema\) \.mcBtnViewMode\{/);
+  assert.doesNotMatch(styleBlock, /body\.minimal:not\(\.cinema\)[^}]*#labelsOverlay/);
+  assert.doesNotMatch(styleBlock, /body\.minimal:not\(\.cinema\)[^}]*(?:\.viewbar|#cameraPresetBar)/);
+
+  // web/platform.css streamlines claim & replay banners in minimal view
+  assert.match(platformCss, /body\.minimal:not\(\.cinema\) #platformClaimBanner\s*\{[^}]*display:\s*none\s*!important/);
+  for (const id of ['#pfReplayRestart', '#pfReplayDetail', '#pfReplayCopyLink', '#pfReplayFork']) {
+    assert.ok(platformCss.includes(id), `platform.css missing minimal rule for ${id}`);
+  }
+
+  // Domain glossary captures view mode terms
+  assert.match(glossary, /\*\*标准视图\*\*:/);
+  assert.match(glossary, /\*\*极简视图\*\*:/);
+  assert.match(glossary, /\*\*沉浸视图\*\*:/);
+});

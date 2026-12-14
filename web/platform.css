@@ -697,3 +697,19 @@ body[data-replay='true'] header nav {
     max-height: 94dvh;
   }
 }
+
+/* Minimal View Streamlined Platform Banners */
+body.minimal:not(.cinema) #platformClaimBanner {
+  display: none !important;
+}
+body.minimal:not(.cinema) #platformReplayBanner {
+  padding: 6px 14px;
+}
+body.minimal:not(.cinema) #platformReplayBanner .pf-banner-left strong,
+body.minimal:not(.cinema) #platformReplayBanner .pf-banner-meta,
+body.minimal:not(.cinema) #pfReplayRestart,
+body.minimal:not(.cinema) #pfReplayDetail,
+body.minimal:not(.cinema) #pfReplayCopyLink,
+body.minimal:not(.cinema) #pfReplayFork {
+  display: none !important;
+}
