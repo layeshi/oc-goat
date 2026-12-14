@@ -263,89 +263,6 @@
 
     <!-- Scrollable Active Tab Content -->
     <scroll-view class="deck-scroll" scroll-y="true" enhanced="true">
-      <!-- Principle Guide Inline Card -->
-      <view wx:if="{{showPrinciple && principle}}" class="prin-card">
-        <view class="between prin-head">
-          <view class="col">
-            <text class="prin-title">{{principle.title}}</text>
-            <text class="prin-sub">{{principle.subtitle}}</text>
-          </view>
-          <text class="prin-close" bindtap="onTogglePrinciple">收起</text>
-        </view>
-
-        <view class="prin-diag prin-diag-{{principle.diagnosis.tone}}">
-          <text class="prin-diag-t">原理诊断 · {{principle.diagnosis.title}}</text>
-          <text class="prin-diag-p">{{principle.diagnosis.body}}</text>
-        </view>
-
-        <view class="prin-sec">
-          <text class="prin-h">核心原理与直觉</text>
-          <view class="prin-intuition">{{principle.intuition}}</view>
-          <view wx:for="{{principle.mechanism}}" wx:key="*this" class="prin-li">• {{item}}</view>
-        </view>
-
-        <view class="prin-sec">
-          <text class="prin-h">力学概念示意图</text>
-          <canvas type="2d" id="principleCanvas" class="prin-canvas"></canvas>
-          <text class="prin-cap">{{principle.diagram.caption}}</text>
-        </view>
-
-        <view class="prin-sec">
-          <text class="prin-h">参数因果关系（{{principle.modeLabel}}）</text>
-          <view wx:for="{{principle.effects}}" wx:key="control" class="prin-eff">
-            <text class="prin-eff-k">{{item.control}}</text>
-            <text class="prin-eff-v">调大/正：{{item.increase}}</text>
-            <text class="prin-eff-v prin-eff-dec">调小/反：{{item.decrease}}</text>
-          </view>
-          <view wx:for="{{principle.proNotes}}" wx:key="*this" class="prin-li">• {{item}}</view>
-        </view>
-
-        <view class="prin-folds">
-          <view class="prin-fold">
-            <view class="between prin-fold-head" data-fold="prompts" bindtap="onTogglePrincipleFold">
-              <text class="prin-fold-t">思考提示（不剧透）</text>
-              <text class="prin-fold-s">{{principleFolds.prompts ? '收起' : '展开'}}</text>
-            </view>
-            <view wx:if="{{principleFolds.prompts}}" class="prin-fold-body">
-              <view wx:for="{{principle.prompts}}" wx:key="*this" class="prin-li">{{index + 1}}. {{item}}</view>
-            </view>
-          </view>
-
-          <view wx:if="{{principle.quiz}}" class="prin-fold">
-            <view class="between prin-fold-head" data-fold="quiz" bindtap="onTogglePrincipleFold">
-              <text class="prin-fold-t">原理小测（不计分）</text>
-              <text class="prin-fold-s">{{principleFolds.quiz ? '收起' : '猜一猜'}}</text>
-            </view>
-            <view wx:if="{{principleFolds.quiz}}" class="prin-fold-body">
-              <text class="prin-q">{{principle.quiz.question}}</text>
-              <view class="row prin-q-opts">
-                <view
-                  wx:for="{{principle.quiz.options}}"
-                  wx:key="id"
-                  class="prin-q-btn {{principle.quizChoice === item.id ? 'prin-q-on' : ''}}"
-                  data-id="{{item.id}}"
-                  bindtap="onSelectPrincipleQuiz"
-                >{{item.label}}</view>
-              </view>
-              <view wx:if="{{principle.quizExplain}}" class="prin-q-ans">{{principle.quizExplain}}</view>
-            </view>
-          </view>
-
-          <view class="prin-fold">
-            <view class="between prin-fold-head" data-fold="formulas" bindtap="onTogglePrincipleFold">
-              <text class="prin-fold-t">核心物理公式</text>
-              <text class="prin-fold-s">{{principleFolds.formulas ? '收起' : '展开'}}</text>
-            </view>
-            <view wx:if="{{principleFolds.formulas}}" class="prin-fold-body">
-              <view wx:for="{{principle.formulas}}" wx:key="expr" class="prin-fm">
-                <text class="prin-fm-e mono">{{item.expr}}</text>
-                <text class="prin-fm-d">{{item.desc}}</text>
-              </view>
-            </view>
-          </view>
-        </view>
-      </view>
-
       <!-- Reference Answer Inline Card -->
       <view wx:if="{{showAnswer && refAnswer}}" class="ans-card">
         <view class="between ans-nudge">
@@ -1017,6 +934,95 @@
         <view class="act-btn" bindtap="onCloseSeedModal">取消</view>
         <view class="act-btn act-primary" bindtap="onConfirmSeed">确认载入</view>
       </view>
+    </view>
+  </view>
+
+  <!-- Principle Guide Modal -->
+  <view wx:if="{{showPrinciple && principle}}" class="modal-mask center-mask" bindtap="onClosePrinciple">
+    <view class="prin-modal card" catchtap="noop">
+      <view class="between prin-modal-head">
+        <view class="col">
+          <text class="prin-title">{{principle.title}}</text>
+          <text class="prin-sub">{{principle.subtitle}}</text>
+        </view>
+        <text class="prin-close" bindtap="onClosePrinciple">关闭</text>
+      </view>
+
+      <scroll-view class="prin-modal-scroll" scroll-y="true" enhanced="true">
+        <view class="prin-modal-body">
+          <view class="prin-diag prin-diag-{{principle.diagnosis.tone}}">
+            <text class="prin-diag-t">原理诊断 · {{principle.diagnosis.title}}</text>
+            <text class="prin-diag-p">{{principle.diagnosis.body}}</text>
+          </view>
+
+          <view class="prin-sec">
+            <text class="prin-h">核心原理与直觉</text>
+            <view class="prin-intuition">{{principle.intuition}}</view>
+            <view wx:for="{{principle.mechanism}}" wx:key="*this" class="prin-li">• {{item}}</view>
+          </view>
+
+          <view class="prin-sec">
+            <text class="prin-h">力学概念示意图</text>
+            <canvas type="2d" id="principleCanvas" class="prin-canvas"></canvas>
+            <text class="prin-cap">{{principle.diagram.caption}}</text>
+          </view>
+
+          <view class="prin-sec">
+            <text class="prin-h">参数因果关系（{{principle.modeLabel}}）</text>
+            <view wx:for="{{principle.effects}}" wx:key="control" class="prin-eff">
+              <text class="prin-eff-k">{{item.control}}</text>
+              <text class="prin-eff-v">调大/正：{{item.increase}}</text>
+              <text class="prin-eff-v prin-eff-dec">调小/反：{{item.decrease}}</text>
+            </view>
+            <view wx:for="{{principle.proNotes}}" wx:key="*this" class="prin-li">• {{item}}</view>
+          </view>
+
+          <view class="prin-folds">
+            <view class="prin-fold">
+              <view class="between prin-fold-head" data-fold="prompts" bindtap="onTogglePrincipleFold">
+                <text class="prin-fold-t">思考提示（不剧透）</text>
+                <text class="prin-fold-s">{{principleFolds.prompts ? '收起' : '展开'}}</text>
+              </view>
+              <view wx:if="{{principleFolds.prompts}}" class="prin-fold-body">
+                <view wx:for="{{principle.prompts}}" wx:key="*this" class="prin-li">{{index + 1}}. {{item}}</view>
+              </view>
+            </view>
+
+            <view wx:if="{{principle.quiz}}" class="prin-fold">
+              <view class="between prin-fold-head" data-fold="quiz" bindtap="onTogglePrincipleFold">
+                <text class="prin-fold-t">原理小测（不计分）</text>
+                <text class="prin-fold-s">{{principleFolds.quiz ? '收起' : '猜一猜'}}</text>
+              </view>
+              <view wx:if="{{principleFolds.quiz}}" class="prin-fold-body">
+                <text class="prin-q">{{principle.quiz.question}}</text>
+                <view class="row prin-q-opts">
+                  <view
+                    wx:for="{{principle.quiz.options}}"
+                    wx:key="id"
+                    class="prin-q-btn {{principle.quizChoice === item.id ? 'prin-q-on' : ''}}"
+                    data-id="{{item.id}}"
+                    bindtap="onSelectPrincipleQuiz"
+                  >{{item.label}}</view>
+                </view>
+                <view wx:if="{{principle.quizExplain}}" class="prin-q-ans">{{principle.quizExplain}}</view>
+              </view>
+            </view>
+
+            <view class="prin-fold">
+              <view class="between prin-fold-head" data-fold="formulas" bindtap="onTogglePrincipleFold">
+                <text class="prin-fold-t">核心物理公式</text>
+                <text class="prin-fold-s">{{principleFolds.formulas ? '收起' : '展开'}}</text>
+              </view>
+              <view wx:if="{{principleFolds.formulas}}" class="prin-fold-body">
+                <view wx:for="{{principle.formulas}}" wx:key="expr" class="prin-fm">
+                  <text class="prin-fm-e mono">{{item.expr}}</text>
+                  <text class="prin-fm-d">{{item.desc}}</text>
+                </view>
+              </view>
+            </view>
+          </view>
+        </view>
+      </scroll-view>
     </view>
   </view>
 </view>

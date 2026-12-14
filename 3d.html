@@ -2494,9 +2494,9 @@ body.cinema[data-scenario=docking] #settlementHUD{bottom:158px}
 :root[data-theme=light] #missionGrid button.missionItem:hover{background:#f2faf9;border-color:#0a8a7f}
 :root[data-theme=light] #missionGrid b{color:#0f1d2e}
 :root[data-theme=light] #missionGrid .training{border-top-color:#dde6f0}
-:root[data-theme=light] #glossaryModal{background:rgba(15,29,46,.45)}
-:root[data-theme=light] #glossaryModal>div{background:#ffffff!important;border-color:#c6d5e4!important}
-:root[data-theme=light] #glossaryModal .border-slate-800{border-color:#d8e2ee!important}
+:root[data-theme=light] #glossaryModal,:root[data-theme=light] #principleModal{background:rgba(15,29,46,.45)}
+:root[data-theme=light] #glossaryModal>div,:root[data-theme=light] #principleModal>div{background:#ffffff!important;border-color:#c6d5e4!important}
+:root[data-theme=light] #glossaryModal .border-slate-800,:root[data-theme=light] #principleModal .border-slate-800{border-color:#d8e2ee!important}
 :root[data-theme=light] #glossaryModal kbd{background:#edf3fa!important;border-color:#c4d3e3!important;color:#122438!important}
 :root[data-theme=light] #toastContent{
   background:rgba(255,255,255,.96)!important;
@@ -2506,19 +2506,19 @@ body.cinema[data-scenario=docking] #settlementHUD{bottom:158px}
 }
 
 /* Light Tailwind Utility Remap for Dynamic Cards (Debrief, Brief, Modal, Telemetry) */
-:root[data-theme=light] :is(#stageInspector,.telemetry,#glossaryModal,#controlPanel) .text-white{color:#0f1d2e!important}
-:root[data-theme=light] :is(#stageInspector,.telemetry,#glossaryModal,#controlPanel) .text-slate-100{color:#14253a!important}
-:root[data-theme=light] :is(#stageInspector,.telemetry,#glossaryModal,#controlPanel) .text-slate-200{color:#283e57!important}
-:root[data-theme=light] :is(#stageInspector,.telemetry,#glossaryModal,#controlPanel) .text-slate-300{color:#3c536d!important}
-:root[data-theme=light] :is(#stageInspector,.telemetry,#glossaryModal,#controlPanel) .text-slate-400{color:#597089!important}
-:root[data-theme=light] :is(#stageInspector,.telemetry,#glossaryModal) .bg-slate-950\/75,
-:root[data-theme=light] :is(#stageInspector,.telemetry,#glossaryModal) .bg-slate-950\/70,
-:root[data-theme=light] :is(#stageInspector,.telemetry,#glossaryModal) .bg-slate-900\/75,
-:root[data-theme=light] :is(#stageInspector,.telemetry,#glossaryModal) .bg-slate-900\/80{background-color:#f3f7fc!important}
-:root[data-theme=light] :is(#stageInspector,.telemetry,#glossaryModal) .bg-slate-900{background-color:#ffffff!important}
-:root[data-theme=light] :is(#stageInspector,.telemetry,#glossaryModal) .bg-slate-800{background-color:#e6eef7!important;color:#152a42!important}
-:root[data-theme=light] :is(#stageInspector,.telemetry,#glossaryModal) .border-slate-800,
-:root[data-theme=light] :is(#stageInspector,.telemetry,#glossaryModal) .border-slate-700{border-color:#cbd8e6!important}
+:root[data-theme=light] :is(#stageInspector,.telemetry,#glossaryModal,#principleModal,#controlPanel) .text-white{color:#0f1d2e!important}
+:root[data-theme=light] :is(#stageInspector,.telemetry,#glossaryModal,#principleModal,#controlPanel) .text-slate-100{color:#14253a!important}
+:root[data-theme=light] :is(#stageInspector,.telemetry,#glossaryModal,#principleModal,#controlPanel) .text-slate-200{color:#283e57!important}
+:root[data-theme=light] :is(#stageInspector,.telemetry,#glossaryModal,#principleModal,#controlPanel) .text-slate-300{color:#3c536d!important}
+:root[data-theme=light] :is(#stageInspector,.telemetry,#glossaryModal,#principleModal,#controlPanel) .text-slate-400{color:#597089!important}
+:root[data-theme=light] :is(#stageInspector,.telemetry,#glossaryModal,#principleModal) .bg-slate-950\/75,
+:root[data-theme=light] :is(#stageInspector,.telemetry,#glossaryModal,#principleModal) .bg-slate-950\/70,
+:root[data-theme=light] :is(#stageInspector,.telemetry,#glossaryModal,#principleModal) .bg-slate-900\/75,
+:root[data-theme=light] :is(#stageInspector,.telemetry,#glossaryModal,#principleModal) .bg-slate-900\/80{background-color:#f3f7fc!important}
+:root[data-theme=light] :is(#stageInspector,.telemetry,#glossaryModal,#principleModal) .bg-slate-900{background-color:#ffffff!important}
+:root[data-theme=light] :is(#stageInspector,.telemetry,#glossaryModal,#principleModal) .bg-slate-800{background-color:#e6eef7!important;color:#152a42!important}
+:root[data-theme=light] :is(#stageInspector,.telemetry,#glossaryModal,#principleModal) .border-slate-800,
+:root[data-theme=light] :is(#stageInspector,.telemetry,#glossaryModal,#principleModal) .border-slate-700{border-color:#cbd8e6!important}
 :root[data-theme=light] #stageInspector .bg-emerald-950\/30{background-color:#eefbf6!important}
 :root[data-theme=light] #stageInspector .bg-rose-950\/25{background-color:#fff2f4!important}
 :root[data-theme=light] #stageInspector .bg-emerald-500\/10,
@@ -3176,9 +3176,6 @@ lucide/dist/esm/lucide.js:
             <div id="missionTargetGrid" class="targetMatrix"></div>
           </div>
         </div>
-        <div id="tabPanelPrinciple" class="hidden">
-          <section id="principlePanel" class="principlePanel" aria-label="原理引导"></section>
-        </div>
         <div id="tabPanelAnswer" class="hidden">
           <section id="answerPanel" class="refData" aria-label="参考答案" hidden></section>
         </div>
@@ -3190,7 +3187,7 @@ lucide/dist/esm/lucide.js:
       <button id="tabBtnPlanner" type="button" role="tab" aria-selected="false" aria-pressed="false"><i data-lucide="activity"></i><span>曲线与态势</span></button>
       <button id="inspectPlan" type="button" role="tab" aria-selected="false" aria-pressed="false" hidden><i data-lucide="gauge"></i><span>轨道诊断</span></button>
       <button id="tabBtnDebrief" type="button" role="tab" aria-selected="false" aria-pressed="false"><i data-lucide="clipboard-list"></i><span>简报与复盘</span><span id="debriefDot" class="hidden"></span></button>
-      <button id="btnPrinciple" type="button" role="tab" aria-controls="principlePanel" aria-expanded="false" aria-selected="false"><i data-lucide="compass"></i><span>原理引导</span></button>
+      <button id="btnPrinciple" type="button" aria-controls="principleModal" aria-expanded="false"><i data-lucide="compass"></i><span>原理引导</span></button>
       <button id="btnAnswer" type="button" role="tab" aria-controls="answerPanel" aria-expanded="false" aria-selected="false"><i data-lucide="lightbulb"></i><span>参考答案</span></button>
     </div>
     <span class="inspectorHint" id="inspectorBarHint">展开宽幅图表与复盘</span>
@@ -3340,6 +3337,26 @@ lucide/dist/esm/lucide.js:
         <div id="guide-planetary" data-guide-sec="guide-planetary">
           <h4 class="font-semibold text-sky-300 mb-1">8. 太阳系行星与主要卫星捕获探测</h4>
           <p>涵盖八大行星、冥王星以及 15 颗太阳系主要卫星（月球、火卫一、伽利略四大卫星、土卫二/五/六/八、天卫五/三/四、海卫一、冥卫一）。探测器沿双曲线进入目标天体引力圈，先通过 <strong>B1 途中横向修正</strong>瞄准安全近心点（规避撞击、高层大气烧毁以及土星/天王星主星环危险带），再于首次近心点施加 <strong>B2 逆向捕获制动</strong>将比机械能压降至负值，进入预定环绕圆轨或科学椭圆轨道。点击左下角「近心特写 / 返回进近全景」可近距欣赏各天体逼真地貌、大气散射、行星环阴影与卫星背景母星。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Principle Guide Modal -->
+  <div id="principleModal" role="dialog" aria-modal="true" aria-labelledby="principleModalTitle" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-4xl rounded-2xl border border-slate-700 bg-[#0b1426] shadow-2xl overflow-hidden flex flex-col max-h-[88vh]">
+      <div class="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between flex-none">
+        <h3 id="principleModalTitle" class="text-base font-bold text-white flex items-center gap-2">
+          <i data-lucide="compass" class="w-5 h-5 text-teal-400"></i>
+          <span>原理引导</span>
+        </h3>
+        <button id="btnClosePrinciple" aria-label="关闭原理引导" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition flex items-center gap-1 text-xs">
+          <span>关闭</span><i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="principleModalBody" class="p-5 overflow-y-auto flex-1 min-h-0">
+        <div id="tabPanelPrinciple">
+          <section id="principlePanel" class="principlePanel" aria-label="原理引导"></section>
         </div>
       </div>
     </div>
@@ -7635,6 +7652,7 @@ lucide/dist/esm/lucide.js:
         dockProfileRange: 'all',
         lessonQuizChoice: null,
         principleQuizChoice: null,
+        principleOpen: false,
         principleFoldState: { prompts: false, quiz: false, formulas: false },
         constraintsCollapsed: false,
         replayMode: false,
@@ -14481,15 +14499,36 @@ lucide/dist/esm/lucide.js:
         $('inspectPlan').setAttribute('aria-selected', 'false');
         dom.tabBtnDebrief.setAttribute('aria-pressed', 'false');
         dom.tabBtnDebrief.setAttribute('aria-selected', 'false');
-        $('btnPrinciple')?.setAttribute('aria-expanded', 'false');
-        $('btnPrinciple')?.setAttribute('aria-selected', 'false');
         $('btnAnswer').setAttribute('aria-expanded', 'false');
         $('btnAnswer').setAttribute('aria-selected', 'false');
         const hint = $('inspectorBarHint');
         if (hint) hint.textContent = '展开宽幅图表与复盘';
         repositionFloatingPanel();
       }
+      function openPrincipleModal(open) {
+        const next = open === undefined ? !state.principleOpen : !!open;
+        state.principleOpen = next;
+        const modal = $('principleModal');
+        if (modal) modal.classList.toggle('hidden', !next);
+        const mainEl = document.querySelector('main'), headerEl = document.querySelector('header');
+        if (mainEl) mainEl.inert = next;
+        if (headerEl) headerEl.inert = next;
+        $('btnPrinciple')?.setAttribute('aria-expanded', String(next));
+        if (next) {
+          renderPrinciplePanel(true);
+          const body = $('principleModalBody');
+          if (body) body.scrollTop = 0;
+          window.__PERIGEE_BRIDGE__?._emit?.('auxiliary', { kind: 'principle' });
+          $('btnClosePrinciple')?.focus();
+        } else if (modal && modal.contains(document.activeElement)) {
+          $('btnPrinciple')?.focus();
+        }
+      }
       function setActiveTab(tab, open) {
+        if (tab === 'principle') {
+          openPrincipleModal(open !== false);
+          return;
+        }
         if (tab === 'analysis' && state.mode === 'lesson') tab = 'planner';
         if (tab === 'planner' && dom.tabBtnPlanner.hidden) {
           tab = state.mode === 'lesson' ? 'debrief' : 'analysis';
@@ -14502,31 +14541,24 @@ lucide/dist/esm/lucide.js:
         dom.viewport3d.dataset.inspectorOpen = isOpen ? 'true' : 'false';
         if ($('inspectorTitle')) $('inspectorTitle').textContent = INSPECTOR_TITLES[tab] || '态势与分析';
         $('scrollBody').scrollTop = 0;
-        const isP = tab === 'planner', isA = tab === 'analysis', isD = tab === 'debrief', isPrin = tab === 'principle', isAns = tab === 'answer';
+        const isP = tab === 'planner', isA = tab === 'analysis', isD = tab === 'debrief', isAns = tab === 'answer';
         dom.tabBtnPlanner.setAttribute('aria-pressed', String(isOpen && isP));
         dom.tabBtnPlanner.setAttribute('aria-selected', String(isOpen && isP));
         $('inspectPlan').setAttribute('aria-pressed', String(isOpen && isA));
         $('inspectPlan').setAttribute('aria-selected', String(isOpen && isA));
         dom.tabBtnDebrief.setAttribute('aria-pressed', String(isOpen && isD));
         dom.tabBtnDebrief.setAttribute('aria-selected', String(isOpen && isD));
-        $('btnPrinciple')?.setAttribute('aria-expanded', String(isOpen && isPrin));
-        $('btnPrinciple')?.setAttribute('aria-selected', String(isOpen && isPrin));
         $('btnAnswer').setAttribute('aria-expanded', String(isOpen && isAns));
         $('btnAnswer').setAttribute('aria-selected', String(isOpen && isAns));
         dom.tabPanelPlanner.classList.toggle('hidden', !isP);
         $('tabPanelAnalysis').classList.toggle('hidden', !isA);
         dom.tabPanelDebrief.classList.toggle('hidden', !isD);
-        $('tabPanelPrinciple')?.classList.toggle('hidden', !isPrin);
         $('tabPanelAnswer').classList.toggle('hidden', !isAns);
-        if (isPrin && isOpen) {
-          renderPrinciplePanel(true);
-          window.__PERIGEE_BRIDGE__?._emit?.('auxiliary', { kind: 'principle' });
-        }
         if (isAns && isOpen) {
           const ap = $('answerPanel');
           ap.innerHTML = answerMarkup(state.scenario);
           ap.hidden = false;
-          ap.querySelector('[data-open-principle]')?.addEventListener('click', () => setActiveTab('principle', true));
+          ap.querySelector('[data-open-principle]')?.addEventListener('click', () => openPrincipleModal(true));
           window.__PERIGEE_BRIDGE__?._emit?.('auxiliary', { kind: 'answer' });
         }
         const hint = $('inspectorBarHint');
@@ -14534,12 +14566,13 @@ lucide/dist/esm/lucide.js:
         repositionFloatingPanel();
       }
       function toggleInspectorTab(tab) {
+        if (tab === 'principle') { openPrincipleModal(); return; }
         if (state.inspectorOpen && state.activeTab === tab) closeInspector();
         else setActiveTab(tab, true);
       }
 
       function loadLessonMode(stage = 1) {
-        const keepPrinciple = state.mode === 'lesson' && state.inspectorOpen && state.activeTab === 'principle';
+        const keepPrinciple = state.mode === 'lesson' && state.principleOpen;
         stopSettlement(false);
         state.mode = 'lesson';
         state.scenarioType = 'transfer';
@@ -14562,11 +14595,12 @@ lucide/dist/esm/lucide.js:
         }
         state.selectedBurnId = state.burns[state.burns.length - 1].id;
         dom.debriefPanel.classList.add('hidden'); dom.debriefDot.classList.add('hidden');
-        setActiveTab(keepPrinciple ? 'principle' : 'planner', keepPrinciple);
+        setActiveTab('planner', false);
         recomputeAll();
         resetScenarioCamera();
         renderAllUI();
-        if (keepPrinciple) setActiveTab('principle', true);
+        if (keepPrinciple) openPrincipleModal(true);
+        else openPrincipleModal(false);
         window.__PERIGEE_BRIDGE__?._emit?.('taskLoaded', {
           mode: state.mode,
           scenarioType: state.scenarioType,
@@ -14579,7 +14613,7 @@ lucide/dist/esm/lucide.js:
 
       function loadPracticeMode(type = state.scenarioType, difficulty = state.difficulty, customSeed = null, bodyId = null) {
         const sameType = state.mode === 'practice' && state.scenarioType === type;
-        const keepPrinciple = sameType && state.inspectorOpen && state.activeTab === 'principle';
+        const keepPrinciple = sameType && state.principleOpen;
         stopSettlement(false);
         const targetBody = (type==='planet'||type==='moon')
           ? (bodyId || state.selectedBodies[type] || DEFAULT_BODY[type])
@@ -14603,12 +14637,13 @@ lucide/dist/esm/lucide.js:
         state.savedPlan=null;
         state.selectedBurnId=state.burns[0].id;
         dom.debriefPanel.classList.add('hidden'); dom.debriefDot.classList.add('hidden');
-        setActiveTab(keepPrinciple ? 'principle' : 'planner', keepPrinciple);
+        setActiveTab('planner', false);
         recomputeAll();
         // Plane change benefits immediately from a tilted/side-friendly 3D perspective
         resetScenarioCamera();
         renderAllUI();
-        if (keepPrinciple) setActiveTab('principle', true);
+        if (keepPrinciple) openPrincipleModal(true);
+        else openPrincipleModal(false);
         window.__PERIGEE_BRIDGE__?._emit?.('taskLoaded', {
           mode: state.mode,
           scenarioType: state.scenarioType,
@@ -14637,7 +14672,7 @@ lucide/dist/esm/lucide.js:
         renderDebrisChart();
         rebuild3DOrbits();
         renderMissionConstraintsCard();
-        if(state.inspectorOpen&&state.activeTab==='principle')renderPrinciplePanel();
+        if (state.principleOpen) renderPrinciplePanel();
         syncInspectorTabs();
         if(leaveDetail){
           resetScenarioCamera();
@@ -14810,7 +14845,7 @@ lucide/dist/esm/lucide.js:
         renderDebrisChart();
         updateHUD();
         renderMissionConstraintsCard();
-        if(state.inspectorOpen&&state.activeTab==='principle')renderPrinciplePanel(true);
+        if (state.principleOpen) renderPrinciplePanel(true);
         if(state.activeTab==='planner')$('scrollBody').scrollTop=0;
         $('controlPanel').querySelector(`[data-control="${control}"]`)?.focus({preventScroll:true});
       }
@@ -16930,7 +16965,7 @@ lucide/dist/esm/lucide.js:
             state.lessonQuizChoice = btn.dataset.quizId;
             state.principleQuizChoice = btn.dataset.quizId;
             renderLessonPrincipleCard();
-            if (state.inspectorOpen && state.activeTab === 'principle') renderPrinciplePanel(true);
+            if (state.principleOpen) renderPrinciplePanel(true);
           };
         });
       }
@@ -17242,7 +17277,7 @@ lucide/dist/esm/lucide.js:
         $('planFuelLabel').textContent=planning?(res.fuelFailure?'已接受燃耗':'燃料余量'):'预计总耗';
         renderAnalysis();
         renderMissionConstraintsCard();
-        if(state.inspectorOpen&&state.activeTab==='principle')renderPrinciplePanel();
+        if (state.principleOpen) renderPrinciplePanel();
         if(isMission()){missionHUD(live);syncInspectorTabs();return;}
         if(isDock()){updateDockHUD(live);syncInspectorTabs();return;}
         const dispEl = live.elements;
@@ -17537,7 +17572,9 @@ lucide/dist/esm/lucide.js:
       }
       setupTheme();
       setupControlPanel();
-      $('btnPrinciple').onclick=()=>toggleInspectorTab('principle');
+      $('btnPrinciple').onclick=()=>openPrincipleModal();
+      $('btnClosePrinciple')?.addEventListener('click', () => openPrincipleModal(false));
+      $('principleModal')?.addEventListener('click', e => { if (e.target === $('principleModal')) openPrincipleModal(false); });
       $('btnAnswer').onclick=()=>toggleInspectorTab('answer');
 
       dom.btnModeLesson.addEventListener('click', () => { switchMode('lesson'); });
@@ -17789,6 +17826,7 @@ lucide/dist/esm/lucide.js:
         if(document.body.dataset.platformModal==='open')return;
         if(picker.open)return;
         if(!dom.glossaryModal.classList.contains('hidden')){if(e.key==='Escape')guide(false);return}
+        if(!$('principleModal')?.classList.contains('hidden')){if(e.key==='Escape')openPrincipleModal(false);return}
         if(e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;
         if(e.key==='Escape'&&state.inspectorOpen&&!document.body.classList.contains('cinema'))return closeInspector();
         if(e.key==='Escape'&&document.body.classList.contains('cinema'))return toggleCinema();

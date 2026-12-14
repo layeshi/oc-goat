@@ -254,8 +254,14 @@ test('Domain docs (GLOSSARY.md, ADR-0001) and Web UI static anchors exist', () =
   assert.ok(adr.includes('accepted') || adr.includes('Status'));
   assert.ok(html.includes('id="missionConstraintsCard"'));
   assert.ok(html.includes('id="btnPrinciple"'));
+  assert.ok(html.includes('id="principleModal"'));
+  assert.ok(html.includes('id="btnClosePrinciple"'));
   assert.ok(html.includes('id="tabPanelPrinciple"'));
   assert.ok(html.includes('id="btnSettlePrinciple"'));
   assert.ok(html.includes(':root[data-theme=light] .missionConstraintsCard'));
   assert.ok(html.includes(':root[data-theme=light] .principlePanel'));
+  assert.ok(html.indexOf('id="principleModal"') < html.indexOf('id="tabPanelPrinciple"'), 'Principle guide should live inside #principleModal rather than embedded #stageInspector');
+
+  const mpWxml = fs.readFileSync(path.join(ROOT, 'miniprogram/packages/sim/pages/workbench/workbench.wxml'), 'utf8');
+  assert.ok(mpWxml.includes('class="prin-modal card"'), 'Mini Program principle guide should use modal popup');
 });

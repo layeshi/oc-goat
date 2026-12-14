@@ -832,6 +832,10 @@ Page({
     });
   },
 
+  onClosePrinciple() {
+    if (this.data.showPrinciple) this.setData({ showPrinciple: false });
+  },
+
   onSwitchToPrinciple() {
     const principle = vm.buildPrincipleGuideVM(this._state, this.data.principleQuizChoice);
     this.setData({ showPrinciple: true, showAnswer: false, principle }, () => {

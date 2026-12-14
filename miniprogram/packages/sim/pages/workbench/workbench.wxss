@@ -1935,19 +1935,38 @@
   }
 }
 
-/* Principle Guide Card */
-.prin-card {
-  margin-bottom: 8px;
-  padding: 9px 10px;
-  border-radius: 8px;
-  background: rgba(8, 20, 34, 0.96);
+/* Principle Guide Modal */
+.prin-modal {
+  width: 100%;
+  max-width: 560px;
+  max-height: 84vh;
+  background: rgba(8, 20, 34, 0.98);
   border: 1px solid rgba(86, 229, 210, 0.45);
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.prin-modal-head {
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid rgba(48, 76, 110, 0.42);
+  flex-shrink: 0;
+}
+
+.prin-modal-scroll {
+  flex: 1;
+  min-height: 0;
+  max-height: 70vh;
+}
+
+.prin-modal-body {
+  padding: 10px 12px 14px;
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
-
-.prin-head { gap: 8px; }
 .prin-title { font-size: 13px; font-weight: 700; color: #eff8ff; }
 .prin-sub { font-size: 10px; color: #8bb0d1; margin-top: 2px; }
 .prin-close { font-size: 11px; color: #7bf5e4; flex-shrink: 0; }
