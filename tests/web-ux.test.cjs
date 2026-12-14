@@ -15,7 +15,7 @@ const html = readFileSync(join(__dirname, '..', '3d.html'), 'utf8');
 const clock = html.slice(html.indexOf('      function formatTimeMMSS'), html.indexOf('      // 6. THREE'));
 const uxBlock = html.slice(html.indexOf('      // 6B. PURE UX & CAMERA HELPERS'), html.indexOf('      // 7. WORKBENCH STATE ACTIONS'));
 const ux = runInNewContext(
-  clock + uxBlock + '\n({formatPlanetaryTargetHtml,isTextInputActive,getDockGates,getNextUnconfirmedDockGate,clampDockTime,invalidateDockConfirmationsOnEdit,computeSafeShotDistance,formatTimeExact,deriveDynamicTeachingHint})',
+  clock + uxBlock + '\n({formatPlanetaryTargetHtml,isTextInputActive,getDockGates,getNextUnconfirmedDockGate,clampDockTime,invalidateDockConfirmationsOnEdit,computeSafeShotDistance,formatTimeExact,formatTimelineClock,deriveDynamicTeachingHint})',
   {}
 );
 
@@ -133,4 +133,68 @@ test('formatTimeExact preserves 0.1s precision and static invariants hold', () =
   // No duplicate top-level #teachingHintBox block in CSS
   const styleBlock = html.slice(html.indexOf('<style>'), html.lastIndexOf('</style>'));
   assert.equal((styleBlock.match(/^#teachingHintBox\{/gm) || []).length, 1);
+  // Timeline clock labels keep fixed width & non-shrinking flex layout
+  assert.match(styleBlock, /#timeCurrentLabel,#timeMaxLabel\{[^}]*flex:none/);
+  assert.match(styleBlock, /#timeCurrentLabel\{[^}]*min-width:\d+ch/);
+  // updateHUD only mutates teachingHintText when the derived hint actually changes
+  assert.match(html, /if\(dyn&&dom\.teachingHintText\.innerHTML!==dyn\)dom\.teachingHintText\.innerHTML=dyn;/);
+});
+
+test('formatTimelineClock keeps running clock format stable without sub-second or HH:MM:SS oscillation', () => {
+  for (const t of [0, 194.04, 199.05, 3599.6, 3600.4, 11529.9, 12000]) {
+    const runningStr = ux.formatTimelineClock(t, { running: true, longClock: false });
+    assert.ok(!runningStr.includes('.'), `Running label unexpectedly showed sub-second decimals at ${t}: ${runningStr}`);
+    assert.equal(runningStr.split(':').length, 2, `Running short clock switched to HH:MM:SS at ${t}: ${runningStr}`);
+  }
+  assert.equal(ux.formatTimelineClock(11529.9, { running: false, longClock: false }), 'T+192:09.9');
+  assert.equal(ux.formatTimelineClock(3661.06, { running: false, longClock: true }), 'T+01:01:01.1');
+});
+
+test('lesson stage 1 and stage 2 dynamic teaching hints stay invariant within each orbital phase', () => {
+  const sc = createLesson1Scenario();
+  // Stage 2 with slightly imperfect circularization (like 598.7 x 600.2 km)
+  const stage2Burns = [
+    { id: 'b-1', timingMode: 'now', customTime: 0, dvT: 55.5, dvR: 0, dvN: 0, enabled: true },
+    { id: 'b-2', timingMode: 'apogee', customTime: 0, dvT: 55.0, dvR: 0, dvN: 0, enabled: true }
+  ];
+  const res2 = resolveAndSimulate(sc, stage2Burns);
+  const b2Time = res2.resolvedBurns[1].time;
+
+  const preHints = new Set();
+  for (let t = 0; t < b2Time; t += 150) {
+    preHints.add(ux.deriveDynamicTeachingHint({
+      mode: 'lesson', lessonStage: 2, simStatus: 'running', simTime: t,
+      sc, res: res2, live: res2.stateAt(t), stepReady: false, control: 'basic'
+    }));
+  }
+  assert.equal(preHints.size, 1);
+
+  const postHints = new Set();
+  for (let t = b2Time; t <= sc.deadlineSec; t += 150) {
+    postHints.add(ux.deriveDynamicTeachingHint({
+      mode: 'lesson', lessonStage: 2, simStatus: 'running', simTime: t,
+      sc, res: res2, live: res2.stateAt(t), stepReady: false, control: 'basic'
+    }));
+  }
+  assert.equal(postHints.size, 1);
+  assert.match([...postHints][0], /B2 远地点圆化已执行/);
+
+  // Stage 2 with unconfigured B2 warns instead of claiming circularization
+  const noB2Res = resolveAndSimulate(sc, [stage2Burns[0], { ...stage2Burns[1], dvT: 0 }]);
+  const noB2Hint = ux.deriveDynamicTeachingHint({
+    mode: 'lesson', lessonStage: 2, simStatus: 'running', simTime: 5000,
+    sc, res: noB2Res, live: noB2Res.stateAt(5000), stepReady: false, control: 'basic'
+  });
+  assert.match(noB2Hint, /尚未设置有效的 B2/);
+
+  // Stage 1 hints stay phase-stable (at most 3 phase transitions, never per-frame altitude drift)
+  const res1 = resolveAndSimulate(sc, [stage2Burns[0]]);
+  const stage1Hints = new Set();
+  for (let t = 0; t <= sc.deadlineSec; t += 50) {
+    stage1Hints.add(ux.deriveDynamicTeachingHint({
+      mode: 'lesson', lessonStage: 1, simStatus: 'running', simTime: t,
+      sc, res: res1, live: res1.stateAt(t), stepReady: true, control: 'basic'
+    }));
+  }
+  assert.ok(stage1Hints.size <= 3, `Expected <=3 phase hints in Stage 1, got ${stage1Hints.size}`);
 });

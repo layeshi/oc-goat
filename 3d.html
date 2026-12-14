@@ -106,8 +106,10 @@ main{display:grid;grid-template-columns:minmax(0,1fr) clamp(360px,27%,420px);hei
 strong small{font:500 12px "Menlo",monospace;color:var(--soft);letter-spacing:-.025em}
 .transport{padding:10px var(--pad) 12px}
 .track{gap:14px;font-size:12.5px;color:#9aabc0}
-#timeCurrentLabel{color:var(--a)}
-.track>div{position:relative;flex:1;display:flex}
+#timeCurrentLabel,#timeMaxLabel{flex:none;white-space:nowrap;font-variant-numeric:tabular-nums}
+#timeCurrentLabel{color:var(--a);min-width:10ch}
+#timeCurrentLabel[data-long=true]{min-width:13ch}
+.track>div{position:relative;flex:1;min-width:0;display:flex}
 #timelineBurnTicks{position:absolute;inset:4px 7px;pointer-events:none}
 #timelineBurnTicks>div{width:3px;transform:translateX(-50%)}
 .controls{gap:8px;margin-top:6px}
@@ -1799,6 +1801,8 @@ body[data-control=pro] #controlPanel .dockControl{grid-template-columns:88px min
   #controlPanel .dockControl{grid-template-columns:76px 1fr 74px}
   .stageTopLeft{max-width:74%}
   #teachingHintBox{padding:5px 9px;font-size:11.5px;line-height:1.4}
+  #timeCurrentLabel{min-width:9ch}
+  #timeCurrentLabel[data-long=true]{min-width:11.5ch}
   .inspectorHint{display:none}
   #inspectorBar{padding:5px 10px}
   #inspectorBar button{padding:0 8px;font-size:11.5px}
@@ -12579,10 +12583,16 @@ lucide/dist/esm/lucide.js:
         const mins = Math.floor((wholeSec % 3600) / 60);
         const secs = wholeSec % 60;
         const pad = n => String(n).padStart(2, '0');
-        const base = (longClock || hrs > 0)
+        const base = longClock
           ? `${pad(hrs)}:${pad(mins)}:${pad(secs)}`
           : `${pad(Math.floor(wholeSec / 60))}:${pad(secs)}`;
         return `${base}.${frac}`;
+      }
+
+      function formatTimelineClock(seconds, { running = false, longClock = false } = {}) {
+        const s = Math.max(0, Number(seconds) || 0);
+        const subSec = !running && Math.abs(s - Math.round(s)) > 0.04;
+        return `T+${subSec ? formatTimeExact(s, longClock) : formatTimeMMSS(s, longClock)}`;
       }
 
       function deriveDynamicTeachingHint({ mode, lessonStage, simStatus, simTime, sc, res, live, stepReady, control }) {
@@ -12590,6 +12600,7 @@ lucide/dist/esm/lucide.js:
         const isLesson = mode === 'lesson';
         if (isLesson) {
           const el = res.finalElements || {};
+          const hp = Number.isFinite(el.hp) ? el.hp.toFixed(1) : '—';
           const ha = Number.isFinite(el.ha) ? el.ha.toFixed(1) : '逃逸';
           const rb0 = res.resolvedBurns && res.resolvedBurns[0];
           if (simStatus === 'planning') {
@@ -12616,7 +12627,6 @@ lucide/dist/esm/lucide.js:
           }
           if (simStatus === 'running' || simStatus === 'paused') {
             const prefix = simStatus === 'paused' ? '<strong>[已暂停]</strong> ' : '';
-            const curAlt = live?.elements?.alt ?? 400;
             const vr = live?.r && live?.v ? (live.r[0] * live.v[0] + live.r[1] * live.v[1] + live.r[2] * live.v[2]) / Math.max(1, Math.hypot(live.r[0], live.r[1], live.r[2])) : 0;
             if (lessonStage === 1) {
               const postT = rb0 ? (rb0.time ?? 0) : 0;
@@ -12626,15 +12636,21 @@ lucide/dist/esm/lucide.js:
                 return prefix + `卫星正经过远地点（最高约 ${ha} km），此时速率最低；若不再次加速，将滑回 400 km。`;
               }
               if (vr < -0.02 || simTime >= postT + period * 0.58) {
-                return prefix + `卫星正在回落向 <strong>400 km</strong> 原近地点（当前 ${curAlt.toFixed(1)} km）：一次加速无法固定高轨。`;
+                return prefix + '卫星正在回落向 <strong>400 km</strong> 原近地点：一次加速无法固定高轨。';
               }
-              return prefix + `已点火加速！卫星正在向远地点爬升（当前 ${curAlt.toFixed(1)} km），速率逐渐降低。`;
+              return prefix + '已点火加速！卫星正在向远地点爬升，高度升高、速率逐渐降低。';
             }
             const rb1 = res.resolvedBurns && res.resolvedBurns[1];
-            if (rb1 && simTime < rb1.time) {
+            if (rb1 && rb1.dvMagMs >= 0.05 && simTime < rb1.time) {
               return prefix + '卫星沿转移椭圆滑行前往远地点，准备在最高点执行 B2 圆化点火。';
             }
-            return prefix + `B2 远地点加速已执行！当前高度 ${curAlt.toFixed(1)} km，观察卫星进入稳定圆轨道。`;
+            if (!rb1 || rb1.dvMagMs < 0.05) {
+              return prefix + '尚未设置有效的 B2 远地点加速，卫星将继续沿椭圆轨道回落至原近地点。';
+            }
+            if (res.passed) {
+              return prefix + `B2 远地点圆化已执行，轨道已稳定在 <strong>${hp} × ${ha} km</strong>。`;
+            }
+            return prefix + `B2 远地点加速已执行，终态轨道为 <strong>${hp} × ${ha} km</strong>，可观察与 600 km 圆轨的偏差。`;
           }
           if (simStatus === 'finished') {
             if (lessonStage === 1) {
@@ -12652,25 +12668,24 @@ lucide/dist/esm/lucide.js:
         if (simStatus === 'running' || simStatus === 'paused') {
           const paused = simStatus === 'paused';
           const tag = paused ? '<strong>[已暂停]</strong> ' : '';
-          const tStr = formatTimeMMSS(simTime, sc.type === 'lunar' || sc.type === 'planet' || sc.type === 'moon' || sc.type === 'freeReturn' || sc.type === 'geo' || sc.type === 'constellation' || sc.type === 'l1');
           if (sc.type === 'planet' || sc.type === 'moon') {
             const pMap = { approach: '进近飞行中', orbit: '环绕捕获段', escape: '双曲飞掠中', miss: '偏离目标', post: '捕获后轨跟踪' };
-            return tag + `${sc.body.name} · ${pMap[live?.phase] || res.status}（T+${tStr}），${paused ? '可拖动时间轴或切换视角观察' : '观察近心点捕获与轨迹演进'}。`;
+            return tag + `${sc.body.name} · ${pMap[live?.phase] || res.status}，${paused ? '可拖动时间轴或切换视角观察' : '观察近心点捕获与轨迹演进'}。`;
           }
           if (sc.type === 'lunar') {
-            return tag + `地月转移飞行中（T+${tStr}），${paused ? '可拖动时间轴或切换近月特写' : '观察月球运动与近月制动时机'}。`;
+            return tag + `地月转移飞行中，${paused ? '可拖动时间轴或切换近月特写' : '观察月球运动与近月制动时机'}。`;
           }
           if (sc.type === 'debris') {
-            return tag + `碎片规避仿真${paused ? '已暂停' : '进行中'}（T+${tStr}），对比实时距离与安全阈值 ≥ ${sc.safeDistKm} km。`;
+            return tag + `碎片规避仿真${paused ? '已暂停' : '进行中'}，对比实时距离与安全阈值 ≥ ${sc.safeDistKm} km。`;
           }
           if (sc.type === 'docking') {
             const stName = live?.stage?.name || '交会进行中';
-            return tag + `当前阶段：<strong>${stName}</strong>（T+${tStr}）。${paused ? '可调整允许参数或点击阶段查看过程' : '观察相对位置与接近速度变化'}。`;
+            return tag + `当前阶段：<strong>${stName}</strong>。${paused ? '可调整允许参数或点击阶段查看过程' : '观察相对位置与接近速度变化'}。`;
           }
           if (sc.type === 'reentry') {
-            return tag + `${live?.stage || '返回再入'}（T+${tStr} · 过载 ${(live?.loadG ?? 0).toFixed(2)} g），观察减速与开伞时机。`;
+            return tag + `${live?.stage || '返回再入'}，观察减速与开伞时机。`;
           }
-          return tag + `仿真${paused ? '已暂停' : '运行中'}（T+${tStr}），可随时拖动时间轴或切换镜头观察轨道变化。`;
+          return tag + `仿真${paused ? '已暂停' : '运行中'}，可随时拖动时间轴或切换镜头观察轨道变化。`;
         }
         if (simStatus === 'finished') {
           return res.passed
@@ -12829,6 +12844,7 @@ lucide/dist/esm/lucide.js:
         threeCtx.shots=isDeep()||isDock()||isLanding()||isPhasing()?[]:makeShotList(state.simResult,isLunar(),playbackEnd());
         dom.timeScrubber.step=isLanding()||state.scenario.type==='asteroid'||state.scenario.type==='debris'?'any':'1';
         dom.timeScrubber.max=String(playbackEnd());
+        dom.timeCurrentLabel.dataset.long=longClock()?'true':'false';
         dom.timeMaxLabel.textContent=(isReturn()?(state.simResult.landing?'触地 ':'时限 '):state.simResult.entryEvent?'入界 ':'')+formatTimeMMSS(playbackEnd(),longClock());
         renderTimelineTicks();
         if(isDock())renderDockSteps();
@@ -13455,11 +13471,13 @@ lucide/dist/esm/lucide.js:
         syncMobilePredStrip(dom.prevLabel1.textContent,dom.prevVal1.textContent,dom.previewPassChip.textContent,r.passed);
         document.body.dataset.playback=state.simStatus;
         dom.timeScrubber.value=String(s.t);
-        dom.timeCurrentLabel.textContent='T+'+formatTimeMMSS(s.t,!isLanding());
+        const longClk=!isLanding();
+        dom.timeCurrentLabel.dataset.long=longClk?'true':'false';
+        dom.timeCurrentLabel.textContent=formatTimelineClock(s.t,{running:state.simStatus==='running',longClock:longClk});
         paintRange(dom.timeScrubber);
         if(state.simStatus!=='planning'){
           const dyn=deriveDynamicTeachingHint({mode:state.mode,lessonStage:state.lessonStage,simStatus:state.simStatus,simTime:state.simTime,sc,res:r,live:s,stepReady:false,control:state.control});
-          if(dyn)dom.teachingHintText.innerHTML=dyn;
+          if(dyn&&dom.teachingHintText.innerHTML!==dyn)dom.teachingHintText.innerHTML=dyn;
         }
         syncConsoleStatus(r.passed);
       }
@@ -13977,12 +13995,13 @@ lucide/dist/esm/lucide.js:
         syncMobilePredStrip(dom.prevLabel2.textContent,dom.prevVal2.textContent,dom.previewPassChip.textContent,r.passed);
         document.body.dataset.playback=state.simStatus;
         dom.timeScrubber.value=String(live.t);
-        dom.timeCurrentLabel.textContent='T+'+formatTimeMMSS(live.t);
+        dom.timeCurrentLabel.dataset.long='false';
+        dom.timeCurrentLabel.textContent=formatTimelineClock(live.t,{running:state.simStatus==='running',longClock:false});
         paintRange(dom.timeScrubber);
         if(planning)refreshDockPlan();
         else{
           const dyn=deriveDynamicTeachingHint({mode:state.mode,lessonStage:state.lessonStage,simStatus:state.simStatus,simTime:state.simTime,sc,res:r,live,stepReady:false,control:state.control});
-          if(dyn)dom.teachingHintText.innerHTML=dyn;
+          if(dyn&&dom.teachingHintText.innerHTML!==dyn)dom.teachingHintText.innerHTML=dyn;
         }
         syncConsoleStatus(r.passed);
       }
@@ -14693,6 +14712,9 @@ lucide/dist/esm/lucide.js:
         const res = state.simResult;
         const ha = res?.finalElements?.ha ?? 400;
         const hp = res?.finalElements?.hp ?? 400;
+        const renderKey = `${stage}|${state.simStatus}|${hp.toFixed(1)}|${ha.toFixed(1)}|${state.lessonQuizChoice || ''}`;
+        if (card.dataset.renderKey === renderKey) return;
+        card.dataset.renderKey = renderKey;
         const explain = stage === 1
           ? (state.simStatus === 'planning'
               ? '在当前位置沿飞行方向加速后，卫星能量增大，会沿新的椭圆轨道向外摆动，轨道<strong>另一侧（远地点）</strong>将随之升高。'
@@ -15147,9 +15169,9 @@ lucide/dist/esm/lucide.js:
         document.body.dataset.playback=state.simStatus;
 
         dom.timeScrubber.value = String(state.simTime);
-        const subSec = Math.abs(state.simTime - Math.round(state.simTime)) > 0.04;
         const longClk = isLunar()||isPlanetary();
-        dom.timeCurrentLabel.textContent = `T+${subSec ? formatTimeExact(state.simTime, longClk) : formatTimeMMSS(state.simTime, longClk)}`;
+        dom.timeCurrentLabel.dataset.long = longClk ? 'true' : 'false';
+        dom.timeCurrentLabel.textContent = formatTimelineClock(state.simTime, { running: state.simStatus === 'running', longClock: longClk });
 
         dom.prevFuel.textContent = `${(planning && !res.fuelFailure ? (sc.fuelBudgetKg - res.totalFuelUsed) : res.totalFuelUsed).toFixed(2)} kg`;
         dom.prevFuel.classList.toggle('over-budget',res.totalFuelUsed>sc.fuelBudgetKg);
@@ -15171,7 +15193,7 @@ lucide/dist/esm/lucide.js:
         if(state.simStatus==='planning')refreshPlan();
         else{
           const dyn=deriveDynamicTeachingHint({mode:state.mode,lessonStage:state.lessonStage,simStatus:state.simStatus,simTime:state.simTime,sc,res,live,stepReady:stepReady(),control:state.control});
-          if(dyn)dom.teachingHintText.innerHTML=dyn;
+          if(dyn&&dom.teachingHintText.innerHTML!==dyn)dom.teachingHintText.innerHTML=dyn;
           if(state.mode==='lesson')renderLessonPrincipleCard();
         }
         if(isReturn()&&$('liveAir'))$('liveAir').textContent=(live.dynamicPressure/1000).toFixed(2)+' kPa / '+(live.inflation*100).toFixed(1)+'%';
