@@ -1,3 +1,5 @@
+import { createAgentService } from './agent-service.mjs';
+import * as kernel from './agent-kernel.mjs';
 import {
   SESSION_TTL_SEC,
   buildClearSessionCookie,
@@ -305,12 +307,16 @@ export function createApiHandler({ db, dbPath, rateLimiter }) {
     return true;
   }
 
-  return async function handleApi(req, res, urlObj) {
+  const agents = createAgentService(db, kernel);
+  async function handleApi(req, res, urlObj) {
     const method = (req.method || 'GET').toUpperCase();
     const pathname = urlObj.pathname;
     const session = resolveSession(req);
 
     try {
+      if (pathname.startsWith('/api/agent/') || pathname.startsWith('/api/admin/agents/')) {
+        return await agents(req, res, urlObj, session, readJsonBody, sendJson);
+      }
       // 1. Health
       if (method === 'GET' && pathname === '/api/health') {
         const out = { ok: true, kernelVersion: KERNEL_VERSION };
@@ -1352,5 +1358,7 @@ export function createApiHandler({ db, dbPath, rateLimiter }) {
       console.error('[api] unexpected error:', err);
       return sendError(res, 500, 'INTERNAL_ERROR', '服务器内部错误');
     }
-  };
+  }
+  handleApi.close = agents.close;
+  return handleApi;
 }

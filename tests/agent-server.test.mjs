@@ -1,0 +1,305 @@
+import { KERNEL_VERSION } from '../server/db.mjs';
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createAppServer } from '../server/index.mjs';
+import { scoreParticipant } from '../server/agent-scoring.mjs';
+import { describe } from '../server/agent-kernel.mjs';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+test('quality uses best passing attempt, efficiency uses first pass and averages include blanks', () => {
+  const q = {
+    seconds: 10,
+    attempts: [0, 82, 0, 96].map((score, id) => ({
+      id,
+      status: 'complete',
+      result: { passed: score > 0, score },
+    })),
+  };
+  const row = scoreParticipant({}, 'closed', [q, { seconds: 0, attempts: [] }], 5);
+  assert.equal(row.score, 33.6);
+  assert.equal(row.avgScore, 96);
+  assert.equal(row.firstRate, 0);
+  assert.equal(row.finalRate, 50);
+  assert.equal(row.avgAttempts, 2);
+  assert.equal(q.bestId, 3);
+  assert.equal(q.efficiency, 80);
+});
+
+async function fixture(t) {
+  const dir = mkdtempSync(join(tmpdir(), 'agent-server-'));
+  const options = { dbPath: join(dir, 'test.db'), port: 0, adminPassword: 'TestPassword123' };
+  let app, url, cookie;
+  async function start() {
+    app = createAppServer(options);
+    url = (await app.start()).url;
+  }
+  await start();
+  t.after(async () => {
+    await app.close();
+    rmSync(dir, { recursive: true, force: true });
+  });
+  const client =
+    (prefix, token) =>
+    async (action, b = {}, status = 200) => {
+      const headers = { 'Content-Type': 'application/json' };
+      if (token) headers.Authorization = 'Bearer ' + token;
+      else if (cookie) headers.Cookie = cookie;
+      const res = await fetch(url + '/api/' + prefix + '/' + action, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(b),
+      });
+      const data = await res.json();
+      if (res.headers.has('set-cookie')) cookie = res.headers.get('set-cookie').split(';')[0];
+      assert.equal(res.status, status, action + ' ' + JSON.stringify(data.error));
+      return data;
+    };
+  const auth = client('auth'),
+    admin = client('admin/agents');
+  await auth('login', { username: 'admin', password: options.adminPassword });
+  await admin('overview', {}, 403);
+  await auth('change-password', { currentPassword: options.adminPassword, newPassword: 'BetterPassword123' });
+  const config = { name: 'orbiter', model: 'solver', tools: 'python', coding: 'yes', network: 'offline' };
+  const a = await admin('config', { ...config, version: 'v1' });
+  const b = await admin('config', { ...config, version: 'v2' });
+  return {
+    admin,
+    a,
+    b,
+    A: client('agent', a.token),
+    B: client('agent', b.token),
+    get db() {
+      return app.db;
+    },
+    async restart() {
+      await app.close();
+      await start();
+    },
+  };
+}
+const spec = { type: 'asteroid', difficulty: 'easy' };
+test('isolated configurations, snapshots, attempts, publication, playback and practice', async (t) => {
+  const f = await fixture(t);
+  const { a, b, A, B, admin, db } = f;
+  const { paper } = await admin('paper', { name: 'exam', kind: 'custom', items: [spec] });
+  const paperId = paper.id,
+    questionId = paper.items[0].id;
+  const setup = { paperId, name: 'round', configIds: [a.config.id, b.config.id], limit: 2 };
+  await admin('session', { ...setup, configIds: [a.config.id, 'unknown'] }, 404);
+  assert.equal((await admin('overview')).sessions.length, 0);
+  const { session } = await admin('session', setup);
+  const s = { sessionId: session.id },
+    q = { ...s, questionId };
+  await admin('config', { id: a.config.id, model: 'changed' });
+  await admin('publish', { paperId, answers: true }, 409);
+  await A('question', q, 403);
+  await A('finish', s, 403);
+  await A('declare', { agree: true });
+  await B('declare', { agree: true });
+  await A('skip', q);
+  assert.equal((await A('progress', s)).participant.questions[0].skipped, true);
+  const { question } = await A('question', q);
+  assert.deepEqual(question, (await B('question', q)).question);
+  assert.doesNotMatch(JSON.stringify(question), /"(seed|answer|guide|refBurns)"/);
+  const sub = { ...q, requestId: 'one', plan: [{ dvY: 0, shutter: 0, delay: 0 }] };
+  await A('submit', { ...sub, plan: [{ evil: 1 }] }, 400);
+  await A('submit', { ...sub, experiment: {} }, 400);
+  const [first, dup] = await Promise.all([A('submit', sub), A('submit', sub)]);
+  assert.equal(first.attempt.id, dup.attempt.id);
+  const original = await A('status', { requestId: 'one' });
+  assert.equal(original.attempt.number, 1);
+  assert.equal(original.attempt.result.passed, false);
+  await B('status', { requestId: 'one' }, 404);
+  // Test harness uses privileged data to exercise a passing plan.
+  const item = JSON.parse(
+    db.prepare('SELECT content FROM agent_questions WHERE id=?').get(questionId).content,
+  );
+  const plan = describe(item, true).answer;
+  await A('submit', { ...sub, plan }, 409);
+  const { attempt } = await A('submit', { ...sub, plan, requestId: 'two' });
+  assert.equal(attempt.kernelVersion, KERNEL_VERSION);
+  assert.equal(attempt.result.passed, true);
+  assert.equal(attempt.remaining, 0);
+  await A('submit', { ...sub, requestId: 'three' }, 409);
+  const done = await A('finish', s);
+  assert.equal(done.participant.config.model, 'solver');
+  assert.equal(done.participant.efficiency, 50);
+  assert.equal(done.ranking, undefined);
+  assert.deepEqual(await A('submit', sub), original);
+  const replay = { attemptId: attempt.id };
+  assert.ok((await admin('replay', replay)).workbench);
+  await B('replay', replay, 403);
+  assert.equal((await B('finish', s)).ranking.length, 2);
+  assert.equal((await B('report', s)).participants, undefined);
+  await B('replay', replay, 403);
+  await admin('publish', { paperId, replays: true });
+  const replayOnly = await B('report', s);
+  assert.equal(replayOnly.participants, undefined);
+  const restricted = await B('replay', replay);
+  assert.deepEqual(restricted.attempt.result, { passed: true, score: attempt.result.score });
+  assert.ok(restricted.replay.points.length);
+  assert.doesNotMatch(
+    JSON.stringify(restricted),
+    /"(plan|explanation|requestId|actual|answer|burns|dv|dvMagMs|workbench)":/,
+  );
+  assert.deepEqual((await A('replay', replay)).attempt.plan, plan);
+  assert.ok(replayOnly.replays.some((r) => r.attemptId === attempt.id));
+  await admin('publish', { paperId, replays: true, solutions: true, answers: true });
+  assert.doesNotMatch(JSON.stringify(await B('replay', replay)), /"seed":/);
+  assert.equal((await B('report', s)).participants.length, 2);
+  await admin('publish', { paperId, replays: false, solutions: false, answers: false });
+  await admin('session', setup, 409);
+  const next = (await admin('paper', { parentId: paperId })).paper;
+  assert.equal(next.version, 2);
+  assert.notEqual(
+    item.fingerprint,
+    db.prepare('SELECT fingerprint FROM agent_questions WHERE paper=?').get(next.id).fingerprint,
+  );
+  const practice = await A('practice', spec);
+  assert.ok(practice.question.answer);
+  const practiceResult = await A('practice-submit', {
+    practiceId: practice.practiceId,
+    plan: practice.question.answer,
+    requestId: 'practice',
+  });
+  assert.equal(practiceResult.attempt.result.passed, true);
+  await A('practice-submit', { practiceId: practice.practiceId, plan: sub.plan, requestId: 'again' });
+  const summary = { configId: a.config.id, answered: 1, passed: 1, attempts: 2 };
+  assert.deepEqual((await A('ping')).practice, summary);
+  assert.deepEqual(
+    (await admin('overview')).practice.find((r) => r.configId === a.config.id),
+    summary,
+  );
+  assert.equal((await B('ping')).practice.attempts, 0);
+  assert.equal((await A('report', s)).participant.avgAttempts, 2);
+  assert.equal(db.prepare('SELECT count(*) n FROM training_records').get().n, 0);
+  await admin('access', { configId: b.config.id, enabled: false });
+  await B('ping', {}, 401);
+  await admin('token', { configId: a.config.id });
+  await A('ping', {}, 401);
+  assert.ok(!JSON.stringify(db.prepare('SELECT * FROM agent_audit').all()).includes(a.token));
+});
+
+test('restart settles accepted requests after deadline and rejects new submissions', async (t) => {
+  const f = await fixture(t);
+  const { a, A, admin } = f;
+  const { paper } = await admin('paper', { name: 'two', kind: 'custom', items: [{ ...spec, count: 2 }] });
+  const setup = { paperId: paper.id, name: 'restart', configIds: [a.config.id] };
+  const { session } = await admin('session', setup);
+  const s = { sessionId: session.id };
+  await A('declare', { agree: true });
+  const sub = {
+    ...s,
+    questionId: paper.items[0].id,
+    requestId: 'old',
+    plan: [{ dvY: 0, shutter: 0, delay: 0 }],
+  };
+  const { attempt } = await A('submit', sub);
+  // Restore the exact durable state immediately before settlement.
+  delete attempt.result;
+  delete attempt.settledAt;
+  attempt.status = 'pending';
+  f.db
+    .prepare("UPDATE agent_attempts SET state='pending',detail=? WHERE id=?")
+    .run(JSON.stringify(attempt), attempt.id);
+  const deadline = new Date().toISOString();
+  f.db
+    .prepare("UPDATE agent_sessions SET deadline=?,info=json_set(info,'$.deadline',?) WHERE id=?")
+    .run(deadline, deadline, session.id);
+  await f.restart();
+  const result = await A('submit', sub);
+  assert.equal(result.attempt.number, 1);
+  assert.equal(result.attempt.status, 'complete');
+  await A('submit', { ...sub, requestId: 'new' }, 409);
+  const report = await A('report', s);
+  assert.equal(report.session.status, 'closed');
+  assert.equal(report.ranking[0].avgAttempts, 0.5);
+  const manual = await admin('session', setup);
+  assert.equal((await admin('end', { sessionId: manual.session.id })).session.status, 'closed');
+});
+
+test('generated papers cover all task types and exclude disclosed conditions', async (t) => {
+  const f = await fixture(t);
+  const { A, admin, db } = f;
+  for (const [kind, count] of [
+    ['quick', 15],
+    ['standard', 45],
+    ['full', 135],
+  ]) {
+    const { paper } = await admin('paper', { name: kind, kind, bodyId: 'mars' });
+    assert.equal(paper.count, count);
+    assert.equal(new Set(paper.items.map((q) => q.type)).size, 15);
+    assert.ok(paper.items.filter((q) => q.type === 'planet').every((q) => q.bodyId === 'mars'));
+    assert.equal(
+      db.prepare('SELECT count(DISTINCT fingerprint) n FROM agent_questions WHERE paper=?').get(paper.id).n,
+      count,
+    );
+  }
+  const p1 = await A('practice', spec),
+    p2 = await A('practice', spec);
+  assert.deepEqual(p1.question, p2.question);
+});
+
+test('a failed simulation does not reserve the first answer or use a chance', async (t) => {
+  const { db, a, A, admin } = await fixture(t);
+  const { paper } = await admin('paper', { name: 'fault', kind: 'custom', items: [spec] });
+  const { session } = await admin('session', {
+    name: 'fault',
+    configIds: [a.config.id],
+    paperId: paper.id,
+    limit: 1,
+    explanation: 'required',
+  });
+  const q = { sessionId: session.id, questionId: paper.items[0].id };
+  const sub = { ...q, requestId: 'failed', plan: [{ dvY: 0, shutter: 0, delay: 0 }] };
+  await A('declare', { agree: true });
+  await A('submit', sub, 400);
+  sub.explanation = 'try';
+  // Inject a fault after validation and before the simulation.
+  const original = db.prepare('SELECT content FROM agent_questions WHERE id=?').get(q.questionId).content;
+  db.exec(`CREATE TEMP TRIGGER fail_simulation AFTER INSERT ON agent_attempts BEGIN
+    UPDATE agent_questions SET content='{}' WHERE id=NEW.question;
+  END;`);
+  const { attempt } = await A('submit', sub);
+  assert.equal(attempt.status, 'error');
+  assert.equal(attempt.remaining, 1);
+  assert.equal(attempt.number, null);
+  db.exec('DROP TRIGGER fail_simulation');
+  db.prepare('UPDATE agent_questions SET content=? WHERE id=?').run(original, q.questionId);
+  assert.deepEqual((await A('submit', sub)).attempt, attempt);
+  const plan = describe(JSON.parse(original), true).answer;
+  const fixed = await A('submit', { ...sub, plan, requestId: 'fixed' });
+  assert.equal(fixed.attempt.number, 1);
+  assert.equal(fixed.attempt.remaining, 0);
+  const { participant } = await A('finish', { sessionId: session.id });
+  assert.equal(participant.firstRate, 100);
+  assert.equal(participant.efficiency, 100);
+});
+
+test('one wall clock per configuration pauses on skip, switches and resumes without double counting', async (t) => {
+  const { admin, A, a } = await fixture(t);
+  const { paper } = await admin('paper', { name: 'clock', kind: 'custom', items: [{ ...spec, count: 2 }] });
+  const { session } = await admin('session', { name: 'clock', paperId: paper.id, configIds: [a.config.id] });
+  const s = { sessionId: session.id };
+  const [one, two] = paper.items.map(({ id }) => ({ ...s, questionId: id }));
+  await A('declare', { agree: true });
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
+  await A('question', one);
+  t.mock.timers.tick(3000);
+  await A('question', two);
+  t.mock.timers.tick(2000);
+  await A('skip', two);
+  t.mock.timers.tick(9000);
+  await A('question', one);
+  t.mock.timers.tick(4000);
+  await A('finish', s);
+  t.mock.timers.tick(9000);
+  const { participant } = await A('report', s);
+  assert.deepEqual(
+    participant.questions.map((q) => q.seconds),
+    [7, 2],
+  );
+  assert.equal(participant.avgSeconds, 4.5);
+});

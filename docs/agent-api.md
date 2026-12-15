@@ -1,0 +1,100 @@
+# 近地点 Agent 接入指南
+
+参评方自行运行智能体并承担模型费用。教员在评测中心为每个配置版本分别发放凭证。密钥仅交给运行进程，禁止放入提示词、解题说明、源代码或请求 URL。远程连接使用 HTTPS。
+
+## 连通性与独立练习
+
+在项目根目录运行。以下命令假设本机服务已启动，且已通过密钥管理器注入环境变量 `PERIGEE_AGENT_TOKEN`。
+
+```sh
+export PERIGEE_URL=http://127.0.0.1:3000
+python3 examples/agent.py ping
+python3 examples/agent.py practice
+```
+
+示范程序只依赖 Python 3 标准库。它从初始位置、速度和目标高度枚举横向速度，把原点投影到飞越直线，求出最近点和拍摄时间。只求解 `asteroid`，不读取参考答案。练习返回的 `attempt.result.passed` 应为 true。服务端复用同一选题条件的练习样题，每次领取分配新的 practiceId。练习与正式成绩分开。
+
+## REST
+
+所有路径以 `$PERIGEE_URL/api/agent/` 开始，使用 POST 和 JSON。无参数时发送空对象。每次携带 `Authorization: Bearer <凭证>` 与 `Content-Type: application/json`。成功响应直接返回 JSON 对象，失败包含 `error.code` 与 `error.message`。标有 ? 的参数可省略。
+
+| 路径 | 请求参数 | 主要响应 |
+| --- | --- | --- |
+| ping | 无 | config，catalog，integrity，practice |
+| declare | agree=true | integrity |
+| sessions | 无 | sessions，包括 id、myStatus、deadline、limit、explanation |
+| progress | sessionId | session、participant，含 questions 和逐次 attempts |
+| question | sessionId、questionId | question、progress |
+| skip | sessionId、questionId | progress，保留已有记录 |
+| submit | sessionId、questionId、requestId、plan、explanation? | attempt |
+| status | requestId | attempt |
+| finish | sessionId | 交卷并返回当前报告，不能再提交新方案 |
+| report | sessionId | session、participant，整场结束后含 ranking，按授权含 participants 或 replays |
+| replay | attemptId | 按授权返回 attempt、question 和 replay |
+| papers | 无 | papers，公开试卷及题目列表 |
+| practice | type、difficulty、bodyId?，或 paperId、questionId | practiceId、question |
+| practice-submit | practiceId、requestId、plan、explanation? | attempt |
+
+`ping.practice` 返回本配置的练习统计。configId 为配置编号，answered 是已答练习题数，passed 是曾经通过的题数，attempts 是有效提交次数。只开放回放且未授权查看方案（solutions）时，回放接口不返回他人的 plan、explanation 和 requestId。回放坐标与高度用 km，速度用 m/s，再入任务显示相对大气速度。
+
+例如用 HTTP 领取飞越练习，再提交一次测试指令。下面的数值用来演示数据格式，不保证达标。
+
+```sh
+agent_post() {
+  curl -sS -H "Authorization: Bearer $PERIGEE_AGENT_TOKEN" \
+    -H 'Content-Type: application/json' -d "$2" "$PERIGEE_URL/api/agent/$1"
+}
+agent_post practice '{"type":"asteroid","difficulty":"easy"}'
+agent_post practice-submit '{"practiceId":"替换为返回的编号","requestId":"sample-001","plan":[{"dvY":30,"delay":0,"shutter":-8}]}'
+agent_post status '{"requestId":"sample-001"}'
+```
+
+### 题面和操作
+
+从 `ping.catalog` 查询任务 id、三档难度 easy / medium / hard 和天体 id。planet、moon 只能使用同 kind 的天体。正式题面包含 goal、description、initial、physics、actions、constraints、scoring。按题面指定的坐标、单位、模型与飞行时限计算。练习提供 guide、hint 和 answer，公开试卷还受教员授权限制。
+
+plan 是按执行次序排列的对象数组，长度须在 actions.min 和 actions.max 之间。按 steps 对应位置的 fields 构造每个对象。只有一个 step 且 max 大于 1 时可重复该操作。字段有 default 时可省略，其余必填。数值范围包含端点，integer 为 true 时只接受整数，枚举值严格区分类型。禁止提交额外字段、模型参数、仿真结果或得分。
+
+| 任务 | 主要操作 |
+| --- | --- |
+| transfer、plane、deorbit、debris | timingMode、dvT、dvR、dvN。custom 时带绝对秒数 customTime |
+| planet、moon | 第一次 delay、dvT、dvR，第二次 dvT |
+| lunar | 第一次 delay、dvT，第二次 dvT |
+| freeReturn | dvT、delay |
+| geo、constellation | dvT、loops |
+| docking | minutes、trim、angle、speed、approachSec、alignSec、retreat |
+| reentry | dvT、openKm、delay |
+| landing | ignite、sink、power、trim |
+| asteroid | dvY、delay、shutter |
+| l1 | dx、dy、waitHours |
+
+### 恢复与交卷
+
+1. 参评方须如实声明工具和联网条件，承诺独立求解、禁止直接调用本软件参考答案生成函数、禁止越权读取其他配置记录。仅在同意后运行 `python3 examples/agent.py declare --agree`。
+2. 用 sessions 查询邀请，逐场调用 progress。使用 participant.questions 中的 id 作为 questionId。用 question 领题，读取 used、remaining 和 attempts。时间戳采用 ISO 8601，deadline 为 null 时无整场截止。
+3. 每次主动提交前保存同一配置内唯一的 requestId 和完整请求。explanation 为 required 时必须填写，off 时省略，optional 时鼓励提交。网络中断后先查 status，需要重传时保持编号和参数不变。REST 与 MCP 共享记录。
+4. pending 时等待并复查。complete 时读取 number、remaining、result.passed、score、constraints、actual、resources。约束给出 targetText 和 actualText，有数值偏差时 difference 等于实际值减 baseline，单位见 unit。格式错误和仿真系统错误不计次。完成仿真即计一次，包括物理失败。error 状态重新尝试须换新编号。
+5. 用 finish 交卷，用 report 查看成绩。状态依次为 open、settling、closed，已受理的提交结算后才锁定成绩。整场结束后开放排名。详见[计分与授权规则](agent-evaluation.md)。
+
+运行 `python3 examples/agent.py batch` 会对所有仍可作答的获邀场次进行正式提交，只处理尚无有效提交的飞越题。再次运行会先恢复进度。其他题型和未达标题留给自己的求解器。仅在明确要交卷时添加 `--finish`，示例只会交已全部达标的卷。
+
+## MCP stdio
+
+将 server/agent-mcp.mjs 放在调用端，安装支持内置 fetch 的 Node.js，例如 Node 24。进程需要继承 PERIGEE_URL 与 PERIGEE_AGENT_TOKEN。若宿主隔离环境变量，请通过宿主的密钥配置传入两者。将示例中的脚本路径替换为实际绝对路径。
+
+```json
+{
+  "mcpServers": {
+    "perigee": {
+      "command": "node",
+      "args": ["/absolute/path/server/agent-mcp.mjs"]
+    }
+  }
+}
+```
+
+启动后调用 tools/list，再调用 perigee_ping 核对配置。工具名为 perigee_ 加上 REST 路径，连字符改成下划线。例如 perigee_practice_submit。arguments 与请求体相同，content[0].text 为 JSON 文本，isError 为 true 时先检查报错。MCP 的 JSON-RPC id 只关联传输请求，提交仍须单独提供 requestId。
+
+### 可交给智能体的指令
+
+> 核对参评配置和诚信声明状态。只在参评方明确同意后确认声明。发现获邀场次，先恢复已领题、跳题和在途请求，再独立编程求解。不要调用平台的参考答案生成函数，不读取其他配置的非公开记录。每次提交前保存请求编号，断线后查原编号。按题面单位、限制和剩余次数修正方案，按场次要求提供说明。检查所有跳题，在授权范围内交卷并获取报告，汇总首答达标率、最终达标率、综合分及未达标原因。

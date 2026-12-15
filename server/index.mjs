@@ -12,8 +12,8 @@ const DEFAULT_ROOT = path.resolve(__dirname, '..');
 
 function injectPlatformAssets(rawHtml) {
   let out = rawHtml;
-  const cssTag = '  <link rel="stylesheet" href="/web/platform.css">\n</head>';
-  const jsTag = '  <script src="/web/platform.js" defer></script>\n</body>';
+  const cssTag = '  <link rel="stylesheet" href="/web/platform.css">\n  <link rel="stylesheet" href="/web/agents.css">\n</head>';
+  const jsTag = '  <script src="/web/platform.js" defer></script>\n  <script src="/web/agents.js" defer></script>\n</body>';
 
   if (out.includes('</head>')) {
     out = out.replace('</head>', cssTag);
@@ -113,6 +113,12 @@ export function createAppServer({
       return;
     }
 
+    if (method === 'GET' && ['/web/agents.css', '/web/agents.js'].includes(pathname)) {
+      const mime = pathname.endsWith('.js') ? 'application/javascript' : 'text/css';
+      serveStaticFile(res, path.join(rootDir, pathname), mime + '; charset=utf-8');
+      return;
+    }
+
     if (method === 'GET' && pathname === '/web/platform.css') {
       serveStaticFile(res, webCssPath, 'text/css; charset=utf-8');
       return;
@@ -146,6 +152,7 @@ export function createAppServer({
     return new Promise((resolve) => {
       server.close(() => {
         try {
+          apiHandler.close();
           db.close();
         } catch {
           // ignore if already closed

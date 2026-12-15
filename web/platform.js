@@ -210,6 +210,24 @@
   // ---------------------------------------------------------------------------
   // Header Mount
   // ---------------------------------------------------------------------------
+  // A second tab can replace the session while a credential or replay is open.
+  const authChanges = typeof BroadcastChannel === 'function' ? new BroadcastChannel('perigee-account') : null;
+  if (authChanges) authChanges.onmessage = () => {
+    if (store.user?.role !== 'instructor') return;
+    closeSubOverlay();
+    closeOverlay();
+    if (store.activeReplayRecord?.agentReplay) exitReplayMode();
+    window.location.reload();
+  };
+
+  function openAgents(resume) {
+    if (store.user?.role !== 'instructor') return;
+    if (store.user.mustChangePassword) return openForcePasswordModal();
+    if (!window.PerigeeAgents) return toast('评测模块未加载，请刷新页面');
+    window.PerigeeAgents.open({ mountOverlay, closeOverlay, apiFetch, escapeHtml, formatDateTime,
+      user: store.user, resume: resume?.sessionId ? resume : null, play: enterReplayWithRecord });
+  }
+
   function renderHeaderControls() {
     const utilities = document.querySelector('header .utilities');
     if (!utilities) return;
@@ -237,7 +255,7 @@
     const roleCls = u.role === 'instructor' ? 'instructor' : '';
     const adminBtn =
       u.role === 'instructor'
-        ? `<button type="button" id="pfBtnHeaderAdmin" class="pf-btn pf-hide-sm">学员管理</button>`
+        ? `<button type="button" id="pfBtnHeaderAdmin" class="pf-btn pf-hide-sm">学员管理</button><button type="button" class="pf-btn pf-hide-sm" data-agents>Agent 评测</button>`
         : '';
 
     group.innerHTML = `
@@ -252,6 +270,7 @@
 
     group.querySelector('#pfBtnHeaderRecords').onclick = () => openManagementModal('records');
     const adm = group.querySelector('#pfBtnHeaderAdmin');
+    if (adm) group.querySelector('[data-agents]').onclick = openAgents;
     if (adm) adm.onclick = () => openManagementModal('admin');
     group.querySelector('#pfBtnUserPill').onclick = () => openManagementModal('profile');
   }
@@ -302,6 +321,7 @@
   }
 
   function renderReplayBanner() {
+    document.body.toggleAttribute('data-agent-replay', Boolean(store.activeReplayRecord?.agentReplay));
     let banner = document.getElementById('platformReplayBanner');
     if (!store.activeReplayRecord) {
       if (banner) banner.remove();
@@ -327,11 +347,11 @@
 
     banner.innerHTML = `
       <div class="pf-banner-left">
-        <span class="pf-banner-badge">训练回放 · 只读</span>
+        <span class="pf-banner-badge">${r.agentReplay ? '评测回放' : '训练回放'} · 只读</span>
         <span class="pf-banner-badge ${statusCls}">${escapeHtml(scoreText)}</span>
         ${driftChip}
         <strong>${escapeHtml(ownerText)}</strong>
-        <span class="pf-banner-meta">${escapeHtml(r.scenarioName)}${r.bodyName ? ` / ${escapeHtml(r.bodyName)}` : ''} · 题号 ${escapeHtml(r.seed)} · ${escapeHtml(formatDateTime(r.createdAt))}</span>
+        <span class="pf-banner-meta">${escapeHtml(r.scenarioName)}${r.bodyName ? ` / ${escapeHtml(r.bodyName)}` : ''}${r.agentReplay ? '' : ' · 题号 ' + escapeHtml(r.seed)} · ${escapeHtml(formatDateTime(r.createdAt))}</span>
       </div>
       <div class="pf-banner-actions">
         <button type="button" id="pfReplayRestart" class="pf-btn pf-btn-sm">重头播放</button>
@@ -343,6 +363,13 @@
     `;
 
     banner.querySelector('#pfReplayRestart').onclick = () => bridge.restartReplay();
+    if (r.agentReplay) {
+      for (const key of ['Detail', 'CopyLink', 'Fork']) banner.querySelector('#pfReplay' + key).remove();
+      const exit = banner.querySelector('#pfReplayExit');
+      exit.textContent = '返回评测中心';
+      exit.onclick = () => { exitReplayMode(); openAgents(r.resume); };
+      return;
+    }
     banner.querySelector('#pfReplayDetail').onclick = () => openRecordDetailModal(r.id);
     banner.querySelector('#pfReplayCopyLink').onclick = () => copyReplayLink(r.id);
     banner.querySelector('#pfReplayFork').onclick = () => forkReplayToTraining();
@@ -422,7 +449,7 @@
     closeOverlay();
     applyReplayDomLock(true);
     renderReplayBanner();
-    syncUrlReplayParam(record.id);
+    syncUrlReplayParam(record.agentReplay ? null : record.id);
     if (res.drift) {
       toast('提示：物理内核版本已更新，历史成绩以归档为准');
     }
@@ -627,6 +654,7 @@
         try {
           const endpoint = mode === 'login' ? '/api/auth/login' : '/api/auth/register';
           const res = await apiFetch(endpoint, { method: 'POST', body });
+          authChanges?.postMessage('changed');
           store.authenticated = true;
           store.user = res.user;
           closeOverlay();
@@ -739,6 +767,7 @@
     closeOverlay();
     renderHeaderControls();
     renderGuestClaimBanner();
+    authChanges?.postMessage('changed');
     toast('已退出登录');
   }
 
@@ -764,7 +793,7 @@
   function renderManagementShell() {
     const isInstr = store.user.role === 'instructor';
     const adminTab = isInstr
-      ? `<button type="button" class="pf-tab-btn" data-pf-tab="admin" aria-selected="${store.modalTab === 'admin'}">学员管理</button>`
+      ? `<button type="button" class="pf-tab-btn" data-pf-tab="admin" aria-selected="${store.modalTab === 'admin'}">学员管理</button><button type="button" class="pf-tab-btn" data-agents>Agent 评测</button>`
       : '';
     const overlay = mountOverlay(`
       <div class="pf-modal-head">
@@ -784,6 +813,7 @@
       </div>
     `);
 
+    if (isInstr) overlay.querySelector('[data-agents]').onclick = openAgents;
     overlay.querySelector('#pfModalClose').onclick = closeOverlay;
     overlay.querySelectorAll('[data-pf-tab]').forEach((btn) => {
       btn.onclick = async () => {
