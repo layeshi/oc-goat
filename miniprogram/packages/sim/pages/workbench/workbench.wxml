@@ -912,6 +912,7 @@
               <text class="p-badge">{{sc.badge}}</text>
             </view>
           </view>
+          <view class="prin-colophon">— 航天轨道力学原理手札 —</view>
         </view>
       </scroll-view>
     </view>
@@ -937,15 +938,16 @@
     </view>
   </view>
 
-  <!-- Principle Guide Modal -->
+  <!-- Principle Guide Book Modal -->
   <view wx:if="{{showPrinciple && principle}}" class="modal-mask center-mask" bindtap="onClosePrinciple">
     <view class="prin-modal card" catchtap="noop">
       <view class="between prin-modal-head">
-        <view class="col">
+        <view class="col prin-head-col">
+          <text class="prin-folio">✦ 轨道力学原理手札</text>
           <text class="prin-title">{{principle.title}}</text>
           <text class="prin-sub">{{principle.subtitle}}</text>
         </view>
-        <text class="prin-close" bindtap="onClosePrinciple">关闭</text>
+        <text class="prin-close" bindtap="onClosePrinciple">合上</text>
       </view>
 
       <scroll-view class="prin-modal-scroll" scroll-y="true" enhanced="true">
@@ -1021,6 +1023,7 @@
               </view>
             </view>
           </view>
+          <view class="prin-colophon">— 航天轨道力学原理手札 —</view>
         </view>
       </scroll-view>
     </view>

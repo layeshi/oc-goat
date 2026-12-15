@@ -261,6 +261,10 @@ test('Domain docs (GLOSSARY.md, ADR-0001) and Web UI static anchors exist', () =
   assert.ok(html.includes(':root[data-theme=light] .missionConstraintsCard'));
   assert.ok(html.includes(':root[data-theme=light] .principlePanel'));
   assert.ok(html.indexOf('id="principleModal"') < html.indexOf('id="tabPanelPrinciple"'), 'Principle guide should live inside #principleModal rather than embedded #stageInspector');
+  assert.ok(html.includes('id="inspectorModal" class="inspectorModal" role="dialog" aria-modal="true"'), 'Analysis/debrief/answer should present in #inspectorModal dialog');
+  assert.ok(html.includes('.stage[data-planner-open=true] :is(.telemetry,.transport)'), 'Planner curve panel should collapse lower telemetry/transport dock to preserve 3D viewport size');
+  assert.ok(html.indexOf('id="inspectorBar"') < html.indexOf('<section id="stageInspector"'), 'Planner curve panel should occupy lower dock slot below #inspectorBar');
+  assert.ok(html.indexOf('id="inspectorBar"') < html.indexOf('<section id="inspectorModal"'), '#inspectorModal should live outside #viewport3d');
 
   const mpWxml = fs.readFileSync(path.join(ROOT, 'miniprogram/packages/sim/pages/workbench/workbench.wxml'), 'utf8');
   assert.ok(mpWxml.includes('class="prin-modal card"'), 'Mini Program principle guide should use modal popup');
