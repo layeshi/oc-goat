@@ -1,3 +1,4 @@
+import { handleMcp } from './agent-http.mjs';
 import { KERNEL_VERSION } from './db.mjs';
 import { randomUUID as uuid, randomInt, randomBytes, createHash } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
@@ -56,6 +57,11 @@ export function createAgentService(db, kernel) {
       snapshot TEXT NOT NULL, progress TEXT NOT NULL DEFAULT '{}', finished TEXT,
       PRIMARY KEY(session,config)
     );
+    CREATE TABLE IF NOT EXISTS agent_applications (
+      session TEXT REFERENCES agent_sessions(id), config TEXT REFERENCES agent_configs(id),
+      requested TEXT NOT NULL, decision TEXT NOT NULL DEFAULT 'pending',
+      PRIMARY KEY(session,config)
+    );
     CREATE TABLE IF NOT EXISTS agent_attempts (
       id TEXT PRIMARY KEY, session TEXT, config TEXT NOT NULL REFERENCES agent_configs(id),
       question TEXT NOT NULL REFERENCES agent_questions(id), request TEXT NOT NULL,
@@ -91,6 +97,21 @@ export function createAgentService(db, kernel) {
   const profile = (id) =>
     parse(requireRow(get('SELECT profile FROM agent_configs WHERE id=?', str(id))).profile);
   const paper = (id) => parse(requireRow(get('SELECT info FROM agent_papers WHERE id=?', str(id))).info);
+  function activePaper(id) {
+    const p = paper(id);
+    check(!p.deletedAt, '试卷已删除，请先恢复', 409);
+    return p;
+  }
+  function changeDeletion(id, deleting) {
+    const p = paper(id);
+    if (deleting) {
+      const refs = all("SELECT id FROM agent_sessions WHERE json_extract(info,'$.paperId')=?", p.id);
+      check(refs.every(r => session(r.id).status === 'closed'), '试卷仍有进行中或结算中的场次，暂不能删除', 409);
+      p.deletedAt ??= now();
+    } else delete p.deletedAt;
+    run('UPDATE agent_papers SET info=? WHERE id=?', json(p), p.id);
+    return { paper: p };
+  }
   const entry = (sid, cid) =>
     requireRow(get('SELECT * FROM agent_entries WHERE session=? AND config=?', sid, cid));
   const content = (id) =>
@@ -109,6 +130,7 @@ export function createAgentService(db, kernel) {
     s.total = list.length;
     s.finished = list.filter((e) => e.finished).length;
     s.status = s.finished < s.total ? 'open' : list.some((e) => e.pending) ? 'settling' : 'closed';
+    if (!list.length && s.enrollment && !s.ended && (!s.deadline || s.deadline > now())) s.status = 'open';
     if (cid) {
       s.myStatus = state(requireRow(list.find((e) => e.config === cid)));
       if (s.status !== 'closed') delete s.finished;
@@ -184,7 +206,7 @@ export function createAgentService(db, kernel) {
     );
   }
   async function createPaper(b) {
-    const parent = b.parentId && paper(b.parentId);
+    const parent = b.parentId && activePaper(b.parentId);
     const kind = b.kind || parent?.kind;
     check(['quick', 'standard', 'full', 'custom'].includes(kind), '试卷类型无效');
     const family = parent?.family || uuid();
@@ -229,6 +251,7 @@ export function createAgentService(db, kernel) {
     p.items = items.map(meta);
     p.count = items.length;
     return transaction(() => {
+      if (parent) activePaper(parent.id);
       const current = blocked();
       check(
         items.every((item) => !current.has(item.fingerprint)),
@@ -243,7 +266,7 @@ export function createAgentService(db, kernel) {
     });
   }
   function publish(b) {
-    const p = paper(b.paperId);
+    const p = activePaper(b.paperId);
     const sessions = all(
       `SELECT id FROM agent_sessions WHERE json_extract(info,'$.paperId') IN
       (SELECT paper FROM agent_questions WHERE fingerprint IN
@@ -266,7 +289,7 @@ export function createAgentService(db, kernel) {
     return { paper: p };
   }
   function createSession(b) {
-    const p = paper(b.paperId);
+    const p = activePaper(b.paperId);
     check(!p.public, '公开试卷不能用于正式评测', 409);
     check(
       !get(
@@ -277,8 +300,9 @@ export function createAgentService(db, kernel) {
       '含已公开原题，请生成新版本',
       409,
     );
-    const ids = b.configIds;
-    check(Array.isArray(ids) && ids.length && ids.length === new Set(ids).size, '请选择不同的配置');
+    const enrollment = b.enrollment === true;
+    const ids = b.configIds ?? [];
+    check(Array.isArray(ids) && (ids.length || enrollment), '请选择配置或开放报名');
     const limit = b.limit ?? 5,
       explanation = b.explanation ?? 'optional';
     check(Number.isSafeInteger(limit) && limit > 0 && ['optional', 'off', 'required'].includes(explanation));
@@ -294,16 +318,84 @@ export function createAgentService(db, kernel) {
       deadline,
       limit,
       explanation,
+      enrollment,
       createdAt: now(),
       count: p.count,
     };
     run('INSERT INTO agent_sessions VALUES(?,?,?)', s.id, json(s), deadline);
+    if (ids.length) invite(s.id, ids);
+    return { session: session(s.id) };
+  }
+  function invite(sid, ids) {
+    check(Array.isArray(ids) && ids.length && ids.length === new Set(ids).size, '请选择不同的配置');
     for (const id of ids) {
       const config = profile(id);
       check(config.enabled, '不能邀请停用配置');
-      run('INSERT INTO agent_entries(session,config,snapshot) VALUES(?,?,?)', s.id, config.id, json(config));
+      check(!get('SELECT 1 FROM agent_entries WHERE session=? AND config=?', sid, id), '该配置已参评', 409);
+      run('INSERT INTO agent_entries(session,config,snapshot) VALUES(?,?,?)', sid, id, json(config));
+      run("UPDATE agent_applications SET decision='approved' WHERE session=? AND config=?", sid, id);
+    }
+  }
+  function openSession(id) {
+    const s = session(id);
+    check(s.status === 'open' && (!s.deadline || s.deadline > now()), '场次已停止接收参评者', 409);
+    return s;
+  }
+  function manage(action, b) {
+    const s = openSession(b.sessionId);
+    if (action === 'invite') invite(s.id, b.configIds);
+    if (action === 'enrollment') {
+      check(typeof b.enabled === 'boolean');
+      check(b.enabled || s.total, '空场次请直接结束或先邀请配置');
+      run("UPDATE agent_sessions SET info=json_set(info,'$.enrollment',json(?)) WHERE id=?", json(b.enabled), s.id);
+    }
+    if (action === 'review') {
+      check(typeof b.approve === 'boolean');
+      const cid = str(b.configId);
+      check(get("SELECT 1 FROM agent_applications WHERE session=? AND config=? AND decision='pending'", s.id, cid),
+        '没有待审批申请', 409);
+      if (b.approve) invite(s.id, [cid]);
+      else run("UPDATE agent_applications SET decision='rejected' WHERE session=? AND config=?", s.id, cid);
     }
     return { session: session(s.id) };
+  }
+  function opportunities(cid) {
+    const rows = all(`SELECT s.id,a.decision FROM agent_sessions s
+      LEFT JOIN agent_applications a ON a.session=s.id AND a.config=?
+      WHERE json_extract(s.info,'$.enrollment')=1
+      AND NOT EXISTS(SELECT 1 FROM agent_entries e WHERE e.session=s.id AND e.config=?)
+      ORDER BY s.rowid DESC`, cid, cid);
+    return rows.flatMap(({ id, decision }) => {
+      const { name, count, deadline, limit, explanation, status } = session(id);
+      return status === 'open' ? [{ id, name, count, deadline, limit, explanation, decision: decision || 'available' }] : [];
+    });
+  }
+  function apply(sid, cid) {
+    const s = openSession(sid);
+    check(s.enrollment, '未开放报名', 403);
+    check(!get('SELECT 1 FROM agent_entries WHERE session=? AND config=?', sid, cid), '已参评', 409);
+    run('INSERT OR IGNORE INTO agent_applications(session,config,requested) VALUES(?,?,?)', sid, cid, now());
+    return { sessionId: sid, decision: get('SELECT decision FROM agent_applications WHERE session=? AND config=?', sid, cid).decision };
+  }
+  function leaderboard(anchor, cid) {
+    if (cid) check(anchor.status === 'closed', '本人所在场次结束后可查看总榜', 403);
+    const ranking = [], retakes = [], seen = new Set(), cache = new Map();
+    const rows = all(`SELECT e.session,e.config FROM agent_entries e JOIN agent_sessions s ON s.id=e.session
+      WHERE json_extract(s.info,'$.paperId')=? AND json_extract(s.info,'$.limit')=?
+      AND json_extract(s.info,'$.explanation')=? ORDER BY e.rowid`, anchor.paperId, anchor.limit, anchor.explanation);
+    for (const row of rows) {
+      const repeat = seen.has(row.config);
+      seen.add(row.config);
+      if (!cache.has(row.session)) cache.set(row.session, session(row.session));
+      const s = cache.get(row.session);
+      if (s.status !== 'closed') continue;
+      const { questions, ...summary } = summarize(s, entry(s.id, row.config));
+      (repeat ? retakes : ranking).push({ ...summary, sessionId: s.id, sessionName: s.name, deadline: s.deadline,
+        submissions: questions.reduce((n,q) => n + q.used, 0), seconds: questions.reduce((n,q) => n + q.seconds, 0) });
+    }
+    ranking.sort((a,b) => b.score - a.score);
+    ranking.forEach((r,i) => { r.rank = i && ranking[i-1].score === r.score ? ranking[i-1].rank : i+1; });
+    return { paperId: anchor.paperId, limit: anchor.limit, explanation: anchor.explanation, ranking, retakes };
   }
   function summarize(s, e) {
     const progress = parse(e.progress);
@@ -391,7 +483,7 @@ export function createAgentService(db, kernel) {
     let item,
       help = true;
     if (b.paperId) {
-      const p = paper(b.paperId);
+      const p = activePaper(b.paperId);
       check(p.public && p.items.some((q) => q.id === b.questionId), '试题未公开', 403);
       item = { ...content(b.questionId), id: uuid(), sourcePaper: p.id };
       help = p.answers;
@@ -568,7 +660,10 @@ export function createAgentService(db, kernel) {
           practice: practiceStats(),
           configs: all('SELECT profile FROM agent_configs ORDER BY rowid DESC').map((r) => parse(r.profile)),
           papers: all('SELECT info FROM agent_papers ORDER BY rowid DESC').map((r) => parse(r.info)),
-          sessions: all('SELECT id FROM agent_sessions ORDER BY rowid DESC').map((r) => session(r.id)),
+          sessions: all('SELECT id FROM agent_sessions ORDER BY rowid DESC').map(({ id }) => ({
+            ...session(id), configIds: entries(id).map(e => e.config),
+            applications: all("SELECT config AS configId,requested FROM agent_applications WHERE session=? AND decision='pending'", id),
+          })),
           catalog: kernel.catalog(),
           audit: all('SELECT * FROM agent_audit ORDER BY rowid DESC LIMIT 100'),
         };
@@ -577,11 +672,21 @@ export function createAgentService(db, kernel) {
       case 'token':
         return configure(action, b);
 
+      case 'delete-paper':
+      case 'restore-paper':
+        return changeDeletion(b.paperId, action === 'delete-paper');
       case 'publish':
         return publish(b);
       case 'session':
         return createSession(b);
+      case 'invite':
+      case 'enrollment':
+      case 'review':
+        return manage(action, b);
+      case 'leaderboard':
+        return leaderboard(session(b.sessionId));
       case 'end':
+        run("UPDATE agent_sessions SET info=json_set(info,'$.ended',1) WHERE id=?", str(b.sessionId));
         run(
           'UPDATE agent_entries SET finished=? WHERE session=? AND finished IS NULL',
           now(),
@@ -610,8 +715,13 @@ export function createAgentService(db, kernel) {
         check(b.agree === true, '请确认诚信声明');
         run('UPDATE agent_configs SET declared=? WHERE id=?', now(), cid);
         return { integrity: true };
+      case 'apply':
+        return apply(str(b.sessionId), cid);
+      case 'leaderboard':
+        return leaderboard(session(b.sessionId, cid), cid);
       case 'sessions':
         return {
+          opportunities: opportunities(cid),
           sessions: all('SELECT session FROM agent_entries WHERE config=? ORDER BY rowid DESC', cid).map(
             (r) => session(r.session, cid),
           ),
@@ -620,7 +730,7 @@ export function createAgentService(db, kernel) {
         return {
           papers: all('SELECT info FROM agent_papers')
             .map((r) => parse(r.info))
-            .filter((p) => p.public),
+            .filter((p) => p.public && !p.deletedAt),
         };
       case 'practice':
         return practice(b, cid);
@@ -677,54 +787,62 @@ export function createAgentService(db, kernel) {
   async function dispatch(req, res, url, sessionInfo, readBody, send) {
     const instructor = url.pathname.startsWith('/api/admin/agents/');
     const action = url.pathname.slice((instructor ? '/api/admin/agents/' : '/api/agent/').length);
-    let actor = 'anonymous',
-      status = 200,
-      target = null;
-    try {
-      if (instructor) {
-        check(sessionInfo, '请先登录', 401);
-        actor = 'user:' + sessionInfo.user.id;
-        check(
-          sessionInfo.user.role === 'instructor' && !sessionInfo.user.mustChangePassword,
-          '请以教员身份登录并完成密码修改',
-          403,
+    if (url.pathname === '/api/agent/mcp') {
+      return handleMcp(req, res, url, readBody, send, authenticate, execute);
+    }
+    const data = await execute(action);
+    send(res, 200, data);
+
+    async function execute(action, args) {
+      let actor = 'anonymous',
+        status = 200,
+        target = null;
+      try {
+        if (instructor) {
+          check(sessionInfo, '请先登录', 401);
+          actor = 'user:' + sessionInfo.user.id;
+          check(
+            sessionInfo.user.role === 'instructor' && !sessionInfo.user.mustChangePassword,
+            '请以教员身份登录并完成密码修改',
+            403,
+          );
+        } else actor = authenticate(req.headers.authorization).id;
+        check(req.method === 'POST' || (req.method === 'GET' && reads.includes(action)), '请求方式错误', 405);
+        const b = args ?? (req.method === 'POST' ? await readBody(req) : Object.fromEntries(url.searchParams));
+        expire();
+        let result =
+          instructor && action === 'paper'
+            ? await createPaper(b)
+            : transaction(() =>
+                instructor ? admin(action, b) : agent(action, b, authenticate(req.headers.authorization)),
+              );
+        if (result.reserved) {
+          target = result.reserved;
+          await new Promise((resolve) => setImmediate(resolve));
+          result = settle(target);
+        }
+        target =
+          result.attempt?.id ||
+          result.session?.id ||
+          result.paper?.id ||
+          result.config?.id ||
+          result.practiceId ||
+          null;
+        return result;
+      } catch (error) {
+        status = error.statusCode || 500;
+        throw error;
+      } finally {
+        const safeAction = /^[a-z-]{1,32}$/.test(action) ? action : 'unknown';
+        run(
+          'INSERT INTO agent_audit VALUES(?,?,?,?,?)',
+          now(),
+          actor,
+          (instructor ? 'admin/' : 'agent/') + safeAction,
+          status,
+          target,
         );
-      } else actor = authenticate(req.headers.authorization).id;
-      check(req.method === 'POST' || (req.method === 'GET' && reads.includes(action)), '请求方式错误', 405);
-      const b = req.method === 'POST' ? await readBody(req) : Object.fromEntries(url.searchParams);
-      expire();
-      let result =
-        instructor && action === 'paper'
-          ? await createPaper(b)
-          : transaction(() =>
-              instructor ? admin(action, b) : agent(action, b, authenticate(req.headers.authorization)),
-            );
-      if (result.reserved) {
-        target = result.reserved;
-        await new Promise((resolve) => setImmediate(resolve));
-        result = settle(target);
       }
-      target =
-        result.attempt?.id ||
-        result.session?.id ||
-        result.paper?.id ||
-        result.config?.id ||
-        result.practiceId ||
-        null;
-      send(res, 200, result);
-    } catch (error) {
-      status = error.statusCode || 500;
-      throw error;
-    } finally {
-      const safeAction = /^[a-z-]{1,32}$/.test(action) ? action : 'unknown';
-      run(
-        'INSERT INTO agent_audit VALUES(?,?,?,?,?)',
-        now(),
-        actor,
-        (instructor ? 'admin/' : 'agent/') + safeAction,
-        status,
-        target,
-      );
     }
   }
   expire();

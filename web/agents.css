@@ -318,3 +318,13 @@ body[data-agent-replay] :is(.seedGroup, #seedBadge) {
 .ag-center .ag-check[hidden] {
   display: none;
 }
+.ag-center .ag-bulk {
+  margin-bottom: 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+  align-items: flex-end;
+}
+.ag-center .ag-bulk span {
+  font-size: 12px;
+  opacity: .8;
+}

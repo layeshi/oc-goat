@@ -62,7 +62,7 @@ test('real stdio and REST share practice and official submissions, Python resume
   }
   assert.ok((await rpc('initialize', { protocolVersion: '2025-06-18' })).capabilities.tools);
   child.stdin.write('{"jsonrpc":"2.0","method":"notifications/initialized"}\n');
-  assert.equal((await rpc('tools/list')).tools.length, 14);
+  assert.equal((await rpc('tools/list')).tools.length, 16);
   assert.equal((await call('ping')).config.id, cfg.config.id);
   const spec = { type: 'asteroid', difficulty: 'hard' };
   const { practiceId } = await call('practice', spec);
@@ -85,6 +85,29 @@ test('real stdio and REST share practice and official submissions, Python resume
   const { attempt } = await post('agent/submit', form);
   assert.deepEqual((await call('submit', form)).attempt, attempt);
   assert.deepEqual((await call('status', { requestId: 'lost' })).attempt, attempt);
+  const remote = (msg, extra = {}, method = 'POST') =>
+    fetch(url + '/api/agent/mcp', {
+      method,
+      headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json', ...extra },
+      body: method === 'POST' ? JSON.stringify({ jsonrpc: '2.0', ...msg }) : undefined,
+    });
+  const list = { id: 1, method: 'tools/list' };
+  assert.equal((await remote(list, { Authorization: '' })).status, 401);
+  assert.equal((await remote(list, { Origin: 'https://untrusted.invalid' })).status, 403);
+  assert.equal((await remote(list, { 'MCP-Protocol-Version': 'bad' })).status, 400);
+  assert.equal((await remote(list, {}, 'GET')).status, 405);
+  const init = await (await remote({ id: 0, method: 'initialize', params: { protocolVersion: '2025-06-18' } })).json();
+  assert.equal(init.result.protocolVersion, '2025-06-18');
+  assert.equal((await remote({ method: 'notifications/initialized' })).status, 202);
+  assert.equal((await (await remote(list)).json()).result.tools.length, 16);
+  async function httpTool(name, args) {
+    const response = await remote({ id: 'a', method: 'tools/call', params: { name, arguments: args } });
+    return response.json();
+  }
+  assert.equal((await httpTool('perigee_admin', {})).error.code, -32602);
+  assert.equal((await httpTool('perigee_status', { requestId: 'unknown' })).result.isError, true);
+  const repeated = await httpTool('perigee_submit', form);
+  assert.deepEqual(JSON.parse(repeated.result.content[0].text).attempt, attempt);
   async function python(mode) {
     const { stdout } = await promisify(execFile)('python3', ['examples/agent.py', mode], { env });
     return JSON.parse(stdout.trim().split('\n').at(-1));

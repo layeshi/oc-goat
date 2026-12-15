@@ -303,3 +303,97 @@ test('one wall clock per configuration pauses on skip, switches and resumes with
   );
   assert.equal(participant.avgSeconds, 4.5);
 });
+
+test('enrollment, approval, late invitations and immutable closed sessions', async t => {
+  const { admin, a, b, A, B, restart } = await fixture(t);
+  const { paper } = await admin('paper', { name: 'exam', kind: 'custom', items: [spec] });
+  const setup = { name: 'round', paperId: paper.id, enrollment: true };
+  const { session } = await admin('session', setup);
+  const ref = { sessionId: session.id };
+  assert.equal(session.status, 'open');
+  assert.equal((await A('sessions')).opportunities[0].decision, 'available');
+  await B('progress', ref, 404);
+  await A('apply', ref);
+  await A('apply', ref);
+  assert.equal((await admin('overview')).sessions[0].applications.length, 1);
+  await restart();
+  assert.equal((await A('sessions')).opportunities[0].decision, 'pending');
+  await admin('review', { ...ref, configId: a.config.id, approve: true });
+  await admin('review', { ...ref, configId: a.config.id, approve: true }, 409);
+  await admin('enrollment', { ...ref, enabled: false });
+  await B('apply', ref, 403);
+  await admin('enrollment', { ...ref, enabled: true });
+  await B('apply', ref);
+  await admin('review', { ...ref, configId: b.config.id, approve: false });
+  assert.equal((await B('apply', ref)).decision, 'rejected');
+  await admin('invite', { ...ref, configIds: [b.config.id, a.config.id] }, 409);
+  assert.equal((await B('sessions')).sessions.length, 0);
+  await admin('invite', { ...ref, configIds: [b.config.id] });
+  assert.equal((await B('progress', ref)).session.total, 2);
+  await admin('end', ref);
+  await admin('invite', { ...ref, configIds: [a.config.id] }, 409);
+  const empty = (await admin('session', setup)).session;
+  assert.equal((await admin('end', { sessionId: empty.id })).session.status, 'closed');
+  await A('apply', { sessionId: empty.id }, 409);
+});
+
+test('paper leaderboard separates rules, versions and retakes without disclosing solutions', async t => {
+  const { admin, a, b, A, B } = await fixture(t);
+  const { paper } = await admin('paper', { name: 'exam', kind: 'custom', items: [spec] });
+  async function create(c, opts = {}) {
+    const { session } = await admin('session', { name: 'round', paperId: paper.id, configIds: [c.config.id], ...opts });
+    return { sessionId: session.id };
+  }
+  const first = await create(a);
+  const other = await create(b);
+  await A('leaderboard', first, 403);
+  await A('leaderboard', other, 404);
+  await admin('end', other);
+  await admin('end', await create(a));
+  assert.equal((await B('leaderboard', other)).ranking.length, 1);
+  await admin('end', first);
+  await admin('end', await create(a, { limit: 2 }));
+  await admin('end', await create(b, { explanation: 'required' }));
+  const board = await A('leaderboard', first);
+  assert.equal(board.ranking.length, 2);
+  assert.equal(board.retakes.length, 1);
+  assert.equal(board.ranking[0].sessionId, first.sessionId);
+  assert.equal(board.ranking[1].rank, 1);
+  assert.ok(!JSON.stringify(board).includes('questions'));
+  await admin('publish', { paperId: paper.id });
+  const next = (await admin('paper', { parentId: paper.id })).paper;
+  assert.equal(next.public, false);
+  assert.notEqual(next.items[0].id, paper.items[0].id);
+  assert.equal(next.items[0].type, spec.type);
+  assert.equal(next.items[0].difficulty, spec.difficulty);
+  await admin('end', await create(b, { paperId: next.id }));
+  assert.deepEqual(await admin('leaderboard', first), board);
+});
+
+test('trash preserves history and blocks new uses until restored', async t => {
+  const { admin, A, a, restart } = await fixture(t);
+  const { paper } = await admin('paper', { name: 'trash', kind: 'custom', items: [spec] });
+  const ref = { paperId: paper.id };
+  const setup = { ...ref, name: 'history', configIds: [a.config.id] };
+  const { session } = await admin('session', setup);
+  const sid = { sessionId: session.id };
+  await admin('delete-paper', ref, 409);
+  await admin('end', sid);
+  const history = await admin('report', sid);
+  await admin('delete-paper', ref);
+  await restart();
+  assert.deepEqual(await admin('report', sid), history);
+  await admin('session', setup, 409);
+  await admin('paper', { parentId: paper.id }, 409);
+  await admin('publish', ref, 409);
+  await admin('restore-paper', ref);
+  await admin('publish', ref);
+  await admin('delete-paper', ref);
+  assert.equal((await A('papers')).papers.length, 0);
+  const question = { ...ref, questionId: paper.items[0].id };
+  await A('practice', question, 409);
+  await admin('restore-paper', ref);
+  assert.equal((await A('papers')).papers[0].id, paper.id);
+  await A('practice', question);
+  await admin('session', setup, 409);
+});

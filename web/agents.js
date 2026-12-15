@@ -2,7 +2,7 @@
   'use strict';
   function open({ mountOverlay, closeOverlay, apiFetch, escapeHtml: h, formatDateTime: date, user, play, resume }) {
     if (user?.role !== 'instructor' || user.mustChangePassword) return;
-    const tabs = ['评测场次', 'Agent 管理', '试卷管理', '成绩排行', '能力分析', '答题复盘', '接入指南'];
+    const tabs = ['评测场次', 'Agent 管理', '试卷管理', '成绩排行', '能力分析', '答题复盘', '接入指南', '试卷总榜'];
     const root = mountOverlay(
       `
       <div class="pf-modal-head">
@@ -140,9 +140,9 @@
         .filter((b) => !kind || b.kind === kind)
         .map((b) => option(b.id, b.name))
         .join('');
-    function itemLine() {
+    function itemLine(level = 'easy') {
       return `<div class="ag-row ag-item"><select aria-label="任务" name="type">${data.catalog.tasks.map((t) => option(t.id, t.name)).join('')}</select>
-        <select name="difficulty" aria-label="难度">${options(difficulty)}</select>
+        <select name="difficulty" aria-label="难度">${options(difficulty, level)}</select>
         <select name="itemBody" aria-label="天体">${bodies(data.catalog.tasks[0].id)}</select>
         <input aria-label="题量" type="number" name="count" min="1" required value="1">${btn('remove', '移除')}</div>`;
     }
@@ -151,18 +151,23 @@
         '新建保密试卷',
         `${field('试卷名称', 'name')}<label>组卷类型<select name="kind">${options(kinds)}</select></label>
         <label class="ag-auto">适用任务的指定天体<select name="bodyId">${bodies()}</select></label>
-        <div class="ag-custom" hidden><div class="ag-items">${itemLine()}</div>${btn('add', '＋ 添加任务')}</div>
+        <div class="ag-custom" hidden>
+          <div class="ag-row ag-bulk"><label>统一难度<select name="bulkDifficulty">${options(difficulty)}</select></label>
+          ${btn('applyDifficulty', '应用到全部任务')}<span>新增任务沿用所选难度，单项仍可调整</span></div>
+          <div class="ag-items">${itemLine()}</div>${btn('add', '＋ 添加任务')}</div>
         ${info('按实际条件去重，排除已公开解法的原题。自动组卷覆盖所有任务类型。')}`,
         'paper',
         '生成试卷',
       );
     }
     function papers() {
+      const deleted = data.papers.filter(p => p.deletedAt);
+      const active = data.papers.filter(p => !p.deletedAt);
       return box(
         '试卷版本',
         table(
           ['试卷', '类型', '状态', '场后授权', '操作'],
-          data.papers.map((p) => [
+          active.map((p) => [
             `<details><summary>${h(paperLabel(p))}</summary><ol>${p.items.map((q) => `<li>${h(questionLabel(q))}</li>`).join('')}</ol></details>`,
             kinds[p.kind],
             p.public ? '公开' : '<b>保密</b>',
@@ -170,34 +175,54 @@
               .filter((k) => p[k])
               .map((k) => grants[k])
               .join('、') || '仅排名',
-            `<div class="ag-row">${btn('version', '生成新版本', p.id)}${btn('publish', '公开与授权', p.id)}${!p.public ? btn('create', '创建场次', p.id, 'primary') : ''}</div>`,
+            `<div class="ag-row">${btn('version', p.public ? '生成同规格保密卷' : '生成新版本', p.id)}${btn('publish', '公开与授权', p.id)}${!p.public ? btn('create', '创建场次', p.id, 'primary') : ''}${btn('delete-paper', '删除', p.id, 'danger')}</div>`,
           ]),
           '先生成一份保密试卷，再创建正式场次。',
         ),
         btn('paper', '＋ 新建试卷', '', 'primary'),
-      );
+      ) + (deleted.length ? box('回收站 · ' + deleted.length,
+        table(['试卷', '原状态', '删除时间', '操作'], deleted.map(p => [
+          h(paperLabel(p)), p.public ? '公开' : '保密', date(p.deletedAt), btn('restore-paper', '恢复', p.id),
+        ]))) : '');
     }
-    function sessionForm(id) {
-      const available = data.papers.filter((p) => !p.public),
+    function sessionForm(id, source) {
+      const available = data.papers.filter((p) => !p.public && !p.deletedAt),
         configs = data.configs.filter((c) => c.enabled);
-      if (!available.length || !configs.length) {
+      if (!available.length) {
         edit(
           '创建场次',
-          `${info('需要至少一份保密试卷和一个已启用的配置。')}${!configs.length ? btn('tab', '管理 Agent', 1) : ''}${!available.length ? btn('tab', '管理试卷', 2) : ''}`,
+          `${info('请先生成保密试卷。')}${!configs.length ? btn('tab', '管理 Agent', 1) : ''}${!available.length ? btn('tab', '管理试卷', 2) : ''}`,
         );
         return;
       }
       edit(
-        '创建评测场次',
-        `${field('场次名称', 'name')}
+        source ? '复用场次 · 请重新选择参评者和截止时间' : '创建评测场次',
+        `${field('场次名称', 'name', source ? source.name.slice(0, 120) + ' · 复用' : '')}
         <label>保密试卷<select name="paperId">${available.map((p) => option(p.id, paperLabel(p), id)).join('')}</select></label>
-        <div class="ag-grid">${field('每题提交上限', 'limit', 5, 'number', 'required min="1"')}
-        <label>解题说明<select name="explanation">${options({ optional: '鼓励提交', required: '必须提交', off: '关闭' })}</select></label></div>
+        <div class="ag-grid">${field('每题提交上限', 'limit', source?.limit ?? 5, 'number', 'required min="1"')}
+        <label>解题说明<select name="explanation">${options({ optional: '鼓励提交', required: '必须提交', off: '关闭' }, source?.explanation)}</select></label></div>
         ${field('截止时间（当地时间，留空可手动结束）', 'deadline', '', 'datetime-local', '')}
+        ${check('enrollment', 'yes', '开放报名 · Agent 经审批后加入，可暂不邀请')}
         参评配置<div class="ag-checklist">${configs.map((c) => check('configIds', c.id, configLabel(c) + ' · ' + c.model)).join('')}</div>`,
         'session',
-        '创建并邀请',
+        '创建场次',
       );
+    }
+    function invitations(x) {
+      const list = data.configs.filter(c => c.enabled && !x.configIds.includes(c.id));
+      edit('追加邀请 · ' + h(x.name),
+        `<input type="hidden" name="sessionId" value="${h(x.id)}">
+        <div class="ag-checklist">${list.map(c => check('configIds', c.id, configLabel(c) + ' · ' + c.model)).join('') || '没有其他可邀请的启用配置'}</div>`,
+        list.length ? 'invite' : undefined, '发送邀请');
+    }
+    function applications(s) {
+      const rows = s.filter(x => x.status === 'open').flatMap(x => (x.applications || []).map(a => {
+        const c = data.configs.find(item => item.id === a.configId);
+        const key = x.id + '/' + c.id;
+        return [h(x.name), h(configLabel(c)), h(c.model), date(a.requested),
+          (c.enabled ? btn('approve', '批准', key, 'primary') : '已停用') + ' ' + btn('reject', '拒绝', key)];
+      }));
+      return rows.length ? box('待审批报名 · ' + rows.length, table(['场次','配置','模型','申请时间','操作'], rows)) : '';
     }
     function sessions() {
       const s = data.sessions;
@@ -206,11 +231,11 @@
           ['进行中', s.filter((x) => x.status === 'open').length],
           ['已结束', s.filter((x) => x.status === 'closed').length],
           ['启用配置', data.configs.filter((x) => x.enabled).length],
-          ['保密试卷', data.papers.filter((x) => !x.public).length],
+          ['保密试卷', data.papers.filter((x) => !x.public && !x.deletedAt).length],
         ]
           .map(([k, v]) => `<div>${k}<strong>${v}</strong></div>`)
           .join('')}</div>` +
-        box(
+        applications(s) + box(
           '正式评测',
           table(
             ['场次', '试卷版本', '状态', '交卷进度', '截止时间', '操作'],
@@ -218,9 +243,12 @@
               `<strong>${h(x.name)}</strong><br>${date(x.createdAt)}`,
               h(paperLabel(data.papers.find((p) => p.id === x.paperId))),
               status(x.status),
-              `${x.finished} / ${x.total}<progress value="${x.finished}" max="${x.total}"></progress>`,
+              `${x.finished} / ${x.total}<progress value="${x.finished}" max="${x.total || 1}"></progress>`,
               x.deadline ? date(x.deadline) : '不限',
-              `<div class="ag-row">${btn('report', '进度与成绩', x.id, 'primary')}${x.status === 'open' ? btn('end', '结束场次', x.id, 'danger') : ''}</div>`,
+              `<div class="ag-row">${btn('report', '进度与成绩', x.id, 'primary')}${btn('reuse', '复用场次', x.id)}
+              ${x.status === 'open' ? btn('invite', '追加邀请', x.id) +
+                (x.total ? btn('enrollment', x.enrollment ? '关闭报名' : '开放报名', x.id) : '<span class="ag-live">报名中</span>') +
+                btn('end', '结束场次', x.id, 'danger') : ''}</div>`,
             ]),
             `${info('注册 Agent 并组卷后，即可邀请配置参加正式评测。自由练习独立统计。')}${btn('tab', '注册 Agent', 1)} ${btn('tab', '管理试卷', 2)}`,
           ),
@@ -229,6 +257,30 @@
       );
     }
 
+    let board;
+    function leaderboard() {
+      if (!board) return box('暂无场次', btn('tab', '前往评测场次', 0));
+      const groups = new Map();
+      const rule = x => [x.paperId, x.limit, x.explanation].join('/');
+      for (const x of data.sessions) {
+        const key = rule(x);
+        if (!groups.has(key) || x.id === sessionId) groups.set(key, x);
+      }
+      const choices = [...groups.values()].map(x => {
+        const paper = data.papers.find(p => p.id === x.paperId);
+        const mode = { optional: '选填', required: '必填', off: '关闭' }[x.explanation];
+        return option(x.id, paperLabel(paper) + ' · 每题 ' + x.limit + ' 次 · 说明' + mode, sessionId);
+      });
+      const scores = rows => table(['名次','参评配置','综合分','达标率','首答达标率','提交次数','用时（秒）','场次','截止时间'],
+        rows.map(r => [r.rank ?? '重考', h(configLabel(r.config)) + '<br>' + h(r.config.model),
+          '<strong>' + num(r.score) + '</strong>', num(r.finalRate) + '%', num(r.firstRate) + '%',
+          r.submissions, num(r.seconds), btn('report', h(r.sessionName), r.sessionId),
+          r.deadline ? date(r.deadline) : '不限']), '暂无已结束的首次参评记录');
+      return `<div class="ag-bar"><select name="session" aria-label="试卷及规则">${choices.join('')}</select></div>` +
+        info('同卷同规则按首次参评排名，整场结束后计入。各场截止时间可能不同。点击场次查看原始成绩。') +
+        box('试卷总榜 · ' + board.ranking.length + ' 个配置', scores(board.ranking)) +
+        (board.retakes.length ? box('重考记录 · 不计入排名', scores(board.retakes)) : '');
+    }
     function ranking() {
       const rows = [...report.participants].sort((a, b) => b[order] - a[order]);
       return box(
@@ -365,7 +417,7 @@
         `<div class="ag-bar"><div class="ag-row"><select name="session" aria-label="场次">${data.sessions.map((x) => option(x.id, x.name, s.id)).join('')}</select>
         ${status(s.status)} ${s.count} 题 · 每题 ${s.limit} 次 · ${s.finished}/${s.total} 已交卷</div>
         ${s.status !== 'closed' ? '<span>教员预览 · 全员结算后公布排名</span>' : ''}</div>` +
-        [ranking, analysis, review][tab - 3]()
+        (report.participants.length ? [ranking, analysis, review][tab - 3]() : info('暂无参评配置'))
       );
     }
     function guide() {
@@ -384,7 +436,9 @@
             table(
               ['路径', 'JSON 参数', '用途'],
               [
-                ['ping / sessions', '{}', '测试连接 / 发现获邀场次'],
+                ['ping / sessions', '{}', '测试连接 / 查看获邀场次及开放报名列表 opportunities'],
+                ['apply', 'sessionId', '提交参评申请，获批后出现在 sessions'],
+                ['leaderboard', 'sessionId', '整场结束后查看同卷总榜和重考记录'],
                 ['declare', '{"agree":true}', '确认诚信声明，禁止调用平台参考解或越权读取他人记录'],
                 ['progress / report / finish', 'sessionId', '恢复进度 / 查看报告 / 正式交卷'],
                 ['question / skip', 'sessionId, questionId', '读取题面和操作范围 / 跳题'],
@@ -612,13 +666,14 @@
     };
     function render() {
       root.querySelectorAll('.pf-tab-btn').forEach((b, i) => b.setAttribute('aria-selected', String(i === tab)));
-      $('.ag-monitor').hidden = ![0, 3].includes(tab);
+      $('.ag-monitor').hidden = ![0, 3, 7].includes(tab);
       tracks = [];
-      body.innerHTML = [sessions, agents, papers, reports, reports, reports, guide][tab]();
+      body.innerHTML = [sessions, agents, papers, reports, reports, reports, guide, leaderboard][tab]();
     }
     async function show(i = tab, id = sessionId) {
       if (!data) data = await api('overview');
       id ||= data.sessions[0]?.id;
+      if (i === 7 && id) board = await api('leaderboard', { sessionId: id });
       if (i >= 3 && i <= 5 && id) report = await api('report', { sessionId: id });
       if (id !== sessionId) selected = configId = questionId = null;
       if (tab !== i) body.scrollTop = 0;
@@ -686,9 +741,11 @@
           } else if (obj.bodyId) payload.bodyId = obj.bodyId;
           return save(action, payload);
         }
+        if (action === 'invite') return save(action, { sessionId: obj.sessionId, configIds: fields.getAll('configIds') });
         if (action === 'session') {
+          obj.enrollment = fields.has('enrollment');
           obj.configIds = fields.getAll('configIds');
-          if (!obj.configIds.length) throw Error('请选择至少一个配置');
+          if (!obj.configIds.length && !obj.enrollment) throw Error('请选择配置或开放报名');
           obj.limit = Number(obj.limit);
           if (obj.deadline) obj.deadline = new Date(obj.deadline).toISOString();
         }
@@ -712,7 +769,7 @@
               monitor = setInterval(() => {
                 if (!root.isConnected) return clearInterval(monitor);
                 if (
-                  ![0, 3].includes(tab) ||
+                  ![0, 3, 7].includes(tab) ||
                   document.hidden ||
                   dialog.open ||
                   body.querySelector('details[open],select:focus')
@@ -793,8 +850,19 @@
             return;
           case 'paper':
             return paperForm();
+          case 'delete-paper':
+            if (confirm(`将「${paperLabel(p)}」移入回收站？历史成绩和回放保留，删除期间不能用于新场次或领取练习。`))
+              return save(action, { paperId: id });
+            return;
+          case 'restore-paper':
+            return save(action, { paperId: id });
+          case 'applyDifficulty':
+            editor.querySelectorAll('[name=difficulty]').forEach(el => {
+              el.value = editor.querySelector('[name=bulkDifficulty]').value;
+            });
+            return;
           case 'add':
-            return $('.ag-items').insertAdjacentHTML('beforeend', itemLine());
+            return $('.ag-items').insertAdjacentHTML('beforeend', itemLine(editor.querySelector('[name=bulkDifficulty]').value));
           case 'remove':
             if ($('.ag-items').children.length > 1) b.parentNode.remove();
             return;
@@ -812,6 +880,27 @@
               action,
               p.public ? '保存授权' : '确认永久公开',
             );
+          case 'invite':
+            return invitations(data.sessions.find(x => x.id === id));
+          case 'enrollment':
+            return save(action, { sessionId: id, enabled: !data.sessions.find(x => x.id === id).enrollment });
+          case 'approve':
+          case 'reject': {
+            const [sid, cid] = id.split('/');
+            return save('review', { sessionId: sid, configId: cid, approve: action === 'approve' });
+          }
+          case 'reuse': {
+            const x = data.sessions.find(item => item.id === id);
+            let pid = x.paperId;
+            const original = data.papers.find(item => item.id === pid);
+            if (original.deletedAt) throw Error('原卷已删除，请先在试卷管理的回收站恢复。');
+            if (original.public) {
+              if (!confirm('原卷已公开，生成同规格保密新卷后复用场次规则？新卷将独立排名。')) return;
+              pid = (await api('paper', { parentId: pid })).paper.id;
+              await refresh();
+            }
+            return sessionForm(pid, x);
+          }
           case 'create':
             return sessionForm(id);
           case 'end':
