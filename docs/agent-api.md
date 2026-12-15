@@ -154,3 +154,31 @@ location / { return 404; }
 | end | 无参数，主动放弃本题 |
 
 `parking.x/y/h` 表示东、北、车头航向，`tol/angle` 为位置及角度容差。`target` 是拍摄对象。非终态响应为 `status=driving` 和 `observation`，其中 `x/y/h` 是估计值，`nav/pcam` 为 PNG 数据 URI，`localENZ` 是局部测量点的东、北坐标和相对车下地面高差，单位为米。终态产生唯一的 `attempt`。断线后按请求编号查询 `status`，正式评测可重新读题获取当前观测。新领练习可从头开始。重传和查询不重新移动。单题用时和整卷排名见[月面规则](lunar-rover.md#作答与评测)。
+
+## 综合轨道规划
+
+`ping.catalog.planning` 列出 `orbit`、`meet`、`capture`、`return`、`deploy` 和 `tour`。规划任务使用 `level` 选择 L2 或 L3，难度仍为 easy、medium、hard。题面给出初态、单位、约束、预算和目标列表。题号、目标编号和场景编号是不同字段。目标和场景下标从零开始。
+
+可先用以下请求在独立练习中验证流程。使用返回的 practiceId 替换示例占位符。正式作答将 practiceId 换成 sessionId 和 questionId 两个字段，先确认诚信声明，再通过 question 领取题面。
+
+```text
+POST /api/agent/practice
+{"type":"orbit","level":"L3","difficulty":"easy"}
+POST /api/agent/mission-state
+{"practiceId":"…"}
+POST /api/agent/mission-preview
+{"practiceId":"…","plan":[{"op":"burn","dv":[0,10,0]}]}
+POST /api/agent/mission-execute
+{"practiceId":"…","version":0,"requestId":"example-001","command":{"op":"burn","dv":[0,10,0]}}
+POST /api/agent/mission-coast
+{"practiceId":"…","version":1,"requestId":"example-002","command":{"dt":60}}
+```
+
+- L2 使用 submit 或 practice-submit 提交整份 plan。L3 以返回的 version 为下一次写入的版本。断线时使用 status 查询，或保留请求编号和全部原参数重传。返回 409 时先重新读取状态。
+- REST 操作名使用连字符，MCP 使用下划线并加 perigee_ 前缀。例如 mission-next-scenario 对应 perigee_mission_next_scenario。
+- mission-execute 的 command 支持 burn、visit、release。burn 接受惯性系三轴 dv，单位 m/s。部署卫星时通过 id 选星。visit 接受目标 id，真实行星飞越可给 periKm 和 reverse 选择近心半径和转向。
+- mission-coast 接受 command.dt 秒，mission-advance 接受 command.at 绝对秒或 command.event 轨道事件 peri、apo、moonPeri。执行中若发生条件变化，先读取 state.t、state.event 和剩余资源，重新决策。预演不提前透露变化。
+- mission-history 查询执行记录。mission-finish 结束当前场景，已自动结束时无须再次结束。存在下一场景时调用 mission-next-scenario。mission-report 返回分场景结果与暂估评分，正式排名以整卷交卷结算为准。上述写入均需 requestId 和 version。
+- L2 的 plan 数组和预演数组还可直接使用 {"op":"coast","dt":60}、{"op":"advance","at":120}、{"op":"finish"}。规划任务单份计划上限为 1024 条指令。原有单项题操作限制继续按题面校验。
+
+详见[规划实训与评测](orbital-planning.md)。

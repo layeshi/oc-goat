@@ -120,14 +120,14 @@
     const configLabel = (c) => `${c.name} · ${c.version}`;
     const paperLabel = (p) => {
       if (!p) return '未知试卷';
-      const base = (p.rover ? '月面 · 每题一次 · ' : '') + (p.name || '未命名试卷');
+      const base = (p.level?p.level+(p.extreme?' · 极限挑战 ':' · '):'')+(p.rover ? '月面 · 每题一次 · ' : '') + (p.name || '未命名试卷');
       const ver = p.version != null ? ` V${p.version}` : '';
       const cnt = p.count != null ? ` · ${p.count} 题` : '';
       return `${base}${ver}${cnt}`;
     };
     const label = (items, id) => (items || []).find((x) => x.id === id)?.name || id;
     const questionLabel = (q) =>
-      [label(q.type === 'rover' ? data.catalog?.surfaceTasks : data.catalog?.tasks, q.type), difficulty[q.difficulty], label(data.catalog?.bodies, q.bodyId)]
+      [label(q.level?data.catalog?.planning:q.type === 'rover' ? data.catalog?.surfaceTasks : data.catalog?.tasks, q.type), difficulty[q.difficulty], label(data.catalog?.bodies, q.bodyId)]
         .filter(Boolean)
         .join(' · ');
     const num = (v) => (Number.isFinite(v) ? Number(v.toFixed(2)) : '—');
@@ -242,6 +242,7 @@
           ${field('配置版本', 'version', clone ? '' : c.version, 'text', 'required placeholder="如 v1.2"')}
           ${field('基础模型', 'model', c.model, 'text', 'required placeholder="如 Gemini 2.5 Pro"')}
           ${field('编程能力', 'coding', c.coding, 'text', 'required placeholder="如 Python / NumPy / SciPy"')}
+          ${field('预先开发的求解程序', 'solver', c.solver||'', 'text','placeholder="无，或程序名称和版本"')}
           ${field('可用工具', 'tools', c.tools, 'text', 'required placeholder="如 本地沙箱 / MCP"')}
           ${field('联网条件', 'network', c.network, 'text', 'required placeholder="如 离线 / 受限联网"')}
         </div>`,
@@ -257,8 +258,8 @@
         .map((b) => option(b.id, b.name))
         .join('');
 
-    function itemLine(level = 'easy') {
-      const tasks = [...(data.catalog?.tasks || []), ...(data.catalog?.surfaceTasks || [])];
+    function itemLine(level = 'easy',fresh=false) {
+      const tasks = !fresh&&editor.querySelector('[name=tier]')?.value?data.catalog.planning:[...(data.catalog?.tasks || []), ...(data.catalog?.surfaceTasks || [])];
       return `<div class="ag-row ag-item">
         <select aria-label="任务" name="type">${tasks.map((t) => option(t.id, t.name)).join('')}</select>
         <select name="difficulty" aria-label="难度">${options(difficulty, level)}</select>
@@ -278,12 +279,21 @@
           <label class="ag-auto">适用任务的指定天体<select name="bodyId">${bodies()}</select></label>
         </div>
         <div class="ag-custom" hidden>
+          <label>评测层级<select name="tier"><option value="">L1 或月面</option><option>L2</option><option>L3</option></select></label>
+          <details><summary>综合任务设置 · 选填，调整规模或预算将独立排名</summary>
+          <div class="ag-grid">
+          ${field('自定义目标 / 星数','size','','number','min="2"')}
+          ${field('L3 场景数','scenarios','','number','min="1" max="100"')}
+          ${field('燃料预算倍率','fuelScale',1,'number','step="0.01" min="0.01"')}
+          ${field('时间预算倍率','timeScale',1,'number','step="0.01" min="0.01"')}
+          </div>${check('real','yes','多天体采用真实行星近似星历')}
+          <label>扰动参数 JSON（留空采用题型默认值）<input name="errors" placeholder='{"positionKm":0.02}'></label></details>
           <div class="ag-row ag-bulk">
             <label>统一难度<select name="bulkDifficulty">${options(difficulty)}</select></label>
             ${btn('applyDifficulty', '应用到全部任务')}
             <span>新增任务沿用所选难度，单项仍可调整</span>
           </div>
-          <div class="ag-items">${itemLine()}</div>
+          <div class="ag-items">${itemLine('easy',true)}</div>
           <div>${btn('add', '＋ 添加任务行')}</div>
         </div>
         ${info('系统按实际条件去重，自动排除已公开解法的原题。自动组卷覆盖轨道任务。月面巡视请用自定义组卷，单独成卷，每题一次。')}`,
@@ -303,6 +313,7 @@
         );
         return;
       }
+      const paper=available.find(p=>p.id===id)||available[0],once=paper.rover||paper.level==='L3';
       edit(
         source ? '复用评测场次' : '创建评测场次',
         `
@@ -310,7 +321,9 @@
         ${field('场次名称', 'name', source ? source.name.slice(0, 120) + ' · 复用' : '', 'text', 'required placeholder="如 第一轮正式评测"')}
         <label>保密试卷<select name="paperId">${available.map((p) => option(p.id, paperLabel(p), id)).join('')}</select></label>
         <div class="ag-grid">
-          ${field('每题有效提交上限', 'limit', (available.find(p=>p.id===id)||available[0]).rover ? 1 : source?.limit ?? 5, 'number', 'required min="1"' + ((available.find(p=>p.id===id)||available[0]).rover ? ' readonly' : ''))}
+          ${field('每题有效提交上限', 'limit', once ? 1 : source?.limit ?? (paper.level?3:5), 'number', 'required min="1"' + (once?' readonly':''))}
+          ${field('规划题预演上限（0 关闭）','previewLimit',source?.previewLimit??10,'number','min="0"')}
+          ${field('规划卷基准秒数（默认每题 300 秒）','timeBase',source?.timeBase||'','number','min="1"')}
           <label>解题说明要求<select name="explanation">${options(explanationModes, source?.explanation)}</select></label>
         </div>
         ${field('截止时间（当地时间，留空则手动结束场次）', 'deadline', '', 'datetime-local', '')}
@@ -516,6 +529,7 @@
             data.configs.map((c) => {
               const specs = [
                 c.coding && `<div class="ag-spec-line"><span>编程</span>${h(c.coding)}</div>`,
+                c.solver && `<div class="ag-spec-line"><span>求解器</span>${h(c.solver)}</div>`,
                 c.tools && `<div class="ag-spec-line"><span>工具</span>${h(c.tools)}</div>`,
                 c.network && `<div class="ag-spec-line"><span>联网</span>${h(c.network)}</div>`,
               ]
@@ -580,9 +594,10 @@
     /* ------------------------------------------------------------------------
        Tab 2: 试卷管理 (Papers & Recycle Bin)
        ------------------------------------------------------------------------ */
+    let bankFilter=""
     function papers() {
       const deleted = data.papers.filter((p) => p.deletedAt);
-      const activePapers = data.papers.filter((p) => !p.deletedAt);
+      const activePapers = data.papers.filter(p=>!p.deletedAt&&(!bankFilter||(bankFilter==='extreme'?p.extreme:(p.rover?'rover':p.level||'L1')===bankFilter)));
       return (
         box(
           '评测试卷库',
@@ -618,7 +633,7 @@
               'papers',
             ),
           ),
-          btn('paper', '＋ 新建试卷', '', 'primary'),
+          `<select name="bankFilter" aria-label="筛选题库">${options({'':'全部题库',L1:'L1 基础计算',L2:'L2 综合规划',L3:'L3 自主决策',extreme:'极限挑战',rover:'月面巡视'},bankFilter)}</select>`+btn('paper', '＋ 新建试卷', '', 'primary'),
           { count: activePapers.length, subtitle: '同一版本严格保留相同初始条件与判分约束' },
         ) +
         (deleted.length
@@ -645,6 +660,13 @@
        ------------------------------------------------------------------------ */
     function ranking() {
       const rows = [...report.participants].sort((a, b) => b[order] - a[order]);
+      if(rows[0]?.level){
+        const sorted=report.participants
+        return box((report.session.extreme?'极限挑战 · ':'')+(sorted[0].level)+' · 规划成绩',table(['名次','配置','综合','完成 %','优化','鲁棒','余量','效率','整卷 s','并行峰值','仿真 s','调用',''],sorted.map(r=>[rankBadge(1+sorted.findIndex(x=>x.score===r.score)),h(configLabel(r.config)),...[r.score,r.finalRate,r.quality,r.level==='L3'?r.robust:null,r.margin,r.efficiency,r.wall,r.peak,r.simulationSeconds,r.calls].map(num),btn('review','复盘',r.configId)])))+
+        box('单项任务榜 · 含同题各场景表现', sorted[0].questions.map((x,i)=>table([h(questionLabel(x)),'得分','优化','首领至完成 s','决策响应 s','实际耗油 kg / 收益 / 改进 %'],sorted.slice().sort((a,b)=>b.questions[i].grade.score-a.questions[i].grade.score).map(r=>{
+          const q=r.questions[i];return [h(configLabel(r.config)),num(q.grade.score),num(q.grade.quality),num(q.seconds),(q.decisions||[]).map(d=>num(d.elapsed/1000)).join(' · '),q.attempts.map(a=>[a.result.used,a.result.gain,a.result.improvement].map(num).join(' / ')).join('<br>')]
+        }))).join(''))
+      }
       if (rows[0]?.routeRatio != null) {
         return box('月面巡视成绩', info('按达标题数降序、达标题里程比之和升序、达标题仿真用时升序排名。里程比为实际里程除以本题参考里程。') +
           table(['名次','配置','状态','达标题数','里程比之和','仿真用时 (s)',''], report.participants.map((r,i,list) => [
@@ -799,7 +821,7 @@
         })
         .join('');
 
-      const tasks = ([...(data.catalog?.tasks || []), ...(data.catalog?.surfaceTasks || [])]).filter((t) =>
+      const tasks = ([...(data.catalog?.tasks || []), ...(data.catalog?.surfaceTasks || []), ...(data.catalog?.planning || [])]).filter((t) =>
         rows[0].questions.some((q) => q.type === t.id),
       );
 
@@ -1004,7 +1026,7 @@
         );
       }
       const groups = new Map();
-      const rule = (x) => [x.paperId, x.limit, x.explanation].join('/');
+      const rule = (x) => [x.paperId,x.limit,x.explanation,x.timeBase,x.previewLimit].join('/');
       for (const x of data.sessions) {
         const key = rule(x);
         if (!groups.has(key) || x.id === sessionId) groups.set(key, x);
@@ -1055,8 +1077,8 @@
           <span class="ag-box-subtitle">同卷同规则按首次参评排名，整场结束后计入</span>
         </div>` +
         box(
-          `试卷总榜${currentPaper ? ' · ' + h(paperLabel(currentPaper)) : ''}`,
-          scoresTable(board.ranking),
+          `${currentPaper?.level||''} 试卷总榜${currentPaper ? ' · ' + h(paperLabel(currentPaper)) : ''}`,
+          scoresTable(board.ranking)+btn('suite','组合三级综合能力榜'),
           '',
           { count: board.ranking.length + ' 个配置', subtitle: '点击场次名称可跳转查看该场原始成绩与复盘' },
         ) +
@@ -1087,6 +1109,11 @@
 
       return (
         box(
+          'L2 / L3 · 轨道规划',
+          info('自定义组卷时选择层级。L2 提交完整 plan。L3 先读取 mission_state，每次执行一条指令并同步状态版本。完成全部扰动场景后交卷。')+
+          codeBlock('POST /api/agent/mission-execute\n'+JSON.stringify({sessionId:'…',questionId:'…',version:0,requestId:'step-1',command:{op:'burn',dv:[0,12,0]}},null,2))+
+          info('MCP 工具使用 perigee_mission_ 前缀，包括 state、preview、execute、coast、advance、history、finish、next_scenario、report。')
+        )+box(
           '<span class="ag-step-num">01</span> 配置独立访问凭证',
           info('在「Agent 管理」中创建参评配置，安全传递一次性显示的 Bearer 凭证。参评方自行管理模型密钥与费用，远程部署请始终使用 HTTPS。') +
             codeBlock(envSnippet),
@@ -1144,6 +1171,7 @@
           return { ...res, title: configLabel(owner.config) + ' · 第 ' + res.attempt.number + ' 次' };
         }),
       );
+      if(tracks[0]?.replay?.type==='planning')return window.openOrbitLab(tracks);
       if (tracks[0]?.replay?.type === 'rover') {
         if (tracks.length > 1) throw Error('月面巡视请分别打开单次三维回放');
         return window.openYutu(tracks[0].replay);
@@ -1538,11 +1566,17 @@
         const action = e.target.dataset.action;
         const fields = new FormData(e.target);
         const obj = Object.fromEntries(fields);
+        if(action==='suite'){
+          const lists=await Promise.all(['L1','L2','L3'].map(async l=>(await api('leaderboard',{sessionId:obj[l]})).ranking))
+          const rows=lists[0].map(a=>lists.map(list=>list.find(b=>b.configId===a.configId))).filter(g=>g.every(Boolean)).map(([a,b,c])=>[h(configLabel(a.config)),a.score,b.score,c.score,.15*a.score+.35*b.score+.5*c.score]).sort((a,b)=>b[4]-a[4])
+          return edit('综合能力榜',rows.length?table(['配置','L1','L2','L3','综合'],rows.map(([n,...v])=>[n,...v.map(num)])):info('没有共同首次参评的配置'))
+        }
         if (action === 'paper') {
           const payload = { kind: obj.kind, name: obj.name };
           if (obj.kind === 'custom') {
             payload.items = fields.getAll('type').map((type, i) => ({
               type,
+              ...(obj.tier?{level:obj.tier,size:['deploy','tour','meet'].includes(type)?Number(obj.size)||undefined:undefined,scenarios:obj.tier==='L3'?Number(obj.scenarios)||undefined:undefined,real:type==='tour'&&fields.has('real'),timeScale:Number(obj.timeScale)||1,fuelScale:Number(obj.fuelScale)||1,errors:obj.errors?JSON.parse(obj.errors):undefined}:{}),
               difficulty: fields.getAll('difficulty')[i],
               count: Number(fields.getAll('count')[i]),
               bodyId: fields.getAll('itemBody')[i] || undefined,
@@ -1557,6 +1591,8 @@
           obj.configIds = fields.getAll('configIds');
           if (!obj.configIds.length && !obj.enrollment) throw Error('请选择参评配置或勾选开放报名');
           obj.limit = Number(obj.limit);
+          obj.previewLimit=Number(obj.previewLimit);
+          obj.timeBase=Number(obj.timeBase)||undefined;
           if (obj.deadline) obj.deadline = new Date(obj.deadline).toISOString();
         }
         if (action === 'publish') for (const k of Object.keys(grants)) obj[k] = fields.has(k);
@@ -1601,8 +1637,9 @@
           case 'paperId': {
             const input = e.target.form?.elements.limit;
             if (input) {
-              input.readOnly = !!data.papers.find(p=>p.id===value)?.rover;
-              if(input.readOnly)input.value=1;
+              const p=data.papers.find(p=>p.id===value)
+              input.readOnly = !!p?.rover||p?.level==='L3';
+              input.value=input.readOnly?1:p?.level?3:5;
             }
             break;
           }
@@ -1612,6 +1649,14 @@
             $('.ag-custom')
               .querySelectorAll('input')
               .forEach((el) => (el.disabled = value !== 'custom'));
+            break;
+          case 'bankFilter': bankFilter=value; render();break;
+          case 'tier':
+            for(const row of editor.querySelectorAll('.ag-item')){
+              const choices=value?data.catalog.planning:[...data.catalog.tasks,...(data.catalog.surfaceTasks||[])]
+              row.querySelector('select[name=type]').innerHTML=choices.map(t=>option(t.id,t.name)).join('')
+              row.querySelector('select[name=itemBody]').innerHTML=bodies(choices[0].id)
+            }
             break;
           case 'type':
             e.target.parentNode.querySelector('[name=itemBody]').innerHTML = bodies(value);
@@ -1652,6 +1697,10 @@
         const c = data?.configs.find((x) => x.id === id),
           p = data?.papers.find((x) => x.id === id);
         switch (action) {
+          case 'suite': {
+            const list=data.sessions.filter(x=>x.status==='closed'&&!x.extreme&&!data.papers.find(p=>p.id===x.paperId)?.rover)
+            return edit('综合能力榜 · 同一套件', ['L1','L2','L3'].map(l=>'<label>'+l+'<select required name="'+l+'">'+list.filter(x=>(x.level||'L1')===l).map(x=>option(x.id,x.name)).join('')+'</select></label>').join(''),'suite','按首次参评计算')
+          }
           case 'close':
             return closeOverlay();
           case 'cancel':

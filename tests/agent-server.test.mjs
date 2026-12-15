@@ -70,6 +70,10 @@ async function fixture(t) {
     b,
     A: client('agent', a.token),
     B: client('agent', b.token),
+    async rawMission(token,body){
+      const res=await fetch(url+'/api/agent/mission-execute',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify(body)})
+      return res.status
+    },
     get db() {
       return app.db;
     },
@@ -464,3 +468,73 @@ test('rover early hand-in keeps a failed partial route and ranks shorter complet
  assert.equal(incomplete.result.passed,false);
  assert.ok(incomplete.result.actual.meters>.45);
 });
+
+test('L2/L3 mission · real REST and MCP, restart, version, isolation, preview and hand-in',async t=>{
+ const f=await fixture(t),{A,B,a,b,admin}=f
+ await A('declare',{agree:true});await B('declare',{agree:true})
+ let serial=0
+ async function mcp(name,args){
+ const r=await A('mcp',{jsonrpc:'2.0',id:++serial,method:'tools/call',params:{name:'perigee_'+name,arguments:args}})
+ assert.ok(!r.error&&!r.result.isError,JSON.stringify(r.error||r.result.content).slice(0,220))
+ return JSON.parse(r.result.content[0].text)
+ }
+ for(let level of ['L2','L3']){
+ const {paper}=await admin('paper',{name:'mission',kind:'custom',items:[{type:'orbit',difficulty:'easy',level}]})
+ const {session}=await admin('session',{name:'run',paperId:paper.id,configIds:[a.config.id],previewLimit:1})
+ const ids={sessionId:session.id,questionId:paper.items[0].id}
+ const rr=await A('question',ids)
+ assert.ok(!rr.question.refs&&!rr.question.key)
+ const {refs}=JSON.parse(f.db.prepare('SELECT content FROM agent_questions WHERE id=?').get(ids.questionId).content)
+ await B('mission-state',ids,404)
+ await mcp('mission_preview',{...ids,plan:refs[0].plan})
+ await A('mission-preview',{...ids,plan:refs[0].plan},409)
+ if(level==='L2'){
+ let res=await mcp('submit',{...ids,requestId:'plan-01',plan:refs[0].plan})
+ assert.equal(res.attempt.result.passed,true)
+ }else{
+ let version=0
+ for(let [i,ref] of refs.entries()){
+ if(i)version=(await mcp('mission_next_scenario',{...ids,requestId:'next'+i,version})).version
+ for(let command of ref.plan){
+ let args={...ids,requestId:'cmd'+version,version,command}
+ let name=({burn:'execute',finish:'finish',advance:'advance'})[command.op]
+ let r=await mcp('mission_'+name,args)
+ if(version===0){
+ await f.restart()
+ assert.deepEqual(await A('mission-execute',args),r)
+ await A('mission-execute',{...args,requestId:'outdated'},409)
+ }
+ version=r.version
+ }
+ }
+ const report=await mcp('mission_report',ids)
+ assert.equal(report.results.length,3)
+ assert.ok(report.results.every(x=>x.passed))
+ assert.ok((await mcp('mission_history',ids)).history.length>3)
+ }
+ const r=await A('finish',{sessionId:ids.sessionId})
+ assert.equal(r.participant.passed,1)
+ assert.equal(r.participant.quality,100)
+ const play=await admin('replay',{attemptId:r.participant.questions[0].attempts[0].id})
+ assert.equal(play.replay.type,'planning')
+ await A('mission-execute',{...ids,requestId:'closed',version:0,command:{op:'finish'}},409)
+ }
+})
+
+test('two writers compete at one version, interrupted run freezes with no retroactive credit',async t=>{
+ const f=await fixture(t),{admin,a,A}=f
+ await A('declare',{agree:true})
+ const {paper}=await admin('paper',{kind:'custom',name:'race',items:[{type:'orbit',difficulty:'easy',level:'L3'}]})
+ const {session}=await admin('session',{paperId:paper.id,name:'race',configIds:[a.config.id],previewLimit:0})
+ const ids={sessionId:session.id,questionId:paper.items[0].id}
+ await A('question',ids)
+ await A('mission-preview',{...ids,plan:[]},409)
+ const settled=await Promise.all([0,1].map(i=>f.rawMission(a.token,{...ids,version:0,requestId:'race'+i,command:{op:'burn',dv:[0,10,0]}})))
+ assert.deepEqual(settled.sort(),[200,409])
+ assert.equal((await A('mission-state',ids)).state.shots,1)
+ const result=await A('finish',{sessionId:session.id})
+ assert.equal(result.participant.score,0)
+ assert.equal(result.participant.questions[0].attempts[0].result.reason,'交卷前未完成场景')
+ const archived=JSON.parse(f.db.prepare('SELECT snapshot FROM mission_grades WHERE session=?').get(session.id).snapshot)
+ assert.deepEqual(archived,result.participant)
+})

@@ -3312,6 +3312,7 @@ lucide/dist/esm/lucide.js:
 <dialog id="missionPicker" aria-labelledby="pickerTitle">
   <div class="pickerTop">
     <div class="between"><h2 id="pickerTitle">选择实训场景<small id="missionCount" aria-live="polite"></small></h2><button id="dismissPicker" aria-label="关闭场景库">×</button></div>
+    <button id="openOrbitLab" style="border:1px solid #386699;background:#10294b;color:#a1d9ff;border-radius:8px;padding:9px 14px;cursor:pointer">综合任务规划　·　L2 / L3</button>
     <button id="openRover" style="background:#133339;color:#88f2da;border:1px solid #31756c;border-radius:8px;padding:8px 14px;margin:6px 0;cursor:pointer">☾　月面巡视器探测　·　嫦娥三号玉兔号　→</button>
     <div id="missionFilters" role="group" aria-label="按任务分类"></div>
   </div>
@@ -19789,5 +19790,1902 @@ document.getElementById('openRover').onclick = () => {
 
 })();
 </script>
-<!-- CE3 END --></body>
+<!-- CE3 END --><!-- ORBIT-LAB -->
+<dialog id="orbitLab">
+<style>
+#orbitLab{background:#07111e;color:#dcecf7;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;border:none;padding:0;font:14px/1.55 system-ui,sans-serif;--edge:#243749;--glow:#5aead1;color-scheme:dark}
+#orbitLab *{box-sizing:border-box}
+#orbitLab .ol-head,#orbitLab .ol-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#orbitLab .ol-head{padding:14px 18px;background:#0d1b2b;border-bottom:1px solid var(--edge)}
+#orbitLab .ol-head b{letter-spacing:1px;font-size:17px;margin-right:12px}
+#orbitLab .ol-cols{display:grid;grid-template-columns:minmax(230px,20%) minmax(360px,1fr) minmax(300px,26%);height:calc(100% - 67px)}
+#orbitLab section{min-width:0;overflow:auto;padding:14px;border-right:1px solid var(--edge);scrollbar-width:thin}
+#orbitLab h3,#orbitLab summary{margin:0 0 12px;color:#b3c9db;font-size:13px;letter-spacing:.6px;font-weight:600;cursor:pointer}
+#orbitLab hr{border:0;border-top:1px solid var(--edge);margin:16px 0}
+#orbitLab button,#orbitLab select,#orbitLab input:not([type=range]),#orbitLab textarea{border-radius:6px;background:#102237;border:1px solid #31495f;color:inherit;font:inherit;font-size:13px;padding:7px 9px;min-width:0;width:auto;max-width:100%;height:auto}
+#orbitLab button{cursor:pointer}
+#orbitLab button:hover{background:#234663}
+#orbitLab button:disabled{opacity:.45;cursor:default}
+#orbitLab button.go{background:#5aead1;color:#042323;border-color:#5aead1;font-weight:650}
+#orbitLab pre,#orbitLab textarea{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.65 ui-monospace,monospace;width:100%;margin:6px 0;color:#c6daed;tab-size:2}
+#orbitLab label,#orbitLab small{font-size:12px;color:#9fb6cb;display:block}
+#orbitLab input[type=number]{width:80px}
+#orbitLab input[type=range]{width:100%;accent-color:var(--glow)}
+#orbitLab .ol-main{background:#050d18}
+#orbitLab .ol-stage{height:clamp(260px,46vh,680px);position:relative}
+#orbitLab canvas{width:100%;height:100%;display:block;position:static;touch-action:none;cursor:grab}
+#orbitLab .ol-kpi{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;border-bottom:1px solid var(--edge);padding:5px 0 12px}
+#orbitLab .ol-kpi strong{display:block;font:500 18px/1.6 ui-monospace,monospace}
+#orbitLab .ol-kpi span,#orbitLab #ol-msg{color:var(--glow)}
+#orbitLab #ol-msg{margin:12px 0;max-height:110px;overflow:auto;white-space:pre-wrap}
+#orbitLab #ol-log button{width:100%;text-align:left;margin-bottom:5px;font-variant-numeric:tabular-nums}
+#orbitLab #ol-log .done{color:#9ab1c6}
+#orbitLab #ol-log .selected{border-color:var(--glow)}
+#orbitLab .ol-line{display:flex;align-items:center;justify-content:space-between;margin:6px 0}
+#orbitLab #ol-path{max-height:270px;overflow:auto}
+#orbitLab .ol-tip{color:#f7c471}
+#orbitLab details{margin:12px 0}
+#orbitLab .ol-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+@media(max-width:970px){#orbitLab .ol-cols{display:flex;height:auto;flex-direction:column}#orbitLab .ol-main{order:-1}#orbitLab section{overflow:visible}#orbitLab .ol-head{padding:8px}#orbitLab .ol-stage{height:35vh}}
+</style>
+<header class="ol-head"><b>近地点　/　综合任务规划</b>
+<select id="ol-level" aria-label="评测层级"><option value="L2">L2　综合规划</option><option value="L3">L3　自主决策</option></select>
+<select id="ol-type" aria-label="任务类型"></select><select id="ol-diff" aria-label="难度"><option value="easy">简单</option><option value="medium">中等</option><option value="hard">困难</option></select>
+<button id="ol-new" class="go">生成任务</button><button id="ol-reset">重来</button>
+<button id="ol-close" style="margin-left:auto">关闭 ×</button></header>
+<div class="ol-cols">
+<section>
+<h3>01　任务与目标</h3>
+<div id="ol-title"></div><div id="ol-goal"></div>
+<details><summary>物理参数与目标清单</summary><pre id="ol-spec"></pre></details>
+<details><summary>生成设置与极限挑战</summary>
+<label>题号 <input id="ol-seed" type="number" value="1234"></label>
+<label><input type="checkbox" id="ol-real"> 真实行星近似星历（巡访）</label>
+<div class="ol-pair"><label>目标 / 星数<input id="ol-size" type="number" placeholder="默认"></label><label>场景数<input id="ol-count" type="number" placeholder="默认"></label>
+<label>燃料倍率<input id="ol-fuel" type="number" value="1" step=".1"></label><label>时间倍率<input id="ol-time" type="number" value="1" step=".1"></label></div>
+<small class="ol-tip">大规模星座、多场景及长航时计算可能需要较长时间。</small></details>
+<hr><h3>02　飞行状态</h3>
+<pre id="ol-state"></pre>
+<details><summary>各星状态与轨道根数</summary><pre id="ol-el"></pre></details>
+<hr><h3>03　训练档案 · 本机</h3>
+<div class="ol-row"><input aria-label="方案名称" id="ol-name" placeholder="存档名称" size="12"><button id="ol-save">保存副本</button></div>
+<select id="ol-slots" style="width:100%;margin:8px 0" aria-label="存档"></select>
+<div class="ol-row"><button id="ol-load">恢复</button><button id="ol-compare">叠加比较</button><button id="ol-export">导出</button><button id="ol-import">导入</button><input type="file" id="ol-file" accept=".json" hidden></div>
+<small id="ol-saved"></small>
+</section>
+<section class="ol-main">
+<div class="ol-kpi" id="ol-kpi"></div>
+<div class="ol-stage"><canvas id="ol-sky" aria-label="三维轨迹，可拖动旋转"></canvas></div>
+<div class="ol-row"><span style="color:#5aead1">━ 实际</span><span style="color:#ffc472">┄ 预测</span><span style="color:#bd98ff" id="ol-overlay">━ 对比</span><small>拖动旋转 · 滚轮缩放</small><button id="ol-fit">居中</button></div>
+<input id="ol-slider" type="range" min="0" max="1000" value="1000" aria-label="轨迹回放">
+<div class="ol-line"><button id="ol-play">▶ 回放</button><small id="ol-epoch"></small><button id="ol-ref">叠加基准</button></div>
+<div id="ol-msg" role="status"></div>
+<div id="ol-report"></div>
+<details><summary>执行明细 · 指令与偏差</summary><pre id="ol-audit"></pre></details>
+</section>
+<section>
+<h3>04　阶段与机动时间轴</h3>
+<div class="ol-row" id="ol-buttons"><button id="ol-preview">预演</button><button id="ol-step" class="go">执行一步</button><button id="ol-end">结束</button><button id="ol-batch">批量试飞</button><button id="ol-next">下一场景</button></div>
+<div id="ol-path"><div id="ol-log"></div></div>
+<div class="ol-row" id="ol-branchbar"><button id="ol-branch">从所选节点分支</button><button id="ol-delete">移除所选</button></div>
+<div id="ol-edit">
+<hr>
+<div class="ol-row"><select id="ol-op" aria-label="指令"><option value="burn">点火</option><option value="advance">推进至时刻</option><option value="coast">滑行</option><option value="peri">近地点</option><option value="apo">远地点</option><option value="moonPeri">近月点</option><option value="release">释放</option><option value="visit">访问</option><option value="finish">结束</option></select><input id="ol-id" aria-label="目标编号" type="number" min="0" value="0"><button id="ol-add">加入计划</button></div>
+<label id="ol-valueLabel" for="ol-value">惯性 Δv（x, y, z）m/s</label>
+<input id="ol-value" value="0, 0, 0" style="width:100%">
+<details open><summary>编辑待执行指令 · 每行一条</summary>
+<textarea spellcheck="false" id="ol-plan" rows="5" aria-label="机动计划"></textarea></details>
+<div class="ol-row"><button id="ol-example">载入基准方案</button><button id="ol-clear">清空计划</button></div>
+<hr><details id="ol-tools"><summary>辅助计算工具</summary>
+<select id="ol-tool" aria-label="计算工具"><option>霍曼转移</option><option>兰伯特转移</option><option>轨道预报</option><option>发射窗口</option><option>轨道根数</option><option>根数转状态</option><option>速度修正</option><option>燃料预算</option></select><label id="ol-hint" for="ol-args"></label>
+<input id="ol-args" style="width:100%">
+<div class="ol-row"><button id="ol-solve">计算</button><button id="ol-apply">写入计划</button></div><pre id="ol-answer"></pre></details>
+</div></section></div></dialog>
+
+<script>
+;(()=>{
+// km, s, kg. Inertial velocities in km/s, commanded impulses in m/s.
+const OrbitLab = (() => {
+  const { abs, sqrt, sin, cos, sinh, cosh, atan2, PI, min, max } = Math;
+  const tau = 2 * PI,
+    D = PI / 180,
+    E = 398600.4418,
+    R = 6378.137,
+    L = 4902.8,
+    LD = 384400,
+    LR = 1737.4,
+    W = sqrt((E + L) / LD ** 3),
+    Sun = 132712440018,
+    AU = 149597870.7,
+    day = 86400;
+  const version = 'planning-1.0',
+    names = {
+      orbit: '多约束轨道转移',
+      meet: '多目标交会',
+      capture: '地月转移与捕获',
+      return: '绕月自由返回',
+      deploy: '多阶段星座部署',
+      tour: '多天体巡访',
+    };
+  const levels = ['easy', 'medium', 'hard'],
+    zero = () => [0, 0, 0],
+    copy = structuredClone;
+  const add = (a, b, k = 1) => a.map((x, i) => x + k * b[i]),
+    sub = (a, b) => add(a, b, -1),
+    mul = (a, k) => a.map((x) => x * k),
+    dot = (a, b) => a.reduce((n, x, i) => n + x * b[i], 0),
+    norm = (a) => Math.hypot(...a),
+    unit = (a) => mul(a, 1 / norm(a)),
+    cross = ([a, b, c], [x, y, z]) => [b * z - c * y, c * x - a * z, a * y - b * x],
+    dist = (a, b) => norm(sub(a, b)),
+    wrap = (x) => atan2(sin(x), cos(x));
+  const circular = (r, mu = E) => sqrt(mu / r),
+    period = (r, mu = E) => (tau * r) / circular(r, mu);
+  const vec = (a) => Array.isArray(a) && a.length === 3 && a.every(Number.isFinite);
+  function check(test, msg = '指令或参数无效') {
+    if (!test) throw Object.assign(Error(msg), { statusCode: 400, code: 'INVALID_INPUT' });
+  }
+  function rng(seed) {
+    let n = seed | 0;
+    return () => (n = (Math.imul(n, 1664525) + 1013904223) >>> 0) / 4294967296;
+  }
+  function elements({ r, v }, mu = E) {
+    const h = cross(r, v),
+      eVec = sub(mul(cross(v, h), 1 / mu), unit(r)),
+      e = norm(eVec),
+      a = 1 / (2 / norm(r) - dot(v, v) / mu),
+      node = [-h[1], h[0], 0],
+      N = norm(node) > 1e-9 ? unit(node) : [1, 0, 0];
+    const angle = (u, v) => atan2(dot(cross(u, v), unit(h)), dot(u, v)) / D;
+    return {
+      a,
+      e,
+      inc: atan2(Math.hypot(h[0], h[1]), h[2]) / D,
+      raan: atan2(N[1], N[0]) / D,
+      arg: e > 1e-9 ? angle(N, eVec) : 0,
+      nu: angle(e > 1e-9 ? eVec : N, r),
+      rp: dot(h, h) / mu / (1 + e),
+      ra: e < 1 ? a * (1 + e) : null,
+    };
+  }
+  function cart({ a, e = 0, inc = 0, raan = 0, arg = 0, nu = 0 }, mu = E) {
+    const i = inc * D,
+      n = raan * D,
+      f = nu * D,
+      u = f + arg * D,
+      p = a * (1 - e * e),
+      x = [cos(n), sin(n), 0],
+      y = [-sin(n) * cos(i), cos(n) * cos(i), sin(i)];
+    check(p > 0 && 1 + e * cos(f) > 0);
+    return {
+      r: mul(add(mul(x, cos(u)), y, sin(u)), p / (1 + e * cos(f))),
+      v: mul(add(mul(x, -sin(u) - e * sin(arg * D)), y, cos(u) + e * cos(arg * D)), sqrt(mu / p)),
+    };
+  }
+  function stump(z) {
+    if (abs(z) < 1e-5) return [0.5 - z / 24 + (z * z) / 720, 1 / 6 - z / 120 + (z * z) / 5040];
+    const u = sqrt(abs(z));
+    return z > 0 ? [(1 - cos(u)) / z, (1 - sin(u) / u) / z] : [(1 - cosh(u)) / z, (1 - sinh(u) / u) / z];
+  }
+  // Universal Kepler equation. Safeguarded root on the increasing time branch.
+  function propagate({ r, v }, dt, mu = E) {
+    if (!dt) return { r: r.slice(), v: v.slice() };
+    if (dt < 0) {
+      let p = propagate({ r, v: mul(v, -1) }, -dt, mu);
+      return { r: p.r, v: mul(p.v, -1) };
+    }
+    const r0 = norm(r),
+      u = sqrt(mu),
+      k = dot(r, v) / u,
+      a = 2 / r0 - dot(v, v) / mu;
+    if (a > 0) dt %= period(1 / a, mu);
+    let x = a > 0 ? a * u * dt : Math.min(1, (u * dt) / r0),
+      lo = 0,
+      hi = Infinity;
+    for (let i = 0; i < 95; i++) {
+      const [C, S] = stump(a * x * x),
+        f = k * x * x * C + (1 - a * r0) * x ** 3 * S + r0 * x - u * dt,
+        df = k * x * (1 - a * x * x * S) + (1 - a * r0) * x * x * C + r0;
+      if (abs(f) < 1e-11 * max(1, u * dt) || hi - lo < 1e-11) {
+        const y = add(mul(r, 1 - (x * x * C) / r0), v, dt - (x ** 3 * S) / u);
+        return {
+          r: y,
+          v: add(mul(r, (u * x * (a * x * x * S - 1)) / (norm(y) * r0)), v, 1 - (x * x * C) / norm(y)),
+        };
+      }
+      if (f > 0 || !Number.isFinite(f)) hi = x;
+      else lo = x;
+      let nx = x - f / df;
+      x = nx > lo && nx < hi ? nx : Number.isFinite(hi) ? (lo + hi) / 2 : x * 2;
+    }
+    check(false, '轨道传播未收敛');
+  }
+  function lambert(r, b, dt, mu = E, long = false) {
+    const x = norm(r),
+      y = norm(b),
+      A = (long ? -1 : 1) * sqrt(max(0, x * y + dot(r, b)));
+    check(dt > 0 && abs(A) > 1e-6, '转移时间或几何退化');
+    let l = -4 * tau * tau,
+      h = tau * tau;
+    for (let i = 0; i < 85; i++) {
+      const z = (l + h) / 2,
+        [C, S] = stump(z),
+        Y = x + y + (A * (z * S - 1)) / sqrt(C);
+      if (Y <= 0) {
+        l = z;
+        continue;
+      }
+      const t = ((Y / C) ** 1.5 * S + A * sqrt(Y)) / sqrt(mu);
+      if (abs(t - dt) < max(1e-7, dt * 1e-11)) {
+        const g = A * sqrt(Y / mu);
+        return { v: mul(sub(b, mul(r, 1 - Y / x)), 1 / g), end: mul(sub(mul(b, 1 - Y / y), r), 1 / g) };
+      }
+      if (t > dt) h = z;
+      else l = z;
+    }
+    check(false, '该转移支路无解');
+  }
+  function hohmann(a, b, mu = E) {
+    return {
+      dv1: 1000 * circular(a, mu) * (sqrt((2 * b) / (a + b)) - 1),
+      dv2: 1000 * circular(b, mu) * (1 - sqrt((2 * a) / (a + b))),
+      time: period((a + b) / 2, mu) / 2,
+    };
+  }
+  function moon(q, t) {
+    let a = q.phase + t * W;
+    return { r: [LD * cos(a), LD * sin(a), 0], v: [-W * LD * sin(a), W * LD * cos(a), 0] };
+  }
+  function rel(p, m) {
+    return { r: sub(p.r, m.r), v: sub(p.v, m.v) };
+  }
+  function gravity(r, mu) {
+    return mul(r, -mu / norm(r) ** 3);
+  }
+  function accel(q, r, t) {
+    let a = gravity(r, q.mu);
+    if (q.lunar) {
+      let m = moon(q, t).r;
+      a = add(add(a, gravity(m, L)), gravity(sub(r, m), L));
+    }
+    if (q.j2) {
+      let k = 5 * (r[2] / norm(r)) ** 2;
+      a = add(
+        a,
+        mul(
+          r.map((x, i) => x * (k - (i === 2 ? 3 : 1))),
+          (1.5 * E * 0.00108262668 * R ** 2) / norm(r) ** 5,
+        ),
+      );
+    }
+    return a;
+  }
+  function step(q, p, t, h) {
+    if (!q.lunar && !q.j2) return propagate(p, h, q.mu);
+    const { r, v } = p,
+      a = accel(q, r, t),
+      vb = add(v, a, h / 2),
+      b = accel(q, add(r, v, h / 2), t + h / 2),
+      vc = add(v, b, h / 2),
+      c = accel(q, add(r, vb, h / 2), t + h / 2),
+      vd = add(v, c, h),
+      d = accel(q, add(r, vc, h), t + h);
+    return {
+      r: add(r, add(add(v, vd), add(vb, vc), 2), h / 6),
+      v: add(v, add(add(a, d), add(b, c), 2), h / 6),
+    };
+  }
+  function radial(p) {
+    return dot(p.r, p.v);
+  }
+  function advance(q, p, t, end, event, trace) {
+    let near = Infinity,
+      far = 0,
+      n = 0,
+      peri = null,
+      entry = null,
+      reason = '';
+    while (t < end - 1e-8) {
+      check(++n < 90000, '推进过长，请分段');
+      let m = q.lunar ? rel(p, moon(q, t)) : null;
+      let h = min(
+        end - t,
+        q.lunar
+          ? min(360, 0.014 * sqrt(norm(p.r) ** 3 / E), 0.014 * sqrt(norm(m.r) ** 3 / L))
+          : q.j2
+            ? 12
+            : q.mu === Sun
+              ? min(15 * day, 0.09 * sqrt(norm(p.r) ** 3 / Sun))
+              : 60,
+      );
+      let b = step(q, p, t, h);
+      function root(fn) {
+        let l = 0,
+          u = h;
+        for (let j = 0; j < 34; j++) {
+          let mid = (l + u) / 2;
+          if (fn(step(q, p, t, mid), t + mid)) u = mid;
+          else l = mid;
+        }
+        h = u;
+        b = step(q, p, t, h);
+      }
+      let stop = false;
+      if (m && radial(m) < 0 && radial(rel(b, moon(q, t + h))) >= 0 && norm(m.r) < 70000) {
+        root((v, time) => radial(rel(v, moon(q, time))) >= 0);
+        peri = { t: t + h, alt: norm(sub(b.r, moon(q, t + h).r)) - LR };
+        if (event === 'moonPeri') stop = true;
+      }
+      if (q.type === 'return' && norm(b.r) <= R + 120 && radial(b) < 0) {
+        root((v) => norm(v.r) <= R + 120);
+        entry = atan2(radial(b), norm(cross(b.r, b.v))) / D;
+        stop = true;
+      } else if (event === 'peri' || event === 'apo') {
+        const sign = event === 'peri' ? 1 : -1;
+        if (sign * radial(p) < -1e-8 && sign * radial(b) >= 0) {
+          root((v) => sign * radial(v) >= 0);
+          stop = true;
+        }
+      }
+      t += h;
+      p = b;
+      near = min(near, norm(p.r));
+      far = max(far, norm(p.r));
+      if (near < q.floor - 1e-4 || far > q.ceiling) reason = '超出安全高度范围';
+      if (m && norm(sub(p.r, moon(q, t).r)) < LR + 30) reason = '月面安全高度不足';
+      if (trace) trace(t, p);
+      if (stop || reason) break;
+    }
+    return { r: p.r, v: p.v, t, peri, entry, reason };
+  }
+
+  // Mean elements at J2000 and secular longitude rates (degrees / century).
+  // JPL approximate planetary positions: https://ssd.jpl.nasa.gov/planets/approx_pos.html
+  const planets = [
+    ['地球', 1.00000261, 0.01671123, -0.00001531, 100.46457166, 102.93768193, 0, 35999.37244981, E, R],
+    [
+      '金星',
+      0.72333566,
+      0.00677672,
+      3.39467605,
+      181.9790995,
+      131.60246718,
+      76.67984255,
+      58517.81538729,
+      324859,
+      6052,
+    ],
+    [
+      '火星',
+      1.52371034,
+      0.0933941,
+      1.84969142,
+      -4.55343205,
+      -23.94362959,
+      49.55953891,
+      19140.30268499,
+      42828,
+      3396,
+    ],
+    [
+      '水星',
+      0.38709927,
+      0.20563593,
+      7.00497902,
+      252.2503235,
+      77.45779628,
+      48.33076593,
+      149472.67411175,
+      22032,
+      2440,
+    ],
+    ['木星', 5.202887, 0.048386, 1.3044, 34.39644, 14.72848, 100.4739, 3034.746, 126686534, 71492],
+    ['土星', 9.536676, 0.053862, 2.48599, 49.95424, 92.59888, 113.66242, 1222.493, 37931187, 60268],
+    ['天王星', 19.189165, 0.047257, 0.77264, 313.2381, 170.9543, 74.01693, 428.482, 5793939, 25559],
+    ['海王星', 30.06992, 0.00859, 1.77004, -55.12, 44.9648, 131.784, 218.459, 6836529, 24764],
+  ];
+  function planet(i, days) {
+    let [name, a, e, inc, l, w, raan, rate, gm, radius] = planets[i],
+      M = (l + (rate * days) / 36525 - w) * D,
+      F = M;
+    for (let k = 0; k < 10; k++) F -= (F - e * sin(F) - M) / (1 - e * cos(F));
+    return {
+      name,
+      gm,
+      radius,
+      ...cart(
+        { a: a * AU, e, inc, raan, arg: w - raan, nu: atan2(sqrt(1 - e * e) * sin(F), cos(F) - e) / D },
+        Sun,
+      ),
+    };
+  }
+  function build({
+    type,
+    level = 'L2',
+    difficulty = 'easy',
+    size,
+    scenarios,
+    real = false,
+    fuelScale = 1,
+    timeScale = 1,
+    seed = 1,
+    errors = {},
+  }) {
+    check(size == null || ['deploy', 'meet', 'tour'].includes(type), '此类任务不使用自定义星数');
+    check(!scenarios || level === 'L3', '仅 L3 允许设置扰动场景数');
+    check(!real || type === 'tour', '真实星历仅用于巡访');
+    check(
+      errors &&
+        typeof errors === 'object' &&
+        !Array.isArray(errors) &&
+        Object.keys(errors).every((k) =>
+          ['positionKm', 'magnitude', 'directionDeg', 'delaySec', 'deadlineFraction'].includes(k),
+        ),
+      '扰动设置无效',
+    );
+    const d = levels.indexOf(difficulty),
+      random = rng(seed),
+      pick = (a) => a[d],
+      tour = type === 'tour',
+      lunar = ['capture', 'return'].includes(type);
+    check(
+      Object.hasOwn(names, type) &&
+        d >= 0 &&
+        ['L2', 'L3'].includes(level) &&
+        Number.isInteger(seed) &&
+        typeof real === 'boolean',
+      '任务规格无效',
+    );
+    check([fuelScale, timeScale].every((x) => x > 0 && x <= 10 && Number.isFinite(x)));
+    let q = {
+      type,
+      level,
+      difficulty,
+      d,
+      version,
+      real: tour && real,
+      count: level === 'L3' ? (scenarios ?? pick([3, 5, 10])) : 1,
+      extreme: !!size || !!scenarios || timeScale !== 1 || fuelScale !== 1,
+      mu: tour ? Sun : E,
+      isp: tour ? (real ? 7000 : 2000) : 450,
+      mass: 1000,
+      fuel: 990,
+      targets: [],
+      floor: tour ? 0.08 * AU : R + (type === 'return' ? 119 : 150),
+      ceiling: tour ? 70 * AU : 1e6,
+      lunar,
+      deadline: 10 * day,
+      objective: 'cost',
+      initial: cart({ a: R + 400 }),
+      errors: {
+        positionKm: lunar ? 0.00003 : 0.02,
+        magnitude: lunar ? 0.000000015 : 0.000015,
+        directionDeg: lunar ? 0.0000003 : 0.0004,
+        delaySec: lunar ? 0.00002 : 0.002,
+        deadlineFraction: 0.02,
+        ...errors,
+      },
+    };
+    check(
+      q.count >= 1 &&
+        q.count <= 100 &&
+        Number.isInteger(q.count) &&
+        Object.values(q.errors).every((x) => Number.isFinite(x) && x >= 0) &&
+        q.errors.deadlineFraction < 0.8 &&
+        q.errors.magnitude < 1,
+      '扰动设置无效',
+    );
+    if (lunar && d > 0) {
+      Object.assign(
+        q.errors,
+        { positionKm: 0.01, magnitude: 0.00004, directionDeg: 0.0008, delaySec: 0.02 },
+        errors,
+      );
+    }
+    const base = R + 650 + random() * 300,
+      T = period(base);
+    if (type === 'orbit') {
+      q.initial = cart({ a: base, inc: 10, nu: d ? 30 : 0 });
+      q.j2 = d === 2;
+      let high = base + 500 + random() * 900,
+        half = hohmann(base, high).time;
+      const mid = advance(
+        q,
+        { r: q.initial.r, v: mul(unit(q.initial.v), circular(base) + hohmann(base, high).dv1 / 1000) },
+        0,
+        half,
+      );
+      const goal = cart({
+        a: high + (d ? 130 : 0),
+        e: d ? 130 / (high + 130) : 0,
+        inc: 15 + d * 4 + random() * 3,
+        raan: d ? 3 + d : 0,
+        nu: 180,
+      });
+      // Terminal velocity is tangent to the transfer arrival radius.
+      const p = unit(mid.r),
+        h = unit(cross(goal.r, goal.v));
+      const v = mul(unit(cross(h, p)), circular(norm(mid.r)) * sqrt(1 + (d ? 0.035 : 0)));
+      q.target = { r: mid.r, v };
+      q.goal = elements(q.target);
+      q.arrival = half;
+      q.deadline = 2 * half;
+      q.tol = pick([35, 18, 8]);
+      q.ceiling = high + 1800;
+    } else if (lunar) {
+      q.phase = (129.9568 + 0.035 * random()) * D;
+      q.deadline = type === 'return' ? 9 * day : 5 * day;
+      q.goal =
+        type === 'return'
+          ? { alt: [100, 3000], angle: -6.5, tol: pick([2, 1, 0.4]), correction: pick([0, 100, 25]) }
+          : {
+              alt: 170 + 60 * random(),
+              tol: pick([50, 20, 8]),
+              inc: d === 2 ? 165 : 180,
+              window: d ? [2 * day, 4.95 * day] : [0, 5 * day],
+            };
+    } else if (type === 'deploy') {
+      const n = size ?? pick([4, 8, 12 + 2 * Math.floor(random() * 7)]);
+      check(Number.isInteger(n) && n >= 2 && n <= 80);
+      q.initial = cart({ a: base });
+      q.period = T;
+      q.radius = base;
+      q.planes = pick([1, 2, 3]);
+      q.separation = 0.05;
+      q.deadline = T * (n + 22);
+      q.targets = Array.from({ length: n }, (_, i) => ({
+        name: 'S' + (i + 1),
+        inc: (i % q.planes) * 1.5,
+        phase: (-(i + 0.38) * 360) / n,
+      }));
+    } else {
+      q.objective = 'gain';
+      let n = size ?? pick(tour ? [3, 8, 20 + Math.floor(random() * 31)] : [3, 6, 12]);
+      check(Number.isInteger(n) && n >= 2 && n <= 120);
+      q.required = min(n, pick(tour ? [2, 3, min(10, Math.floor(n / 4))] : [2, 4, 6]));
+      q.epoch = 9500 + Math.floor(random() * 2000);
+      q.initial = real && tour ? planet(0, q.epoch) : cart({ a: tour ? AU : base }, q.mu);
+      const stepTime = tour ? (real ? 180 : 108) * day : T * 0.32;
+      let time = 0;
+      for (let i = 0; i < n; i++) {
+        const index = (i + 1) % 8;
+        let target;
+        if (tour && real) {
+          target = planet(index, q.epoch);
+          time += day * [210, 150, 220, 165, 900, 3000, 9400, 21000][index];
+        } else {
+          time += stepTime * (0.93 + 0.14 * random());
+          const delta = random() - 0.5;
+          target = cart(
+            {
+              a: (tour ? AU : base) * (1 + delta * (tour ? 0.035 : 0.009)),
+              nu: delta * (tour ? 1 : 2),
+              inc: random() * (tour ? 0.5 : 0.7),
+            },
+            q.mu,
+          );
+        }
+        q.targets.push({
+          ...target,
+          name: target.name ?? (tour ? 'A' : 'T') + (i + 1),
+          mode: tour && real ? 'flyby' : 'match',
+          value: 10 + Math.floor(random() * 90),
+          time,
+          window: stepTime * 0.45,
+          distance: tour ? (real ? 200000 : 5000) : 1.5,
+          speed: tour ? 0.002 : 0.004,
+        });
+      }
+      q.deadline = q.targets.at(-1).time + stepTime;
+    }
+    q.deadline *= timeScale;
+    return q;
+  }
+  function noise(key, index, kind, i) {
+    if (!key) return 0;
+    // Counter-based draws: observation queries and replay do not advance the sequence.
+    let n = (key ^ Math.imul(index + 3, 73428767) ^ Math.imul(i + 9, 910369) ^ (kind * 60167)) >>> 0;
+    n = Math.imul(n ^ (n >>> 16), 0x7feb352d);
+    n = Math.imul(n ^ (n >>> 15), 0x846ca68b);
+    return ((n ^ (n >>> 16)) >>> 0) / 2147483648 - 1;
+  }
+  function start(q) {
+    return {
+      ...copy(q.initial),
+      t: 0,
+      deadline: q.deadline,
+      used: 0,
+      shots: 0,
+      visited: [],
+      gain: 0,
+      craft: [],
+      closest: null,
+      reason: '',
+      done: false,
+      correction: 0,
+      event: null,
+      entry: null,
+      peri: null,
+    };
+  }
+  function targetAt(q, i, t, s) {
+    const target = q.targets[i];
+    if (q.type === 'deploy')
+      return cart({ a: q.radius, inc: target.inc, nu: target.phase + (360 * t) / q.period });
+    let p = propagate(target, t, q.mu);
+    if (s?.event?.index === i) p.r = add(p.r, s.event.offset);
+    return p;
+  }
+  function snapshot(q, s) {
+    let p = q.type === 'capture' ? rel(s, moon(q, s.t)) : s;
+    return {
+      ...s,
+      elements: elements(p, q.type === 'capture' ? L : q.mu),
+      remaining: q.type === 'deploy' ? q.fuel * q.targets.length - s.used : q.fuel - s.used,
+      timeLeft: s.deadline - s.t,
+    };
+  }
+  function run(q, state, cmd, key = 0, index = 0, trace) {
+    const s = copy(state),
+      { op } = cmd ?? {},
+      err = q.errors,
+      N = (kind, i = 0) => noise(key, index, kind, i);
+    check(!s.done, '任务已结束');
+    check(cmd && typeof cmd === 'object' && !Array.isArray(cmd));
+    if (op === 'advance')
+      check(
+        (cmd.at === undefined && cmd.event) || (Number.isFinite(cmd.at) && cmd.at > s.t),
+        '推进时刻必须晚于当前时刻',
+      );
+    if (op === 'coast') check(Number.isFinite(cmd.dt) && cmd.dt > 0, '时长必须为正');
+    if (!s.started && key) {
+      s.r = add(
+        s.r,
+        [0, 1, 2].map((i) => N(1, i) * err.positionKm),
+      );
+    }
+    s.started = true;
+    const fail = (m) => {
+      s.reason = m;
+      s.done = true;
+    };
+    function move(to, event) {
+      check(Number.isFinite(to) && to >= s.t, '目标时间无效');
+      const trigger = key && !s.event ? q.deadline * (0.12 + 0.06 * N(2)) : Infinity;
+      let end = min(to, s.deadline, trigger);
+      if (q.type === 'deploy') {
+        for (let t = s.t; t < end - 1e-6; ) {
+          const dt = min(end - t, 90);
+          t += dt;
+          for (let i = 0; i < s.craft.length; i++) {
+            const c = s.craft[i],
+              p = propagate(c, dt);
+            if (norm(p.r) < q.floor) fail('卫星低于安全高度');
+            for (let j = 0; j < i; j++) {
+              const a = s.craft[j],
+                u = sub(p.r, a.r),
+                v = sub(p.v, a.v);
+              const d = norm(add(u, v, max(-dt, min(0, -dot(u, v) / max(1e-16, dot(v, v))))));
+              s.closest = min(s.closest ?? Infinity, d);
+              if (d < q.separation) fail('星间距离不足');
+            }
+            Object.assign(c, p);
+          }
+          Object.assign(s, propagate(s, dt));
+          s.t = t;
+          trace?.(t, s);
+          if (s.done) break;
+        }
+      } else {
+        const p = advance(q, s, s.t, end, event, trace);
+        s.t = p.t;
+        s.r = p.r;
+        s.v = p.v;
+        if (p.peri && !s.peri) s.peri = p.peri;
+        if (p.entry != null) {
+          s.entry = p.entry;
+          s.done = true;
+        }
+        if (p.reason) fail(p.reason);
+      }
+      if (!s.done && s.t >= trigger - 1e-6 && Number.isFinite(trigger)) {
+        s.deadline *= 1 - (err.deadlineFraction * (1 + N(3))) / 2;
+        s.event = { t: s.t, deadline: s.deadline };
+        if (q.type === 'meet')
+          Object.assign(s.event, {
+            index: min(q.targets.length - 1, s.visited.length + 1),
+            offset: [0.1 * N(4), 0.2 * N(5), 0],
+          });
+        return false;
+      }
+      return !s.done;
+    }
+    if (op === 'finish') s.done = true;
+    else if (op === 'coast' || op === 'advance') {
+      check(
+        !s.entry &&
+          ['peri', 'apo', 'moonPeri', undefined].includes(cmd.event) &&
+          (!cmd.event || q.type !== 'deploy') &&
+          (cmd.event !== 'moonPeri' || q.lunar),
+      );
+      move(op === 'coast' ? s.t + cmd.dt : (cmd.at ?? s.deadline), cmd.event);
+    } else if (op === 'burn') {
+      check(vec(cmd.dv) && norm(cmd.dv) > 0 && norm(cmd.dv) <= 300000, 'dv 必须为非零三维向量，单位 m/s');
+      check(q.type !== 'return' || (!s.peri && (!s.shots || q.d > 0)), '自由返回已锁定修正');
+      const c = q.type === 'deploy' ? s.craft.find((c) => c.id === cmd.id) : s;
+      check(c, '须先释放目标卫星');
+      const j = s.shots,
+        delay = (err.delaySec * (1 + N(6, j))) / 2;
+      if (key && delay && !move(s.t + delay)) return s;
+      let axis = unit(cmd.dv),
+        other = unit(cross(axis, abs(axis[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0]));
+      const theta = err.directionDeg * D * N(7, j);
+      const impulse = mul(
+        add(mul(axis, cos(theta)), other, sin(theta)),
+        norm(cmd.dv) * (1 + err.magnitude * N(8, j)),
+      );
+      const cost = (q.mass - c.used) * (1 - Math.exp(-norm(impulse) / (9.80665 * q.isp)));
+      if (c.used + cost > q.fuel) return Object.assign(s, { done: true, reason: '燃料不足' });
+      if (q.type === 'return' && s.peri) return Object.assign(s, { done: true, reason: '飞越后禁止点火' });
+      if (q.type === 'return' && s.shots && (s.correction += norm(impulse)) > q.goal.correction)
+        return Object.assign(s, { done: true, reason: '修正超出预算' });
+      c.v = add(c.v, impulse, 0.001);
+      c.used += cost;
+      if (c !== s) s.used += cost;
+      s.lastDv = impulse;
+      s.shots++;
+    } else if (op === 'release') {
+      check(
+        q.type === 'deploy' &&
+          Number.isInteger(cmd.id) &&
+          q.targets[cmd.id] &&
+          !s.craft.some((c) => c.id === cmd.id),
+        '卫星编号或释放状态无效',
+      );
+      check(
+        s.craft.every((c) => dist(c.r, s.r) >= q.separation),
+        '释放位置存在近邻卫星',
+      );
+      s.craft.push({ id: cmd.id, r: s.r.slice(), v: s.v.slice(), used: 0 });
+    } else if (op === 'visit') {
+      let i = cmd.id,
+        a = q.targets[i];
+      check(q.objective === 'gain' && Number.isInteger(i) && a && !s.visited.includes(i));
+      const z = rel(s, targetAt(q, i, s.t, s));
+      check(
+        abs(s.t - a.time) <= a.window &&
+          norm(z.r) <= a.distance &&
+          (a.mode === 'flyby' || norm(z.v) <= a.speed),
+        '未满足访问窗口、距离或速度条件',
+      );
+      if (cmd.periKm !== undefined) {
+        check(
+          a.gm &&
+            a.mode === 'flyby' &&
+            Number.isFinite(cmd.periKm) &&
+            cmd.periKm > a.radius + 200 &&
+            norm(z.v) > 1e-6,
+        );
+        const bend = 2 * Math.asin(1 / (1 + (cmd.periKm * dot(z.v, z.v)) / a.gm)),
+          side = cmd.reverse ? -1 : 1;
+        const out = add(
+          mul(z.v, cos(bend)),
+          unit(cross(abs(z.v[2]) < 0.9 * norm(z.v) ? [0, 0, 1] : [1, 0, 0], z.v)),
+          side * norm(z.v) * sin(bend),
+        );
+        s.v = add(s.v, sub(out, z.v));
+      }
+      s.visited.push(i);
+      s.gain += a.value;
+    } else check(false, '未知操作');
+    if (s.t >= s.deadline - 1e-6) s.done = true;
+    check(vec(s.r) && vec(s.v) && s.craft.every((c) => vec(c.r) && vec(c.v)), '传播结果非有限值');
+    return s;
+  }
+
+  function assess(q, s) {
+    const tests = {},
+      metric = {};
+    function test(k, x, ok) {
+      tests[k] = !!ok;
+      metric[k] = x;
+    }
+    test('安全与预算', s.reason || '正常', !s.reason && s.t <= s.deadline + 1e-5);
+    if (q.type === 'orbit') {
+      const el = elements(s);
+      test('近远地点偏差 km', max(abs(el.rp - q.goal.rp), abs((el.ra ?? 1e9) - q.goal.ra)), checkApsides(el));
+      function checkApsides(x) {
+        return x.ra !== null && max(abs(x.rp - q.goal.rp), abs(x.ra - q.goal.ra)) < q.tol;
+      }
+      test('倾角误差 °', abs(el.inc - q.goal.inc), abs(el.inc - q.goal.inc) < 0.15);
+      if (q.d)
+        test(
+          '升交点误差 °',
+          wrap((el.raan - q.goal.raan) * D) / D,
+          abs(wrap((el.raan - q.goal.raan) * D)) < 0.003,
+        );
+      if (q.d === 2) {
+        test('到达时差 s', s.t - q.arrival, abs(s.t - q.arrival) < 2);
+        test('到达偏差 km', dist(s.r, q.target.r), dist(s.r, q.target.r) < q.tol);
+      }
+    } else if (q.type === 'return') {
+      test(
+        '近月高度 km',
+        s.peri?.alt ?? null,
+        s.peri?.alt >= 100 && s.peri.alt <= 3000 && s.peri.t <= 5 * day,
+      );
+      test('入界角 °', s.entry, s.entry != null && abs(s.entry + 6.5) <= q.goal.tol);
+    } else if (q.type === 'capture') {
+      let el = elements(rel(s, moon(q, s.t)), L);
+      test('近月点高度 km', el.rp - LR, abs(el.rp - LR - q.goal.alt) <= q.goal.tol);
+      test('远月点高度 km', el.ra && el.ra - LR, el.ra && abs(el.ra - LR - q.goal.alt) <= q.goal.tol);
+      test('到达时间 s', s.t, s.t >= q.goal.window[0] && s.t <= q.goal.window[1]);
+      if (q.d === 2) {
+        test('月心倾角 °', el.inc, abs(el.inc - q.goal.inc) < 0.4);
+        test('到达纬度 °', Math.asin(s.r[2] / norm(rel(s, moon(q, s.t)).r)) / D, abs(s.r[2]) < 30);
+      }
+    } else if (q.type === 'deploy') {
+      test('已释放', s.craft.length, s.craft.length === q.targets.length);
+      let dr = 0,
+        dv = 0;
+      for (const c of s.craft) {
+        const a = targetAt(q, c.id, s.t);
+        dr = max(dr, dist(a.r, c.r));
+        dv = max(dv, dist(a.v, c.v));
+      }
+      test('构型偏差 km', dr, dr < 30);
+      test('速度偏差 m/s', dv * 1000, dv < 0.04);
+    } else test('访问数', s.visited.length, s.visited.length >= q.required);
+    const reason = Object.keys(tests)
+      .filter((k) => !tests[k])
+      .join('、');
+    const fraction = s.used / (q.fuel * (q.type === 'deploy' ? q.targets.length : 1));
+    return {
+      passed: !reason,
+      reason: s.reason || reason,
+      tests,
+      metric,
+      used: s.used,
+      gain: s.gain,
+      t: s.t,
+      margin: max(0, 50 * (2 - fraction - s.t / s.deadline)),
+      value:
+        q.objective === 'gain'
+          ? s.gain
+          : q.type === 'deploy'
+            ? s.used / q.targets.length + (10 * s.t) / q.deadline + metric['构型偏差 km'] / 3
+            : s.used,
+    };
+  }
+  function evaluate(q, s, ref) {
+    let r = assess(q, s),
+      B = ref?.value ?? r.value,
+      X = r.value;
+    r.score = !r.passed ? 0 : B === X ? 100 : (200 * (q.objective === 'gain' ? X : B)) / (B + X);
+    r.improvement = B ? (100 * (q.objective === 'gain' ? X - B : B - X)) / B : null;
+    return r;
+  }
+  function grade(q, results, eff = 100) {
+    let a = Array.from({ length: q.count }, (_, i) => (results[i]?.passed ? results[i] : null));
+    const mean = (xs) => xs.reduce((s, x) => x + s, 0) / xs.length;
+    const completion = mean(a.map((x) => (x ? 100 : 0))),
+      scores = a.map((x) => x?.score || 0),
+      quality = mean(scores),
+      margin = mean(a.map((x) => x?.margin || 0));
+    const robust = mean(scores.sort((x, y) => x - y).slice(0, Math.ceil(q.count / 5)));
+    const score =
+      (eff * 0.05 * completion) / 100 +
+      (q.level === 'L2'
+        ? 0.4 * completion + 0.4 * quality + 0.15 * margin
+        : 0.35 * completion + 0.25 * quality + 0.25 * robust + 0.1 * margin);
+    return { completion, quality, robust, margin, score, worst: scores[0], passed: completion === 100 };
+  }
+  function play(q, plan, key = 0, index = 0, s = start(q), trace) {
+    check(Array.isArray(plan) && plan.length <= 1024);
+    for (const cmd of plan) {
+      if (s.done) break;
+      if (cmd?.op === 'advance' && cmd.at === s.t) continue;
+      const event = s.event;
+      s = run(q, s, cmd, key, index, trace);
+      if (trace) trace(s.t, s);
+      if (!event && s.event) break;
+    }
+    return s;
+  }
+  // Feedback policy only sees the public problem and observations after each action.
+  // Beam search over ordered candidate windows, with Lambert cost and target rewards.
+  function route(q) {
+    const base = Array.from({ length: q.required }, (_, i) => i);
+    if (q.real) return base;
+    let beam = [{ ids: [], cost: 0, value: 0, t: 0, p: q.initial }];
+    for (let k = 0; k < q.required; k++) {
+      const next = [];
+      for (let row of beam) {
+        const first = (row.ids.at(-1) ?? -1) + 1;
+        for (let j = first; j <= min(first + 4, q.targets.length - (q.required - k)); j++) {
+          const a = q.targets[j],
+            b = targetAt(q, j, a.time),
+            dt = a.time - row.t;
+          if (dt > period(norm(row.p.r), q.mu) * 0.94) continue;
+          try {
+            const leg = lambert(row.p.r, b.r, dt, q.mu, cross(row.p.r, b.r)[2] < 0);
+            const cost = row.cost + dist(leg.v, row.p.v) + dist(leg.end, b.v);
+            const value = row.value + a.value;
+            next.push({
+              ids: row.ids.concat(j),
+              cost,
+              value,
+              t: a.time,
+              p: b,
+              rank: value - cost * (q.type === 'tour' ? 8 : 130),
+            });
+          } catch {
+            /* no admissible transfer on this branch */
+          }
+        }
+      }
+      beam = next.sort((a, b) => b.rank - a.rank).slice(0, 8);
+    }
+    return beam[0]?.ids ?? base;
+  }
+  function solve(q, act) {
+    let s = start(q);
+    function doIt(cmd) {
+      if (s.done) return;
+      const ev = s.event;
+      s = act(cmd);
+      if (!ev && s.event && !s.done && cmd.op === 'advance' && s.t < (cmd.at ?? s.deadline)) s = act(cmd);
+    }
+    const burn = (v, id) => {
+      const c = id == null ? s : s.craft.find((x) => x.id === id);
+      if (norm(sub(v, c.v)) > 1e-10)
+        doIt({ op: 'burn', dv: mul(sub(v, c.v), 1000), ...(id == null ? {} : { id }) });
+    };
+    const wait = (at, event) => {
+      if (at > s.t) doIt({ op: 'advance', at, ...(event ? { event } : {}) });
+    };
+    if (q.type === 'orbit') {
+      burn(
+        mul(
+          unit(s.v),
+          circular(norm(s.r)) +
+            hohmann(norm(s.r), 2 * Math.cbrt(E * (q.arrival / PI) ** 2) - norm(s.r)).dv1 / 1000,
+        ),
+      );
+      wait(q.arrival);
+      burn(q.target.v);
+    } else if (q.lunar) {
+      const a = injection(q);
+      doIt({ op: 'burn', dv: [0, a, 0] });
+      if (q.d > 0) {
+        wait(3600);
+        const capture = q.type === 'capture';
+        const pred = advance(q, s, s.t, s.deadline, capture ? 'moonPeri' : null);
+        if (
+          capture
+            ? !pred.peri || abs(pred.peri.alt - q.goal.alt) > 0.5
+            : pred.entry === null || abs(pred.entry + 6.5) > 0.08
+        ) {
+          let lo = -1.5,
+            hi = 1.5;
+          for (let j = 0; j < 19; j++) {
+            const mid = (lo + hi) / 2;
+            const p = advance(
+              q,
+              { r: s.r, v: add(s.v, unit(s.v), mid * 0.001) },
+              s.t,
+              s.deadline,
+              capture ? 'moonPeri' : null,
+            );
+            if (capture ? p.peri?.alt > q.goal.alt : p.entry !== null && p.entry < -6.5) hi = mid;
+            else lo = mid;
+          }
+          doIt({ op: 'burn', dv: mul(unit(s.v), (lo + hi) / 2) });
+        }
+      }
+      wait(s.deadline, 'moonPeri');
+      if (q.type === 'capture') {
+        const m = moon(q, s.t),
+          p = rel(s, m),
+          tangent = unit(cross([0, 0, -1], p.r)),
+          i = (180 - q.goal.inc) * D;
+        burn(add(m.v, mul(add(mul(tangent, cos(i)), [0, 0, 1], sin(i)), circular(norm(p.r), L))));
+      } else wait(s.deadline);
+    } else if (q.type === 'deploy') {
+      let events = [];
+      q.targets.forEach((a, i) => {
+        const cycles = 13 + -a.phase / 360;
+        events.push({ i, t: i * q.period, cycles }, { i, t: (i + cycles) * q.period, end: true });
+      });
+      for (let { i, t, cycles, end } of events.sort((a, b) => a.t - b.t)) {
+        wait(t);
+        if (s.done) break;
+        if (!end) {
+          doIt({ op: 'release', id: i });
+          let angle = q.targets[i].inc * D;
+          const a = q.radius * (cycles / 13) ** (2 / 3);
+          const craft = s.craft.find((c) => c.id === i);
+          const normal = [0, -sin(angle), cos(angle)];
+          burn(mul(unit(cross(normal, craft.r)), sqrt(E * (2 / norm(craft.r) - 1 / a))), i);
+        } else {
+          const craft = s.craft.find((c) => c.id === i),
+            goal = targetAt(q, i, t);
+          const normal = cross(goal.r, goal.v);
+          burn(mul(unit(cross(normal, craft.r)), circular(norm(craft.r))), i);
+        }
+      }
+    } else {
+      for (let i of route(q)) {
+        if (s.done) break;
+        const a = q.targets[i],
+          b = targetAt(q, i, a.time, s);
+        const link = () => lambert(s.r, b.r, a.time - s.t, q.mu, cross(s.r, b.r)[2] < 0);
+        burn(link().v);
+        if (q.type === 'tour') {
+          wait(s.t + (a.time - s.t) * 0.8);
+          burn(link().v);
+        }
+        wait(a.time);
+        if (a.mode === 'match') burn(b.v);
+        doIt({ op: 'visit', id: i });
+      }
+    }
+    doIt({ op: 'finish' });
+    return s;
+  }
+  const injectionCache = new Map();
+  function injection(q) {
+    const id = [q.phase, q.type, q.goal.alt].join();
+    if (injectionCache.has(id)) return injectionCache.get(id);
+    let l = 3097,
+      h = 3101;
+    for (let i = 0; i < 24; i++) {
+      const x = (l + h) / 2,
+        b = advance(
+          q,
+          { r: q.initial.r, v: add(q.initial.v, [0, x / 1000, 0]) },
+          0,
+          q.deadline,
+          q.type === 'capture' ? 'moonPeri' : null,
+        );
+      if (q.type === 'return' ? b.entry !== null && b.entry < -6.5 : b.peri?.alt > q.goal.alt) h = x;
+      else l = x;
+    }
+    const a = (l + h) / 2;
+    if (injectionCache.size > 80) injectionCache.clear();
+    injectionCache.set(id, a);
+    return a;
+  }
+  function baseline(q, key = 0, index = 0) {
+    let live = start(q),
+      plan = [];
+    const s = solve(q, (cmd) => {
+      plan.push(cmd);
+      live = run(q, live, cmd, key, index);
+      return copy(live);
+    });
+    return { plan, s, result: assess(q, s) };
+  }
+  function generate(spec, secret = 0) {
+    const q = build(spec);
+    const key = q.level === 'L3' ? secret || (spec.seed || 1) ^ 13197 || 1 : 0;
+    const nominal = baseline(q);
+    check(nominal.result.passed, '基准未达标 ' + nominal.result.reason);
+    const used = q.type === 'deploy' ? max(...nominal.s.craft.map((c) => c.used)) : nominal.s.used;
+    q.fuel = min(q.mass - 0.00001, (used * (1.32 - 0.1 * q.d) + 0.2) * (spec.fuelScale ?? 1));
+    const refs = [];
+    for (let i = 0; i < q.count; i++) {
+      let { plan, result } = baseline(q, key, i);
+      check(result.passed, '场景 ' + (i + 1) + ' 未通过 ' + result.reason);
+      refs.push({ plan, ...result });
+    }
+    return { q, key, refs, version, generatorSeed: spec.seed ?? 1, scoringVersion: 1, disturbanceVersion: 1 };
+  }
+  return {
+    names,
+    levels,
+    version,
+    build,
+    baseline,
+    generate,
+    start,
+    snapshot,
+    run,
+    play,
+    assess,
+    evaluate,
+    grade,
+    solve,
+    advance,
+    targetAt,
+    cart,
+    elements,
+    propagate,
+    moon,
+    hohmann,
+    lambert,
+    period,
+    planet,
+    check,
+  };
+})();
+
+;
+(() => {
+  const K = OrbitLab,
+    root = document.getElementById('orbitLab'),
+    $ = (id) => document.getElementById('ol-' + id),
+    val = (id) => $(id).value,
+    num = (id) => Number(val(id)),
+    text = (id, v) => ($(id).textContent = v),
+    fmt = (n, d = 2) => (typeof n === 'number' ? Number(n.toFixed(d)) : '—'),
+    json = JSON.stringify;
+  let storage = 'perigee-lab-v1:';
+  const ops = {
+    burn: '点火',
+    advance: '推进',
+    coast: '滑行',
+    release: '释放',
+    visit: '访问',
+    finish: '结束',
+  };
+  let item,
+    q,
+    state,
+    index = 0,
+    history = [],
+    results = [],
+    selection = -1,
+    pred = [],
+    actual = [],
+    extra = [],
+    toolPlan = [],
+    replay = false,
+    anim,
+    view = [0.16, 0.48, 1],
+    log = [];
+  const vstr = (v) => v.map((n) => fmt(n, 6)).join(', ');
+  const arr = () =>
+    val('plan')
+      .split('\n')
+      .filter((x) => x.trim())
+      .map((x) => JSON.parse(x));
+  const put = (plan) => {
+    $('plan').value = plan.map((x) => json(x)).join('\n');
+  };
+  const msg = (v) => text('msg', v);
+  const guard = (f) => async (e) => {
+    try {
+      await f(e);
+    } catch (err) {
+      msg(err.message);
+    }
+  };
+  const on = (id, f) => ($(id).onclick = guard(f));
+  const date = () => new Date().toLocaleString('zh-CN', { hour12: false });
+  for (const [type, label] of Object.entries(K.names)) $('type').add(new Option(label, type));
+  function pack() {
+    return { item, index, history, results, plan: val('plan'), date: date() };
+  }
+  function slots() {
+    try {
+      $('slots').replaceChildren(
+        ...Object.keys(localStorage)
+          .filter((k) => k.startsWith(storage))
+          .sort()
+          .map((k) => new Option(k.slice(storage.length), k)),
+      );
+    } catch {
+      text('saved', '浏览器禁止本地存储，请导出文件');
+    }
+  }
+  function save(name = '自动') {
+    if (replay || !item) return;
+    try {
+      localStorage.setItem(storage + name, json(pack()));
+      slots();
+      $('slots').value = storage + name;
+      text('saved', '已保存 · ' + date());
+    } catch {
+      text('saved', '本地保存失败，请导出文件');
+    }
+  }
+  function record(list) {
+    return (t, p) => {
+      if (!list.length || t - list.at(-1).t > q.deadline / 3500 || p.shots != null)
+        list.push({ t, r: p.r, used: p.used, gain: p.gain, craft: p.craft?.map((c) => c.r) });
+    };
+  }
+  function trace(it, i, plan, live = true) {
+    const path = [],
+      details = [];
+    let s = K.start(it.q);
+    const tick = record(path);
+    tick(0, s);
+    for (const c of plan) {
+      if (s.done) break;
+      s = K.run(it.q, s, c, live ? it.key : 0, i, tick);
+      tick(s.t, s);
+      details.push({
+        at: fmt(s.t),
+        cmd: c,
+        gain: s.gain,
+        used: fmt(s.used, 5),
+        actual: c.op === 'burn' ? s.lastDv : undefined,
+        event: s.event,
+      });
+    }
+    return { s, path, details };
+  }
+  function enter(a, i = 0, plan = [], future = '', totals = []) {
+    K.check(a.q.version === K.version || replay, '该训练存档需要对应版本内核');
+    item = a;
+    q = a.q;
+    index = i;
+    history = plan.slice();
+    results = totals.slice();
+    selection = -1;
+    $('level').value = q.level;
+    $('type').value = q.type;
+    $('diff').value = q.difficulty;
+    let result = trace(item, index, history);
+    state = result.s;
+    if (q.level === 'L2' && history.length) state.done = true;
+    actual = result.path;
+    log = result.details;
+    pred = [];
+    extra = [];
+    toolPlan = [];
+    $('plan').value = future;
+    text(
+      'spec',
+      json(q, (k, v) => (typeof v === 'number' ? fmt(v, 9) : v), 2),
+    );
+    text('title', q.level + '　' + K.names[q.type] + (q.extreme ? ' · 极限' : ''));
+    text(
+      'goal',
+      {
+        orbit:
+          '目标近 / 远地点高度 ' +
+          fmt(q.goal?.rp - 6378.137) +
+          ' / ' +
+          fmt(q.goal?.ra - 6378.137) +
+          ' km，倾角 ' +
+          fmt(q.goal?.inc) +
+          '°。允差 ' +
+          q.tol +
+          ' km。' +
+          (q.d === 2 ? 'T+' + fmt(q.arrival) + ' s 到达。' : ''),
+        capture: '捕获至 ' + fmt(q.goal?.alt) + ' ± ' + q.goal?.tol + ' km 环月圆轨道。',
+        return: '5 天内飞越月球，近月高度 100–3000 km，自然返回 120 km 入界角 −6.5° ± ' + q.goal?.tol + '°。',
+        deploy: q.targets.length + ' 星 · ' + q.planes + ' 轨道面，位置偏差 < 30 km，最小间隔 50 m。',
+        meet: '从 ' + q.targets.length + ' 个目标中交会至少 ' + q.required + ' 个，优先获得更高总价值。',
+        tour: (q.real ? '真实行星近似轨道' : '模拟小行星群') + ' · 至少访问 ' + q.required + ' 个目标。',
+      }[q.type],
+    );
+    $('edit').hidden = replay;
+    $('buttons').hidden = replay;
+    $('branchbar').hidden = replay;
+    for (const id of ['new', 'reset', 'load', 'save', 'export', 'import', 'compare', 'type', 'diff', 'level'])
+      $(id).disabled = replay;
+    $('slider').value = 1000;
+    view = [0.16, 0.48, 1];
+    render();
+  }
+  function report() {
+    const r = K.evaluate(q, state, item.refs[index]);
+    if (state.done || replay) {
+      if (state.done) results[index] = r;
+      const g = K.grade(q, results);
+      msg(
+        (r.passed ? '任务达标' : '未达标 · ' + r.reason) +
+          '　优化分 ' +
+          fmt(r.score) +
+          '　相对基准 ' +
+          fmt(r.improvement) +
+          '%' +
+          (state.reason ? '　' + state.reason : ''),
+      );
+      text(
+        'report',
+        Object.entries(r.metric)
+          .map(([k, v]) => k + ' ' + (typeof v === 'number' ? fmt(v, 4) : v))
+          .join('　') +
+          '\n' +
+          results
+            .filter(Boolean)
+            .map((x, i) => '场景 ' + (i + 1) + ' · ' + fmt(x.score))
+            .join(' / ') +
+          (results.filter(Boolean).length === q.count
+            ? '　综合 ' + fmt(g.score) + '　鲁棒 ' + fmt(g.robust)
+            : ''),
+      );
+    } else {
+      msg(
+        state.event
+          ? '任务条件已变化 · T+' + fmt(state.event.t) + ' s，检查新的截止时间和目标。'
+          : '规划预演不改变当前飞行状态。',
+      );
+      text('report', '');
+    }
+  }
+  function render() {
+    const a = K.snapshot(q, state);
+    $('kpi').replaceChildren(
+      ...[
+        ['仿真时间 / s', fmt(a.t)],
+        ['剩余推进剂 / kg', fmt(a.remaining)],
+        ['扰动场景', index + 1 + ' / ' + q.count],
+      ].map(([l, v]) => {
+        let el = document.createElement('div');
+        el.innerHTML = '<small>' + l + '</small><strong>' + v + '</strong>';
+        return el;
+      }),
+    );
+    text(
+      'state',
+      '剩余时间　' +
+        fmt(a.timeLeft) +
+        ' s\n位置 km\n' +
+        vstr(a.r) +
+        '\n速度 km/s\n' +
+        vstr(a.v) +
+        '\n点火 ' +
+        a.shots +
+        ' 次 · 收益 ' +
+        a.gain +
+        '\n实际消耗 ' +
+        fmt(a.used, 4) +
+        ' kg',
+    );
+    text('el', json({ elements: a.elements, craft: a.craft, update: a.event }, null, 2));
+    text(
+      'audit',
+      log
+        .map((x) => {
+          const delta = x.actual && x.cmd.dv ? x.actual.map((v, i) => v - x.cmd.dv[i]) : null;
+          return (
+            'T+' +
+            x.at +
+            ' s　' +
+            ops[x.cmd.op] +
+            ' · 已耗 ' +
+            fmt(x.used) +
+            ' kg' +
+            (delta
+              ? '\n计划 ' + vstr(x.cmd.dv) + '\n实际 ' + vstr(x.actual) + '\n偏差 ' + vstr(delta) + ' m/s'
+              : '') +
+            (x.event ? '\n事件 ' + json(x.event) : '')
+          );
+        })
+        .join('\n'),
+    );
+    text('step', q.level === 'L2' ? '提交完整方案' : '执行一步');
+    $('step').disabled = state.done;
+    $('next').disabled = !state.done || index + 1 >= q.count;
+    $('end').disabled = state.done || q.level === 'L2';
+    timeline();
+    report();
+    slots();
+    draw();
+  }
+  function timeline() {
+    let pending = [];
+    try {
+      pending = arr();
+    } catch {}
+    $('log').replaceChildren(
+      ...history.concat(pending).map((c, i) => {
+        let el = document.createElement('button'),
+          past = i < history.length;
+        el.textContent =
+          (past ? '✓ ' + log[i].at + ' s' : '○ ' + (i + 1)) +
+          '　' +
+          (ops[c.op] || '?') +
+          ' ' +
+          (c.dv ? vstr(c.dv) : (c.event ?? c.at ?? c.dt ?? c.id ?? ''));
+        el.className = (past ? 'done ' : '') + (i === selection ? 'selected' : '');
+        el.onclick = () => {
+          selection = i;
+          if (past) {
+            $('slider').value = (1000 * log[i].at) / Math.max(state.t, 0.00001);
+            draw();
+          }
+          timeline();
+        };
+        return el;
+      }),
+    );
+  }
+  function generate() {
+    let spec = {
+      type: val('type'),
+      level: val('level'),
+      difficulty: val('diff'),
+      real: val('type') === 'tour' && $('real').checked,
+      seed: num('seed'),
+      size: num('size') || undefined,
+      scenarios: val('level') === 'L3' ? num('count') || undefined : undefined,
+      timeScale: num('time'),
+      fuelScale: num('fuel'),
+    };
+    const a = K.generate(spec);
+    enter(a);
+    save();
+  }
+  on('new', async () => {
+    msg('正在验证基准轨迹和扰动场景…');
+    await new Promise((r) => setTimeout(r, 30));
+    generate();
+  });
+  on('reset', () => {
+    enter(item, index, [], '', results.slice(0, index));
+    save();
+  });
+  on('batch', () => {
+    K.check(q.level === 'L3' && !replay, '批量挑战用于 L3');
+    const plan = arr();
+    K.check(plan.length && history.length === 0, '请在起点编排完整计划');
+    let outcomes = [];
+    for (let i = 0; i < q.count; i++) {
+      let p = [];
+      try {
+        let s = K.start(q);
+        for (let c of plan) {
+          if (s.done) break;
+          s = K.run(q, s, c, item.key, i);
+          p.push(c);
+        }
+        outcomes.push(
+          s.done ? K.evaluate(q, s, item.refs[i]) : { passed: false, reason: '方案尚未结束', score: 0 },
+        );
+      } catch (err) {
+        outcomes.push({ passed: false, reason: err.message, score: 0 });
+      }
+    }
+    const g = K.grade(q, outcomes);
+    msg(
+      '固定计划批量试飞 · 完成 ' + fmt(g.completion) + '%　鲁棒 ' + fmt(g.robust) + '　综合 ' + fmt(g.score),
+    );
+    text('report', outcomes.map((r, i) => '场景 ' + (i + 1) + ' · ' + (r.reason || fmt(r.score))).join('　'));
+  });
+  on('next', () => {
+    enter(item, index + 1, [], '', results);
+    save();
+  });
+  on('save', () => save(val('name').trim() || date()));
+  const load = () => JSON.parse(localStorage.getItem(val('slots')));
+  function restore(p) {
+    K.check(p?.item?.q && p.history?.length <= 1024, '存档格式不正确');
+    enter(p.item, p.index, p.history, p.plan, p.results);
+  }
+  on('load', () => restore(load()));
+  on('compare', () => {
+    let p = load();
+    K.check(json(q) === json(p.item.q), '请选择同一道题的存档');
+    extra = trace(p.item, p.index, p.history).path;
+    text('overlay', '━ ' + val('slots').slice(storage.length));
+    draw();
+  });
+  on('export', () => {
+    let a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([json(pack())], { type: 'application/json' }));
+    a.download = 'perigee-' + q.type + '.json';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  });
+  on('import', () => $('file').click());
+  $('file').onchange = guard(async (e) => {
+    restore(JSON.parse(await e.target.files[0].text()));
+    save();
+    e.target.value = '';
+  });
+  on('branch', () => {
+    K.check(selection >= 0 && selection < history.length, '先选择已执行的节点，从该指令之前继续');
+    save('原历程 ' + date());
+    enter(
+      item,
+      index,
+      history.slice(0, selection),
+      history
+        .slice(selection)
+        .map((c) => json(c))
+        .join('\n'),
+      results.slice(0, index),
+    );
+    save();
+  });
+  on('delete', () => {
+    const a = arr();
+    K.check(selection >= history.length, '请选中一条待执行指令');
+    a.splice(selection - history.length, 1);
+    put(a);
+    selection = -1;
+    timeline();
+    save();
+  });
+  on('clear', () => {
+    put([]);
+    timeline();
+    save();
+  });
+  function preview() {
+    let path = [];
+    const tick = record(path);
+    tick(state.t, state);
+    let s = K.play(q, arr(), 0, index, state, tick);
+    pred = path;
+    const r = K.evaluate(q, s, item.refs[index]);
+    msg('预演 · ' + (r.passed ? '达标' : r.reason) + '　耗油 ' + fmt(s.used) + ' kg　T+' + fmt(s.t) + ' s');
+    timeline();
+    draw();
+    save();
+  }
+  on('preview', preview);
+  on('example', () => {
+    K.check(!history.length, '请先重来，从初始状态载入');
+    put(item.refs[index].plan);
+    timeline();
+    save();
+    msg('教学基准已载入。预演使用名义模型，执行时才会发生扰动。');
+  });
+  on('ref', () => {
+    extra = trace(item, index, item.refs[index].plan).path;
+    text('overlay', '━ 基准方案');
+    draw();
+  });
+  $('plan').oninput = () => {
+    timeline();
+    save();
+  };
+  function execute(end = false) {
+    let a = end ? [{ op: 'finish' }] : arr();
+    K.check(a.length && !state.done, '先添加待执行指令');
+    let oldEvent = state.event;
+    if (q.level === 'L2') {
+      const next = trace(item, index, a);
+      history = a;
+      actual = next.path;
+      log = next.details;
+      state = next.s;
+      state.done = true;
+      put([]);
+    } else {
+      const cmd = a[0],
+        tick = record(actual);
+      state = K.run(q, state, cmd, item.key, index, tick);
+      tick(state.t, state);
+      history.push(cmd);
+      log.push({
+        at: fmt(state.t),
+        cmd,
+        gain: state.gain,
+        used: state.used,
+        actual: cmd.op === 'burn' ? state.lastDv : undefined,
+        event: state.event,
+      });
+      if (!end) a.shift();
+      put(a);
+    }
+    $('slider').value = 1000;
+    pred = [];
+    render();
+    save();
+    if (state.done) save('成绩 ' + fmt(results[index].score) + ' · ' + date());
+  }
+  on('step', () => execute());
+  on('end', () => execute(true));
+  $('op').onchange = () => {
+    let op = val('op');
+    text(
+      'valueLabel',
+      op === 'burn'
+        ? '惯性 Δv（x, y, z）m/s'
+        : op === 'advance'
+          ? '目标时刻 s'
+          : op === 'coast'
+            ? '滑行时长 s'
+            : op === 'visit'
+              ? '可选引力辅助近心半径 km'
+              : '使用上方编号或事件',
+    );
+    $('value').value = '';
+  };
+  on('add', () => {
+    let op = val('op'),
+      id = num('id'),
+      v = num('value'),
+      c =
+        op === 'burn'
+          ? { op, dv: val('value').split(',').map(Number), id }
+          : op === 'release'
+            ? { op, id }
+            : op === 'visit'
+              ? { op, id, ...(v ? { periKm: v } : {}) }
+              : op === 'advance'
+                ? { op, at: v }
+                : op === 'coast'
+                  ? { op, dt: v }
+                  : op === 'finish'
+                    ? { op }
+                    : { op: 'advance', event: op };
+    put([...arr(), c]);
+    timeline();
+    save();
+  });
+  const hints = [
+    '目标半径 km',
+    '目标 x,y,z km，飞行秒数',
+    '预报秒数',
+    '目标编号，首个到达秒数，步长 s',
+    '使用当前状态',
+    'a,e,i,Ω,ω,ν（km、度）',
+    '目标速度 x,y,z km/s',
+    'Δv m/s',
+  ];
+  $('tool').onchange = () => {
+    text('hint', hints[$('tool').selectedIndex]);
+    toolPlan = [];
+    text('answer', '');
+    $('args').value = '';
+  };
+  $('tool').onchange();
+  on('solve', () => {
+    let a = val('args').split(',').map(Number),
+      u = state,
+      mu = q.mu,
+      b = $('tool').selectedIndex;
+    K.check(a.every(Number.isFinite));
+    const delta = (v) => ({ op: 'burn', dv: v.map((x, i) => 1000 * (x - u.v[i])) });
+    toolPlan = [];
+    let ans;
+    if (!b) {
+      K.check(a[0] > 0, '请输入目标半径');
+      const x = K.hohmann(Math.hypot(...u.r), a[0], mu);
+      const impulse = (v, n) => ({ op: 'burn', dv: v.map((x) => (x * n) / Math.hypot(...v)) });
+      toolPlan = [impulse(u.v, x.dv1), { op: 'coast', dt: x.time }, impulse(u.v, -x.dv2)];
+      ans = x;
+    } else if (b === 1) {
+      const x = K.lambert(u.r, a.slice(0, 3), a[3], mu);
+      toolPlan = [delta(x.v), { op: 'coast', dt: a[3] }];
+      ans = x;
+    } else if (b === 2) {
+      toolPlan = [{ op: 'coast', dt: a[0] }];
+      ans = K.play(q, toolPlan, 0, index, u);
+    } else if (b === 3) {
+      const windows = [];
+      for (let j = 0; j < 10; j++) {
+        let dt = a[1] + j * a[2],
+          target = K.targetAt(q, a[0], u.t + dt, u);
+        let command = delta(K.lambert(u.r, target.r, dt, mu).v);
+        windows.push({ dt, dv: Math.hypot(...command.dv), command });
+      }
+      windows.sort((x, y) => x.dv - y.dv);
+      toolPlan = [windows[0].command, { op: 'coast', dt: windows[0].dt }];
+      ans = windows.map(({ dt, dv }) => ({ dt, dv }));
+    } else if (b === 4) ans = K.elements(u, mu);
+    else if (b === 5) {
+      const [a0, e, inc, raan, arg, nu] = a;
+      ans = K.cart({ a: a0, e, inc, raan, arg, nu }, mu);
+    } else if (b === 6) {
+      K.check(a.length === 3);
+      ans = delta(a);
+      toolPlan = [ans];
+    } else {
+      let kg = (q.mass - u.used) * (1 - Math.exp(-a[0] / (q.isp * 9.80665)));
+      ans = { kg, remaining: q.fuel - u.used - kg };
+    }
+    text('answer', json(ans, null, 2));
+  });
+  on('apply', () => {
+    K.check(toolPlan.length, '当前工具没有可写入的指令');
+    put([...arr(), ...toolPlan]);
+    timeline();
+    save();
+  });
+
+  const canvas = $('sky'),
+    g = canvas.getContext('2d');
+  function draw() {
+    if (!q || !root.open) return;
+    const w = canvas.clientWidth,
+      h = canvas.clientHeight,
+      scale = Math.min(2, devicePixelRatio);
+    canvas.width = w * scale;
+    canvas.height = h * scale;
+    g.scale(scale, scale);
+    const [yaw, pitch, zoom] = view,
+      co = Math.cos,
+      si = Math.sin;
+    const now = (state.t * num('slider')) / 1000;
+    let reach = q.lunar ? 420000 : Math.hypot(...q.initial.r) * 1.18;
+    for (let line of [actual, pred, extra])
+      for (let a of line) reach = Math.max(reach, Math.hypot(...a.r) * 1.06);
+    const u = (0.46 * Math.min(w, h) * zoom) / reach;
+    function xy([x, y, z]) {
+      return [
+        w / 2 + u * (co(yaw) * x - si(yaw) * y),
+        h / 2 - u * ((si(yaw) * x + co(yaw) * y) * co(pitch) + z * si(pitch)),
+      ];
+    }
+    function path(points, color, dashed = false) {
+      g.strokeStyle = color;
+      g.setLineDash(dashed ? [5, 4] : []);
+      g.beginPath();
+      for (const p of points) g.lineTo(...xy(p.r));
+      g.stroke();
+      g.setLineDash([]);
+    }
+    function dot(p, size, c, label = '') {
+      const [x, y] = xy(p);
+      g.beginPath();
+      g.arc(x, y, size, 0, 2 * Math.PI);
+      g.fillStyle = c;
+      g.fill();
+      if (label) {
+        g.fillStyle = '#cce5fa';
+        g.fillText(label, x + 6, y - 6);
+      }
+    }
+    g.fillStyle = '#060f1c';
+    g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 240; i++) {
+      g.fillStyle = i % 5 ? '#22384a' : '#647890';
+      g.fillRect((i * 97.65) % w, (i * i * 1.87) % h, 1.2, 1.2);
+    }
+    let orbit = [];
+    for (let i = 0; i <= 144; i++)
+      orbit.push(K.propagate(q.initial, (K.period(K.elements(q.initial, q.mu).a, q.mu) * i) / 144, q.mu));
+    path(orbit, '#324d6b');
+    const sun = q.type === 'tour',
+      radius = Math.max(4, (sun ? 695700 : 6378) * u);
+    const grd = g.createRadialGradient(w / 2 - 0.3 * radius, h / 2 - 0.45 * radius, 0, w / 2, h / 2, radius);
+    grd.addColorStop(0, sun ? '#fff4c7' : '#38789b');
+    grd.addColorStop(0.8, sun ? '#ffbd6b' : '#112e50');
+    grd.addColorStop(1, sun ? '#e78413' : '#1e5474');
+    dot([0, 0, 0], radius, grd);
+    if (q.lunar) dot(K.moon(q, now).r, 5, '#becddd', '月球');
+    if (q.target) dot(q.target.r, 4, '#ffba71', '目标');
+    q.targets.forEach((a, i) =>
+      dot(K.targetAt(q, i, now, state).r, 2.8, '#66b9ff', q.targets.length <= 25 ? a.name : ''),
+    );
+    g.lineWidth = 1.6;
+    path(extra, '#bd98ff');
+    path(actual, '#5aead1');
+    path(pred, '#ffc472', true);
+    if (q.type === 'deploy')
+      for (let i = 0; i < Math.min(24, q.targets.length); i++)
+        path(
+          actual.filter((p) => p.craft?.[i]).map((p) => ({ r: p.craft[i] })),
+          '#5489ab',
+        );
+    const point = actual.findLast((x) => x.t <= now) ?? actual[0];
+    if (point) {
+      dot(point.r, 4.5, '#5aead1', '本船');
+      for (const p of point.craft || []) dot(p, 3, '#fff');
+    }
+    if (state.event) {
+      const a = actual.find((p) => p.t >= state.event.t);
+      if (a) dot(a.r, 4, '#ff8577', '条件变化');
+    }
+    text('epoch', 'T+' + fmt(now) + ' s　·　' + fmt(1 / u) + ' km/px');
+    const stats = log.filter((a) => a.at <= now + 0.01);
+    if (stats.length) {
+      const x0 = 12,
+        y0 = h - 10;
+      for (let [k, col] of [
+        ['used', '#5aead1'],
+        ['at', '#8abfff'],
+        ['gain', '#ffc472'],
+      ]) {
+        g.strokeStyle = col;
+        g.beginPath();
+        const high = Math.max(1, ...log.map((a) => a[k] || 0));
+        stats.forEach((a, i) =>
+          g.lineTo(x0 + (i * (w - 28)) / Math.max(1, log.length - 1), y0 - (32 * (a[k] || 0)) / high),
+        );
+        g.stroke();
+      }
+      g.fillStyle = '#a9c1d7';
+      g.fillText('各步累计 · 耗油 / 时间 / 收益', 12, h - 48);
+    }
+  }
+  let drag;
+  canvas.onpointerdown = (e) => {
+    drag = [e.clientX, e.clientY, ...view];
+    canvas.setPointerCapture(e.pointerId);
+  };
+  canvas.onlostpointercapture = () => (drag = null);
+  canvas.onpointermove = (e) => {
+    if (drag) {
+      view[0] = drag[2] + (e.clientX - drag[0]) * 0.01;
+      view[1] = drag[3] + (e.clientY - drag[1]) * 0.01;
+      draw();
+    }
+  };
+  canvas.onwheel = (e) => {
+    e.preventDefault();
+    view[2] = Math.max(0.1, Math.min(12, view[2] * Math.exp(-e.deltaY * 0.001)));
+    draw();
+  };
+  new ResizeObserver(draw).observe(canvas);
+  on('fit', () => {
+    view = [0.16, 0.48, 1];
+    draw();
+  });
+  $('slider').oninput = draw;
+  on('play', () => {
+    cancelAnimationFrame(anim);
+    const t = performance.now();
+    function update() {
+      const f = Math.min(1, (performance.now() - t) / 8000);
+      $('slider').value = 1000 * f;
+      draw();
+      if (f < 1 && root.open) anim = requestAnimationFrame(update);
+    }
+    update();
+  });
+  on('close', () => root.close());
+  window.openOrbitLab = guard((tracks) => {
+    replay = Array.isArray(tracks);
+    storage = 'perigee-lab-v1:' + (window.orbitAccount?.() ?? 'guest') + ':';
+    root.showModal();
+    if (replay) {
+      const a = tracks[0].replay;
+      enter(a.item, a.index, a.plan);
+      const measured = K.evaluate(q, state, item.refs[index]);
+      text(
+        'report',
+        '原始 ' +
+          tracks[0].attempt.kernelVersion +
+          ' · ' +
+          fmt(tracks[0].attempt.result.score) +
+          ' 分　重算 ' +
+          K.version +
+          ' · ' +
+          fmt(measured.score) +
+          ' 分。' +
+          $('report').textContent,
+      );
+      let predicted = K.start(q);
+      pred = [];
+      const tick = record(pred);
+      tick(0, predicted);
+      for (const c of a.plan) {
+        if (predicted.done) break;
+        if (c.op === 'advance' && c.at <= predicted.t) continue;
+        try {
+          predicted = K.run(q, predicted, c, 0, index, tick);
+        } catch {
+          break;
+        }
+      }
+      if (tracks[1]) {
+        let b = tracks[1].replay;
+        extra = trace(b.item, b.index, b.plan).path;
+        text('overlay', '━ ' + tracks[1].title);
+      }
+      draw();
+    } else {
+      let last;
+      try {
+        last = localStorage.getItem(storage + '自动');
+      } catch {}
+      if (last) restore(JSON.parse(last));
+      else generate();
+    }
+  });
+  $('type').onchange = () => {
+    $('size').value = '';
+  };
+  document.getElementById('openOrbitLab').onclick = () => {
+    document.getElementById('missionPicker').close();
+    window.openOrbitLab();
+  };
+})();
+
+})();
+</script>
+<!-- END ORBIT-LAB -->
+</body>
 </html>

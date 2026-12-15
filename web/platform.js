@@ -228,6 +228,7 @@
       user: store.user, resume: resume?.sessionId ? resume : null, play: enterReplayWithRecord });
   }
 
+  window.orbitAccount = () => store.user?.id;
   function renderHeaderControls() {
     const utilities = document.querySelector('header .utilities');
     if (!utilities) return;

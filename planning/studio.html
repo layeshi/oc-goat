@@ -1,0 +1,90 @@
+<dialog id="orbitLab">
+<style>
+#orbitLab{background:#07111e;color:#dcecf7;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;border:none;padding:0;font:14px/1.55 system-ui,sans-serif;--edge:#243749;--glow:#5aead1;color-scheme:dark}
+#orbitLab *{box-sizing:border-box}
+#orbitLab .ol-head,#orbitLab .ol-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#orbitLab .ol-head{padding:14px 18px;background:#0d1b2b;border-bottom:1px solid var(--edge)}
+#orbitLab .ol-head b{letter-spacing:1px;font-size:17px;margin-right:12px}
+#orbitLab .ol-cols{display:grid;grid-template-columns:minmax(230px,20%) minmax(360px,1fr) minmax(300px,26%);height:calc(100% - 67px)}
+#orbitLab section{min-width:0;overflow:auto;padding:14px;border-right:1px solid var(--edge);scrollbar-width:thin}
+#orbitLab h3,#orbitLab summary{margin:0 0 12px;color:#b3c9db;font-size:13px;letter-spacing:.6px;font-weight:600;cursor:pointer}
+#orbitLab hr{border:0;border-top:1px solid var(--edge);margin:16px 0}
+#orbitLab button,#orbitLab select,#orbitLab input:not([type=range]),#orbitLab textarea{border-radius:6px;background:#102237;border:1px solid #31495f;color:inherit;font:inherit;font-size:13px;padding:7px 9px;min-width:0;width:auto;max-width:100%;height:auto}
+#orbitLab button{cursor:pointer}
+#orbitLab button:hover{background:#234663}
+#orbitLab button:disabled{opacity:.45;cursor:default}
+#orbitLab button.go{background:#5aead1;color:#042323;border-color:#5aead1;font-weight:650}
+#orbitLab pre,#orbitLab textarea{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.65 ui-monospace,monospace;width:100%;margin:6px 0;color:#c6daed;tab-size:2}
+#orbitLab label,#orbitLab small{font-size:12px;color:#9fb6cb;display:block}
+#orbitLab input[type=number]{width:80px}
+#orbitLab input[type=range]{width:100%;accent-color:var(--glow)}
+#orbitLab .ol-main{background:#050d18}
+#orbitLab .ol-stage{height:clamp(260px,46vh,680px);position:relative}
+#orbitLab canvas{width:100%;height:100%;display:block;position:static;touch-action:none;cursor:grab}
+#orbitLab .ol-kpi{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;border-bottom:1px solid var(--edge);padding:5px 0 12px}
+#orbitLab .ol-kpi strong{display:block;font:500 18px/1.6 ui-monospace,monospace}
+#orbitLab .ol-kpi span,#orbitLab #ol-msg{color:var(--glow)}
+#orbitLab #ol-msg{margin:12px 0;max-height:110px;overflow:auto;white-space:pre-wrap}
+#orbitLab #ol-log button{width:100%;text-align:left;margin-bottom:5px;font-variant-numeric:tabular-nums}
+#orbitLab #ol-log .done{color:#9ab1c6}
+#orbitLab #ol-log .selected{border-color:var(--glow)}
+#orbitLab .ol-line{display:flex;align-items:center;justify-content:space-between;margin:6px 0}
+#orbitLab #ol-path{max-height:270px;overflow:auto}
+#orbitLab .ol-tip{color:#f7c471}
+#orbitLab details{margin:12px 0}
+#orbitLab .ol-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+@media(max-width:970px){#orbitLab .ol-cols{display:flex;height:auto;flex-direction:column}#orbitLab .ol-main{order:-1}#orbitLab section{overflow:visible}#orbitLab .ol-head{padding:8px}#orbitLab .ol-stage{height:35vh}}
+</style>
+<header class="ol-head"><b>近地点　/　综合任务规划</b>
+<select id="ol-level" aria-label="评测层级"><option value="L2">L2　综合规划</option><option value="L3">L3　自主决策</option></select>
+<select id="ol-type" aria-label="任务类型"></select><select id="ol-diff" aria-label="难度"><option value="easy">简单</option><option value="medium">中等</option><option value="hard">困难</option></select>
+<button id="ol-new" class="go">生成任务</button><button id="ol-reset">重来</button>
+<button id="ol-close" style="margin-left:auto">关闭 ×</button></header>
+<div class="ol-cols">
+<section>
+<h3>01　任务与目标</h3>
+<div id="ol-title"></div><div id="ol-goal"></div>
+<details><summary>物理参数与目标清单</summary><pre id="ol-spec"></pre></details>
+<details><summary>生成设置与极限挑战</summary>
+<label>题号 <input id="ol-seed" type="number" value="1234"></label>
+<label><input type="checkbox" id="ol-real"> 真实行星近似星历（巡访）</label>
+<div class="ol-pair"><label>目标 / 星数<input id="ol-size" type="number" placeholder="默认"></label><label>场景数<input id="ol-count" type="number" placeholder="默认"></label>
+<label>燃料倍率<input id="ol-fuel" type="number" value="1" step=".1"></label><label>时间倍率<input id="ol-time" type="number" value="1" step=".1"></label></div>
+<small class="ol-tip">大规模星座、多场景及长航时计算可能需要较长时间。</small></details>
+<hr><h3>02　飞行状态</h3>
+<pre id="ol-state"></pre>
+<details><summary>各星状态与轨道根数</summary><pre id="ol-el"></pre></details>
+<hr><h3>03　训练档案 · 本机</h3>
+<div class="ol-row"><input aria-label="方案名称" id="ol-name" placeholder="存档名称" size="12"><button id="ol-save">保存副本</button></div>
+<select id="ol-slots" style="width:100%;margin:8px 0" aria-label="存档"></select>
+<div class="ol-row"><button id="ol-load">恢复</button><button id="ol-compare">叠加比较</button><button id="ol-export">导出</button><button id="ol-import">导入</button><input type="file" id="ol-file" accept=".json" hidden></div>
+<small id="ol-saved"></small>
+</section>
+<section class="ol-main">
+<div class="ol-kpi" id="ol-kpi"></div>
+<div class="ol-stage"><canvas id="ol-sky" aria-label="三维轨迹，可拖动旋转"></canvas></div>
+<div class="ol-row"><span style="color:#5aead1">━ 实际</span><span style="color:#ffc472">┄ 预测</span><span style="color:#bd98ff" id="ol-overlay">━ 对比</span><small>拖动旋转 · 滚轮缩放</small><button id="ol-fit">居中</button></div>
+<input id="ol-slider" type="range" min="0" max="1000" value="1000" aria-label="轨迹回放">
+<div class="ol-line"><button id="ol-play">▶ 回放</button><small id="ol-epoch"></small><button id="ol-ref">叠加基准</button></div>
+<div id="ol-msg" role="status"></div>
+<div id="ol-report"></div>
+<details><summary>执行明细 · 指令与偏差</summary><pre id="ol-audit"></pre></details>
+</section>
+<section>
+<h3>04　阶段与机动时间轴</h3>
+<div class="ol-row" id="ol-buttons"><button id="ol-preview">预演</button><button id="ol-step" class="go">执行一步</button><button id="ol-end">结束</button><button id="ol-batch">批量试飞</button><button id="ol-next">下一场景</button></div>
+<div id="ol-path"><div id="ol-log"></div></div>
+<div class="ol-row" id="ol-branchbar"><button id="ol-branch">从所选节点分支</button><button id="ol-delete">移除所选</button></div>
+<div id="ol-edit">
+<hr>
+<div class="ol-row"><select id="ol-op" aria-label="指令"><option value="burn">点火</option><option value="advance">推进至时刻</option><option value="coast">滑行</option><option value="peri">近地点</option><option value="apo">远地点</option><option value="moonPeri">近月点</option><option value="release">释放</option><option value="visit">访问</option><option value="finish">结束</option></select><input id="ol-id" aria-label="目标编号" type="number" min="0" value="0"><button id="ol-add">加入计划</button></div>
+<label id="ol-valueLabel" for="ol-value">惯性 Δv（x, y, z）m/s</label>
+<input id="ol-value" value="0, 0, 0" style="width:100%">
+<details open><summary>编辑待执行指令 · 每行一条</summary>
+<textarea spellcheck="false" id="ol-plan" rows="5" aria-label="机动计划"></textarea></details>
+<div class="ol-row"><button id="ol-example">载入基准方案</button><button id="ol-clear">清空计划</button></div>
+<hr><details id="ol-tools"><summary>辅助计算工具</summary>
+<select id="ol-tool" aria-label="计算工具"><option>霍曼转移</option><option>兰伯特转移</option><option>轨道预报</option><option>发射窗口</option><option>轨道根数</option><option>根数转状态</option><option>速度修正</option><option>燃料预算</option></select><label id="ol-hint" for="ol-args"></label>
+<input id="ol-args" style="width:100%">
+<div class="ol-row"><button id="ol-solve">计算</button><button id="ol-apply">写入计划</button></div><pre id="ol-answer"></pre></details>
+</div></section></div></dialog>

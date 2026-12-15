@@ -3,10 +3,11 @@ const fields = {
   plan: {
     type: 'array',
     minItems: 1,
-    maxItems: 4,
+    maxItems: 1024,
     items: { type: 'object' },
     description: '按 question.actions 提交，数值使用指定单位',
   },
+  command:{type:'object'},version:{type:'integer',minimum:0},level:{type:'string',enum:['L2','L3']},real:{type:'boolean'},
   agree: { type: 'boolean', const: true },
   difficulty: { enum: ['easy', 'medium', 'hard'], type: 'string' },
 };
@@ -52,10 +53,14 @@ register(
   'practice',
   '独立练习。提供 type、difficulty 及可选 bodyId，或 paperId、questionId',
   [],
-  ['type', 'difficulty', 'bodyId', 'paperId', 'questionId'],
+  ['type', 'difficulty', 'level', 'real', 'bodyId', 'paperId', 'questionId'],
 );
 register('practice-submit', '提交练习，不计入正式排名', ['practiceId', 'requestId', 'plan'], ['explanation']);
 
+for(const [op,label] of Object.entries({state:'读取状态与版本',preview:'按已知状态预演 plan',execute:'执行一条 command',coast:'滑行 command.dt 秒',advance:'推进至 command.at 或 command.event',history:'查询历程',finish:'结束当前场景', 'next-scenario':'下一扰动场景',report:'查询分场景结果'})){
+ const read=['state','history','report','preview'].includes(op)
+ register('mission-'+op,label+'。提供 sessionId 和 questionId 或 practiceId。写入须传状态版本和唯一请求编号。',read?op==='preview'?['plan']:[]:['version','requestId'],[...question,'practiceId','command','explanation'])
+}
 export function content(text, isError = false) {
   return { content: [{ type: 'text', text }], isError };
 }

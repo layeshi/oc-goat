@@ -62,7 +62,7 @@ test('real stdio and REST share practice and official submissions, Python resume
   }
   assert.ok((await rpc('initialize', { protocolVersion: '2025-06-18' })).capabilities.tools);
   child.stdin.write('{"jsonrpc":"2.0","method":"notifications/initialized"}\n');
-  assert.equal((await rpc('tools/list')).tools.length, 16);
+  assert.equal((await rpc('tools/list')).tools.length, 25);
   assert.equal((await call('ping')).config.id, cfg.config.id);
   const spec = { type: 'asteroid', difficulty: 'hard' };
   const { practiceId } = await call('practice', spec);
@@ -99,7 +99,7 @@ test('real stdio and REST share practice and official submissions, Python resume
   const init = await (await remote({ id: 0, method: 'initialize', params: { protocolVersion: '2025-06-18' } })).json();
   assert.equal(init.result.protocolVersion, '2025-06-18');
   assert.equal((await remote({ method: 'notifications/initialized' })).status, 202);
-  assert.equal((await (await remote(list)).json()).result.tools.length, 16);
+  assert.equal((await (await remote(list)).json()).result.tools.length, 25);
   async function httpTool(name, args) {
     const response = await remote({ id: 'a', method: 'tools/call', params: { name, arguments: args } });
     return response.json();
