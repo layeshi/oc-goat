@@ -397,3 +397,70 @@ test('trash preserves history and blocks new uses until restored', async t => {
   await A('practice', question);
   await admin('session', setup, 409);
 });
+
+test('rover segments survive restart, have one score and replay, and are isolated from orbital papers',async t=>{
+ const f=await fixture(t);
+ const {admin,A,a,db}=f;
+ const rover={type:'rover',difficulty:'medium'};
+ await admin('paper',{kind:'custom',name:'mixed',items:[rover,spec]},400);
+ const {paper}=await admin('paper',{kind:'custom',name:'月面',items:[rover]});
+ const {session}=await admin('session',{name:'巡视',paperId:paper.id,configIds:[a.config.id],limit:5});
+ assert.equal(session.limit,1);
+ const ids={sessionId:session.id,questionId:paper.items[0].id};
+ await A('declare',{agree:true});
+ const {question}=await A('question',ids);
+ assert.equal(question.reference,undefined);
+ assert.match(question.observation.nav,/^data:image\/png/);
+ assert.ok(question.observation.localENZ.length);
+ const item=JSON.parse(db.prepare('SELECT content FROM agent_questions WHERE id=?').get(ids.questionId).content);
+ const cmd=item.scenario.reference;
+ const one={...ids,requestId:'rover-0',plan:[cmd[0]]};
+ await A('submit',{...one,plan:[{op:'arc',r:1,v:20}]},400);
+ const first=await A('submit',one);
+ assert.equal(first.observation.count,1);
+ assert.equal((await A('question',ids)).progress.used,0);
+ await f.restart();
+ assert.deepEqual(await A('submit',one),first);
+ assert.deepEqual((await A('question',ids)).question.observation,first.observation);
+ let last;
+ for(let i=1;i<cmd.length;i++)last=await A('submit',{...ids,requestId:'rover-'+i,plan:[cmd[i]]});
+ assert.ok(last.attempt.result.passed);
+ assert.deepEqual(await A('status',{requestId:'rover-0'}),first);
+ await A('submit',{...one,requestId:'retry'},409);
+ const report=await A('finish',{sessionId:session.id});
+ assert.equal(report.participant.questions[0].used,1);
+ assert.equal(report.participant.routeRatio,1);
+ const replay=await admin('replay',{attemptId:last.attempt.id});
+ assert.equal(replay.replay.points.at(-1).passed,true);
+ assert.equal(replay.replay.goal.reference,undefined);
+ const {practiceId}=await A('practice',rover);
+ const result=await A('practice-submit',{practiceId,requestId:'leave',plan:[{op:'end'}]});
+ assert.equal(result.attempt.result.passed,false);
+});
+
+test('rover early hand-in keeps a failed partial route and ranks shorter completed paths first',async t=>{
+ const {A,B,admin,a,b,db}=await fixture(t);
+ const {paper}=await admin('paper',{name:'巡视排名',kind:'custom',items:[{type:'rover',difficulty:'easy',count:2}]});
+ const {session}=await admin('session',{name:'第一次',paperId:paper.id,configIds:[a.config.id,b.config.id]});
+ const s={sessionId:session.id};
+ const first=paper.items[0].id;
+ const walk=v=>({op:'blind',direction:v>0?'forward':'backward',curvature:0,closedLoop:true,duration:0,distance:Math.abs(v)});
+ const item=JSON.parse(db.prepare('SELECT content FROM agent_questions WHERE id=?').get(first).content);
+ for(const client of [B,A]){
+  await client('declare',{agree:true});
+  let i=0;
+  const commands=client===B?[walk(.1),walk(-.1),...item.scenario.reference]:item.scenario.reference;
+  for(const action of commands)await client('submit',{...s,questionId:first,requestId:String(++i),plan:[action]});
+ }
+ await A('submit',{...s,questionId:paper.items[1].id,requestId:'unfinished',plan:[walk(.5)]});
+ await A('finish',s);
+ const report=await B('finish',s);
+ assert.deepEqual(report.ranking.map(r=>r.passed),[1,1]);
+ assert.ok(report.ranking[0].routeRatio<report.ranking[1].routeRatio);
+ assert.equal(report.ranking[0].answered,2);
+ assert.equal(report.ranking[1].answered,1);
+ const {participants}=await admin('report',s);
+ const incomplete=participants[0].questions[1].attempts[0];
+ assert.equal(incomplete.result.passed,false);
+ assert.ok(incomplete.result.actual.meters>.45);
+});

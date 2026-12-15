@@ -120,14 +120,14 @@
     const configLabel = (c) => `${c.name} · ${c.version}`;
     const paperLabel = (p) => {
       if (!p) return '未知试卷';
-      const base = p.name || '未命名试卷';
+      const base = (p.rover ? '月面 · 每题一次 · ' : '') + (p.name || '未命名试卷');
       const ver = p.version != null ? ` V${p.version}` : '';
       const cnt = p.count != null ? ` · ${p.count} 题` : '';
       return `${base}${ver}${cnt}`;
     };
     const label = (items, id) => (items || []).find((x) => x.id === id)?.name || id;
     const questionLabel = (q) =>
-      [label(data.catalog?.tasks, q.type), difficulty[q.difficulty], label(data.catalog?.bodies, q.bodyId)]
+      [label(q.type === 'rover' ? data.catalog?.surfaceTasks : data.catalog?.tasks, q.type), difficulty[q.difficulty], label(data.catalog?.bodies, q.bodyId)]
         .filter(Boolean)
         .join(' · ');
     const num = (v) => (Number.isFinite(v) ? Number(v.toFixed(2)) : '—');
@@ -258,7 +258,7 @@
         .join('');
 
     function itemLine(level = 'easy') {
-      const tasks = data.catalog?.tasks || [];
+      const tasks = [...(data.catalog?.tasks || []), ...(data.catalog?.surfaceTasks || [])];
       return `<div class="ag-row ag-item">
         <select aria-label="任务" name="type">${tasks.map((t) => option(t.id, t.name)).join('')}</select>
         <select name="difficulty" aria-label="难度">${options(difficulty, level)}</select>
@@ -286,7 +286,7 @@
           <div class="ag-items">${itemLine()}</div>
           <div>${btn('add', '＋ 添加任务行')}</div>
         </div>
-        ${info('系统按实际条件去重，自动排除已公开解法的原题。自动组卷将覆盖全部任务类型。')}`,
+        ${info('系统按实际条件去重，自动排除已公开解法的原题。自动组卷覆盖轨道任务。月面巡视请用自定义组卷，单独成卷，每题一次。')}`,
         'paper',
         '生成保密试卷',
       );
@@ -310,7 +310,7 @@
         ${field('场次名称', 'name', source ? source.name.slice(0, 120) + ' · 复用' : '', 'text', 'required placeholder="如 第一轮正式评测"')}
         <label>保密试卷<select name="paperId">${available.map((p) => option(p.id, paperLabel(p), id)).join('')}</select></label>
         <div class="ag-grid">
-          ${field('每题有效提交上限', 'limit', source?.limit ?? 5, 'number', 'required min="1"')}
+          ${field('每题有效提交上限', 'limit', (available.find(p=>p.id===id)||available[0]).rover ? 1 : source?.limit ?? 5, 'number', 'required min="1"' + ((available.find(p=>p.id===id)||available[0]).rover ? ' readonly' : ''))}
           <label>解题说明要求<select name="explanation">${options(explanationModes, source?.explanation)}</select></label>
         </div>
         ${field('截止时间（当地时间，留空则手动结束场次）', 'deadline', '', 'datetime-local', '')}
@@ -645,6 +645,14 @@
        ------------------------------------------------------------------------ */
     function ranking() {
       const rows = [...report.participants].sort((a, b) => b[order] - a[order]);
+      if (rows[0]?.routeRatio != null) {
+        return box('月面巡视成绩', info('按达标题数降序、达标题里程比之和升序、达标题仿真用时升序排名。里程比为实际里程除以本题参考里程。') +
+          table(['名次','配置','状态','达标题数','里程比之和','仿真用时 (s)',''], report.participants.map((r,i,list) => [
+            rankBadge(1 + list.findIndex(x=>x.passed===r.passed && x.routeRatio===r.routeRatio && x.roverSeconds===r.roverSeconds)),
+            h(configLabel(r.config)), status(r.status), String(r.passed), r.routeRatio.toFixed(5),
+            num(r.roverSeconds),btn('review','复盘',r.configId)
+          ])));
+      }
       const metricKeys = Object.keys(metrics);
       const shortMetric = {
         score: '综合分',
@@ -791,7 +799,7 @@
         })
         .join('');
 
-      const tasks = (data.catalog?.tasks || []).filter((t) =>
+      const tasks = ([...(data.catalog?.tasks || []), ...(data.catalog?.surfaceTasks || [])]).filter((t) =>
         rows[0].questions.some((q) => q.type === t.id),
       );
 
@@ -1136,6 +1144,10 @@
           return { ...res, title: configLabel(owner.config) + ' · 第 ' + res.attempt.number + ' 次' };
         }),
       );
+      if (tracks[0]?.replay?.type === 'rover') {
+        if (tracks.length > 1) throw Error('月面巡视请分别打开单次三维回放');
+        return window.openYutu(tracks[0].replay);
+      }
       const stage = $('.ag-stage');
       const cards = tracks
         .map(({ attempt: a, replay: r, title }, i) =>
@@ -1586,6 +1598,14 @@
                 guard(refresh);
               }, 15000);
             break;
+          case 'paperId': {
+            const input = e.target.form?.elements.limit;
+            if (input) {
+              input.readOnly = !!data.papers.find(p=>p.id===value)?.rover;
+              if(input.readOnly)input.value=1;
+            }
+            break;
+          }
           case 'kind':
             $('.ag-auto').hidden = value === 'custom';
             $('.ag-custom').hidden = value !== 'custom';

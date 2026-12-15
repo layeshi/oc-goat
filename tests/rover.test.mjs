@@ -1,0 +1,104 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { Y, play, generate, describe, replay } from '../server/rover.mjs';
+const q = Y.generate(1);
+function blind(v, curvature = 0, closedLoop = true, duration = 0) {
+  return {
+    op: 'blind',
+    direction: v < 0 ? 'backward' : 'forward',
+    distance: Math.abs(v),
+    curvature,
+    closedLoop,
+    duration,
+  };
+}
+const turn = (angle, direction = 'right') => ({ op: 'turn', angle, direction });
+test('verified routes reach a visible subject with real heading and pose in every band', () => {
+  for (const level of ['easy', 'medium', 'hard'])
+    for (let i = 1; i <= 120; i++) {
+      const item = generate(i, level),
+        goal = item.scenario;
+      const plan = goal.reference.map((a) => [a]);
+      const result = play(goal, plan);
+      assert.ok(result.passed);
+      assert.equal(result.meters, goal.baseline);
+      assert.ok(result.time < goal.budget);
+      if (i === 1) {
+        assert.equal(replay(item, plan).points.at(-1).meters, result.meters);
+        assert.equal(describe(item).reference, undefined);
+      }
+    }
+});
+test('blind drive into danger has no protective stop, slip can be recovered before prolonged stall', () => {
+  const start = { ...Y.initial(), h: 120 };
+  const run = (p, v) => Y.step(q, p, [blind(v)]);
+  const blocked = run(start, 3);
+  assert.equal(blocked.event, '受阻');
+  assert.equal(blocked.done, '');
+  assert.ok(blocked.time >= 68);
+  const back = run(blocked, -1);
+  assert.ok(back.meters > blocked.meters + 0.8);
+  assert.equal(back.blocked, 0);
+  assert.match(run(start, 9).done, /陷车/);
+  assert.match(run(Y.initial(), -6).done, /碰撞着陆器/);
+});
+test('fix changes estimate but not true pose or distance, arc and queue limits are enforced', () => {
+  const p = Y.step(q, Y.initial(), [blind(4), turn(90)]);
+  const b = Y.step(q, p, [{ op: 'fix' }]);
+  assert.equal(p.meters, b.meters);
+  assert.equal(p.x, b.x);
+  assert.equal(p.y, b.y);
+  assert.ok(b.drift < p.drift);
+  assert.ok(b.time > p.time);
+  assert.throws(() => Y.step(q, b, [{ op: 'arc', r: 1.49, v: 30 }]));
+  assert.throws(() => Y.step(q, b, [blind(1), { op: 'photo' }]));
+  const arc = Y.step(q, Y.initial(), [blind((Math.PI * 1.5) / 4, 1 / 1.5)]);
+  assert.ok(arc.h > 220 && arc.x < 0 && arc.meters > 1);
+});
+test('wraparound bearing, equality at tolerance, camera direction and occlusion', () => {
+  const p = { ...Y.initial(), x: 8.3, y: 3.4, h: 357 };
+  const goal = { ...q, x: 8, y: 3, h: 2 };
+  assert.deepEqual(Y.judge(goal, p).failed, ['目标出框']);
+  const s = Y.sight(p, Y.targets[0]);
+  p.yaw = s.yaw;
+  p.el = s.el;
+  assert.deepEqual(Y.judge(goal, p).failed, []);
+  assert.equal(Y.sight({ ...p, x: -4.5, y: 6.5 }, Y.targets[1]).clear, false);
+});
+test('independent GNC inputs, elapsed-time blind drive and mileage limits', () => {
+  const p = Y.initial();
+  const first = Y.step(q, p, [blind(0, 0, true, 23)]);
+  assert.ok(Math.abs(first.time - 23) < 1e-8);
+  assert.ok(first.meters > 0.86 && first.meters < 0.96);
+  assert.deepEqual(Y.step(q, p, [blind(2, 0, true, 23)]), first);
+  assert.deepEqual(Y.step(q, p, [blind(0.5, 0, true, 23)]), Y.step(q, p, [blind(0.5)]));
+  const left = Y.step(q, p, [turn(45, 'left')]),
+    right = Y.step(q, p, [turn(45)]);
+  assert.equal(left.meters, 0);
+  assert.equal(right.meters, 0);
+  assert.ok(left.h < 140 && right.h > 220);
+  assert.notEqual(Y.step(q, p, [blind(1, 0, false)]).h, Y.step(q, p, [blind(1)]).h);
+  assert.ok(Y.step(q, p, [blind(-1, 0.4)]).h < 180);
+  for (const invalid of [
+    blind(0),
+    blind(1, 0.7),
+    { ...blind(1), closedLoop: 1 },
+    { op: 'turn', v: -30 },
+    turn(-4),
+    { ...turn(30), duration: 20 },
+    { op: 'drive', v: 1 },
+    { op: 'arc', r: 2, v: 10 },
+    { ...blind(2), distance: -2 },
+  ])
+    assert.throws(() => Y.validate([invalid]));
+});
+test('old records retain their original speed and turn timing only on replay', () => {
+  const p = play(q, [
+    [
+      { op: 'drive', v: 0.44 },
+      { op: 'turn', v: 40 },
+    ],
+  ]);
+  assert.ok(Math.abs(p.time - 20) < 1e-8);
+  assert.ok(p.h > 210);
+});

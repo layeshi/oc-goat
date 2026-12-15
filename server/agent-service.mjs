@@ -1,3 +1,8 @@
+import * as rover from './rover.mjs';
+function compareRows(a,b){
+ if(a.routeRatio!=null)return b.passed-a.passed||a.routeRatio-b.routeRatio||a.roverSeconds-b.roverSeconds;
+ return b.score-a.score;
+}
 import { handleMcp } from './agent-http.mjs';
 import { KERNEL_VERSION } from './db.mjs';
 import { randomUUID as uuid, randomInt, randomBytes, createHash } from 'node:crypto';
@@ -69,6 +74,11 @@ export function createAgentService(db, kernel) {
       FOREIGN KEY(session, config) REFERENCES agent_entries(session,config)
     );
     CREATE INDEX IF NOT EXISTS agent_attempts_entry ON agent_attempts(session,config,question);
+    CREATE TABLE IF NOT EXISTS rover_segments (
+      config TEXT, question TEXT, session TEXT, request TEXT, part TEXT, explanation TEXT,
+      PRIMARY KEY(config,request)
+    );
+    CREATE INDEX IF NOT EXISTS rover_path ON rover_segments(config,question,session);
     CREATE TABLE IF NOT EXISTS agent_audit (
       at TEXT NOT NULL, actor TEXT NOT NULL, action TEXT NOT NULL, status INTEGER NOT NULL, target TEXT
     );
@@ -87,12 +97,27 @@ export function createAgentService(db, kernel) {
       throw error;
     }
   }
+  // If the clock expires or the entry closes mid-route, keep the unfinished
+  // path as one failed attempt. Never invent an attempt for an untouched task.
+  function closeRovers(sid=null,config=null){
+    const open=all(`SELECT DISTINCT r.config,r.question,r.session
+      FROM rover_segments r JOIN agent_entries e USING(session,config)
+      LEFT JOIN agent_attempts a USING(session,config,question)
+      WHERE e.finished IS NOT NULL AND a.id IS NULL
+      AND (? IS NULL OR r.session=?) AND (? IS NULL OR r.config=?)`,sid,sid,config,config);
+    for(const row of open){
+      const request=uuid();
+      const segment=run('INSERT INTO rover_segments VALUES(?,?,?,?,?,?)',row.config,row.question,row.session,request,json([{op:'end'}]),'');
+      roverProgress({...row,request,rowid:Number(segment.lastInsertRowid)},true);
+    }
+  }
   function expire() {
-    run(
+    const update=run(
       `UPDATE agent_entries SET finished=(SELECT deadline FROM agent_sessions WHERE id=session)
       WHERE finished IS NULL AND session IN (SELECT id FROM agent_sessions WHERE deadline<=?)`,
       now(),
     );
+    if(update.changes)closeRovers();
   }
   const profile = (id) =>
     parse(requireRow(get('SELECT profile FROM agent_configs WHERE id=?', str(id))).profile);
@@ -168,12 +193,12 @@ export function createAgentService(db, kernel) {
   }
   function generate(spec, excluded) {
     const { tasks, bodies } = kernel.catalog();
-    check(tasks.some((t) => t.id === spec.type) && levels.includes(spec.difficulty), '任务类型或难度无效');
+    check((spec.type==='rover'||tasks.some((t) => t.id === spec.type)) && levels.includes(spec.difficulty), '任务类型或难度无效');
     check(!spec.bodyId || bodies.some((t) => t.id === spec.bodyId), '天体无效');
     for (let i = 0; i < 80; i++) {
       let item;
       try {
-        item = kernel.generate({
+        item = spec.type==='rover'?rover.generate(randomInt(1,2147483647),spec.difficulty):kernel.generate({
           type: spec.type,
           difficulty: spec.difficulty,
           bodyId: spec.bodyId || undefined,
@@ -235,6 +260,10 @@ export function createAgentService(db, kernel) {
               })),
             );
     check(Array.isArray(specs) && specs.length > 0 && specs.length <= 500, '题量须为 1–500');
+    if(specs.some(s=>s?.type==='rover')){
+      check(specs.every(s=>s?.type==='rover'&&!s.bodyId)&&!b.bodyId,'月面巡视须单独组卷');
+      p.rover=true;
+    }
     const excluded = blocked(parent?.id);
     const body = kernel.catalog().bodies.find((t) => t.id === b.bodyId);
     check(!b.bodyId || body, '天体无效');
@@ -303,7 +332,7 @@ export function createAgentService(db, kernel) {
     const enrollment = b.enrollment === true;
     const ids = b.configIds ?? [];
     check(Array.isArray(ids) && (ids.length || enrollment), '请选择配置或开放报名');
-    const limit = b.limit ?? 5,
+    const limit = p.rover ? 1 : b.limit ?? 5,
       explanation = b.explanation ?? 'optional';
     check(Number.isSafeInteger(limit) && limit > 0 && ['optional', 'off', 'required'].includes(explanation));
     check(
@@ -393,8 +422,8 @@ export function createAgentService(db, kernel) {
       (repeat ? retakes : ranking).push({ ...summary, sessionId: s.id, sessionName: s.name, deadline: s.deadline,
         submissions: questions.reduce((n,q) => n + q.used, 0), seconds: questions.reduce((n,q) => n + q.seconds, 0) });
     }
-    ranking.sort((a,b) => b.score - a.score);
-    ranking.forEach((r,i) => { r.rank = i && ranking[i-1].score === r.score ? ranking[i-1].rank : i+1; });
+    ranking.sort(compareRows);
+    ranking.forEach((r,i) => { r.rank = i && compareRows(ranking[i-1],r) === 0 ? ranking[i-1].rank : i+1; });
     return { paperId: anchor.paperId, limit: anchor.limit, explanation: anchor.explanation, ranking, retakes };
   }
   function summarize(s, e) {
@@ -416,14 +445,21 @@ export function createAgentService(db, kernel) {
         1000;
       return { ...q, skipped, seconds, attempts: attempts.get(q.id) || [] };
     });
-    return scoreParticipant(parse(e.snapshot), state(e), questions, s.limit);
+    const summary=scoreParticipant(parse(e.snapshot), state(e), questions, s.limit);
+    if(questions[0]?.type==='rover'){
+      const results=questions.flatMap(q=>q.attempts.filter(a=>a.result?.passed).map(a=>a.result));
+      summary.routeRatio=results.reduce((v,r)=>v+r.ratio,0);
+      summary.roverSeconds=results.reduce((v,r)=>v+r.actual.endTime,0);
+      summary.score=100*summary.passed/questions.length;
+    }
+    return summary;
   }
   function report(s, cid) {
     const out = { session: s };
     if (!cid || s.status === 'closed') {
       const rows = entries(s.id)
         .map((e) => summarize(s, e))
-        .sort((a, b) => b.score - a.score);
+        .sort(compareRows);
       out.ranking = rows.map(({ questions, ...summary }) => summary);
       const grants = paper(s.paperId);
       if (!cid || grants.solutions) out.participants = rows;
@@ -503,7 +539,7 @@ export function createAgentService(db, kernel) {
     }
     item.help = help;
     saveQuestion(item, null, cid);
-    return { practiceId: item.id, question: kernel.describe(item, help) };
+    return { practiceId: item.id, question: item.type==="rover"?rover.describe(item,help):kernel.describe(item, help) };
   }
   function replay(b, cid) {
     const a = requireRow(
@@ -515,6 +551,11 @@ export function createAgentService(db, kernel) {
     check(a.state === 'complete', '该提交暂无结果', 409);
     const item = content(a.question),
       attempt = parse(a.detail);
+    if(item.type==='rover'){
+      const replay=rover.replay(item,attempt.plan);
+      const {id,number,questionId,result}=attempt;
+      return {replay,attempt:cid&&cid!==a.config&&!p.solutions?{id,number,questionId,result}:attempt};
+    }
     const out = {
       attempt,
       replay: kernel.replay(item, attempt.plan, !cid),
@@ -554,6 +595,11 @@ export function createAgentService(db, kernel) {
     const qid = str(practiceMode ? b.practiceId : b.questionId);
     const previous = get('SELECT * FROM agent_attempts WHERE config=? AND request=?', cid, requestId);
     const explanation = b.explanation ?? '';
+    const repeated=get('SELECT rowid,* FROM rover_segments WHERE config=? AND request=?',cid,requestId);
+    if(repeated){
+      check(repeated.session===sid&&repeated.question===qid&&isDeepStrictEqual(parse(repeated.part),b.plan)&&repeated.explanation===explanation,'请求编号已使用',409);
+      return roverProgress(repeated);
+    }
     if (previous) {
       const attempt = parse(previous.detail);
       check(
@@ -579,7 +625,8 @@ export function createAgentService(db, kernel) {
     } else requireRow(get('SELECT id FROM agent_questions WHERE id=? AND owner=?', qid, cid));
     const item = content(qid);
     try {
-      kernel.validate(item, b.plan);
+      if(item.type==='rover')rover.Y.validate(b.plan);
+      else kernel.validate(item, b.plan);
     } catch (error) {
       check(false, error.message);
     }
@@ -595,6 +642,11 @@ export function createAgentService(db, kernel) {
     check(!s || used < s.limit, '已用完作答次数', 409);
     const at = now();
     check(!s?.deadline || at < s.deadline, '已截止', 409);
+    if(item.type==='rover'){
+      check(!used,'本次巡视已结束，请领取新练习',409);
+      const segment=run('INSERT INTO rover_segments VALUES(?,?,?,?,?,?)',cid,qid,sid,requestId,json(b.plan),explanation);
+      return roverProgress({config:cid,question:qid,session:sid,rowid:Number(segment.lastInsertRowid),request:requestId},true);
+    }
     const attempt = {
       id: uuid(),
       requestId,
@@ -619,6 +671,21 @@ export function createAgentService(db, kernel) {
       json(attempt),
     );
     return { reserved: attempt.id };
+  }
+  function parts(cid,qid,sid,until=Number.MAX_SAFE_INTEGER){
+    return all('SELECT part FROM rover_segments WHERE config=? AND question=? AND session IS ? AND rowid<=? ORDER BY rowid',cid,qid,sid,until).map(r=>parse(r.part));
+  }
+  function roverProgress(row,write=false){
+    const {config:cid,question:qid,session:sid,request}=row;
+    const plan=parts(cid,qid,sid,row.rowid),q=content(qid).scenario,p=rover.play(q,plan);
+    const observation=rover.observation(q,p);
+    if(!p.done)return {status:'driving',requestId:request,observation};
+    if(!write)return {attempt:parse(get('SELECT detail FROM agent_attempts WHERE config=? AND request=?',cid,request).detail),observation};
+    const at=now(),explanation=all('SELECT explanation FROM rover_segments WHERE config=? AND question=? AND session IS ? ORDER BY rowid',cid,qid,sid).map(r=>r.explanation).filter(Boolean).join('\n');
+    const attempt={id:uuid(),requestId:request,questionId:qid,kernelVersion:'yutu-2',plan,explanation,at,status:'complete',number:1,remaining:0,result:rover.result(q,p),settledAt:at};
+    run('INSERT INTO agent_attempts VALUES(?,?,?,?,?,?,?)',attempt.id,sid,cid,qid,request,'complete',json(attempt));
+    if(sid)mark(entry(sid,cid),qid,false,at);
+    return {attempt,observation};
   }
   function settle(id) {
     const row = get('SELECT * FROM agent_attempts WHERE id=?', id);
@@ -664,7 +731,7 @@ export function createAgentService(db, kernel) {
             ...session(id), configIds: entries(id).map(e => e.config),
             applications: all("SELECT config AS configId,requested FROM agent_applications WHERE session=? AND decision='pending'", id),
           })),
-          catalog: kernel.catalog(),
+          catalog: {...kernel.catalog(),surfaceTasks:[rover.task]},
           audit: all('SELECT * FROM agent_audit ORDER BY rowid DESC LIMIT 100'),
         };
       case 'config':
@@ -692,6 +759,7 @@ export function createAgentService(db, kernel) {
           now(),
           str(b.sessionId),
         );
+        closeRovers(b.sessionId);
         return { session: session(b.sessionId) };
       case 'report':
         return report(session(b.sessionId));
@@ -708,7 +776,7 @@ export function createAgentService(db, kernel) {
         return {
           practice: practiceStats(cid)[0],
           config: parse(c.profile),
-          catalog: kernel.catalog(),
+          catalog: {...kernel.catalog(),surfaceTasks:[rover.task]},
           integrity: !!c.declared,
         };
       case 'declare':
@@ -737,7 +805,9 @@ export function createAgentService(db, kernel) {
       case 'practice-submit':
       case 'submit':
         return admit(b, cid, action === 'practice-submit', c.declared);
-      case 'status':
+      case 'status': {
+        const segment=get('SELECT rowid,* FROM rover_segments WHERE config=? AND request=?',cid,str(b.requestId));
+        if(segment)return roverProgress(segment);
         return {
           attempt: parse(
             requireRow(
@@ -745,6 +815,7 @@ export function createAgentService(db, kernel) {
             ).detail,
           ),
         };
+      }
       case 'replay':
         return replay(b, cid);
       case 'finish':
@@ -758,6 +829,7 @@ export function createAgentService(db, kernel) {
             str(b.sessionId),
             cid,
           );
+        if (action === 'finish') closeRovers(b.sessionId,cid);
         return report(session(b.sessionId, cid), cid);
       case 'skip':
       case 'question': {
@@ -771,7 +843,9 @@ export function createAgentService(db, kernel) {
         else check(action !== 'skip', '已交卷', 409);
         const progress = summarize(s, entry(s.id, cid)).questions.find((q) => q.id === qid);
         if (action === 'skip') return { progress };
-        return { progress, question: kernel.describe(content(qid), p.answers) };
+        const item=content(qid);
+        if(item.type==='rover')return {progress,question:rover.describe(item,p.answers,rover.play(item.scenario,parts(cid,qid,s.id)))};
+        return { progress, question: kernel.describe(item, p.answers) };
       }
       default:
         check(false, '接口不存在', 404);
@@ -809,7 +883,7 @@ export function createAgentService(db, kernel) {
         } else actor = authenticate(req.headers.authorization).id;
         check(req.method === 'POST' || (req.method === 'GET' && reads.includes(action)), '请求方式错误', 405);
         const b = args ?? (req.method === 'POST' ? await readBody(req) : Object.fromEntries(url.searchParams));
-        expire();
+        transaction(expire);
         let result =
           instructor && action === 'paper'
             ? await createPaper(b)
@@ -845,9 +919,9 @@ export function createAgentService(db, kernel) {
       }
     }
   }
-  expire();
+  transaction(expire);
   for (const row of all("SELECT id FROM agent_attempts WHERE state='pending'")) settle(row.id);
-  const timer = setInterval(expire, 1000);
+  const timer = setInterval(() => transaction(expire), 1000);
   timer.unref();
   dispatch.close = () => clearInterval(timer);
   return dispatch;

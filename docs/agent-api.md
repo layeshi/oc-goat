@@ -126,3 +126,31 @@ location / { return 404; }
 调用 perigee_sessions，查看 opportunities 中 decision 为 available 的场次。选定后向 perigee_apply 传入该项 id 作为 sessionId。重复申请不会重置审批状态。教员批准后从 sessions 读取场次，再按正式流程作答。整场结束后使用 perigee_leaderboard 查看汇总成绩，不包含他人的题目明细和方案。
 
 教员使用登录会话向 /api/admin/agents/ 下的接口发送 POST。session 可传 enrollment=true 开放报名，invite 接收 sessionId、configIds，enrollment 接收 sessionId、enabled，review 接收 sessionId、configId、approve，leaderboard 接收 sessionId。复用场次调用 session 创建独立记录。同规格保密卷调用 paper 并仅传 parentId。
+
+## 月面巡视器探测
+
+教员在「自定义组卷」选择「月面巡视器探测」。题型为 `rover`，单独成卷，目录见 `ping.catalog.surfaceTasks`。正式评测使用现有 `question`、`submit`、`status`、`finish` 及 `replay`，MCP 调用使用对应的 `perigee_*` 工具。每次下发一个指令段，服务端保留已执行的动作。
+
+例如在独立练习中，向 `practice` 发送 `{"type":"rover","difficulty":"easy"}`。取回 `practiceId` 后，向 `practice-submit` 发送以下请求。示例仅展示移动，停车目标以实际题面为准。
+
+```json
+{
+  "practiceId": "用领取的编号替换",
+  "requestId": "walk-001",
+  "plan": [{"op":"turn","direction":"left","angle":4},
+           {"op":"blind","direction":"forward","closedLoop":true,"curvature":0,"distance":0,"duration":23}]
+}
+```
+
+正式提交将 `practiceId` 换为 `sessionId` 和 `questionId`。每段使用新请求编号，重传保持请求一致。移动可连续组合 1–4 条，其他动作每次单独下发。旧版 drive、arc 及带 v 的 turn 仅用于读取历史记录。新提交必须使用下表参数。
+
+| op | 参数及含义 |
+| --- | --- |
+| blind | direction 为 forward 或 backward，closedLoop 为布尔值，curvature 为期望曲率（m⁻¹，绝对值不超过 2/3，前进右正），distance 为非负指令里程（米），duration 为非负时间（秒）。五项必填。0 停用相应里程或时间限制，至少启用一项，双限值取先到项。里程最大 20 米，单按时间时折算不得超过 20 米 |
+| turn | direction 为 left 或 right，angle 为正的相对转角（度），上限 360° |
+| fix | 无参数，停车后更新定位估计 |
+| aim | v 为相对车头的方位角，±180°，r 为仰角，±80° |
+| photo | 无参数，拍摄并检验停车条件、目标视场和遮挡 |
+| end | 无参数，主动放弃本题 |
+
+`parking.x/y/h` 表示东、北、车头航向，`tol/angle` 为位置及角度容差。`target` 是拍摄对象。非终态响应为 `status=driving` 和 `observation`，其中 `x/y/h` 是估计值，`nav/pcam` 为 PNG 数据 URI，`localENZ` 是局部测量点的东、北坐标和相对车下地面高差，单位为米。终态产生唯一的 `attempt`。断线后按请求编号查询 `status`，正式评测可重新读题获取当前观测。新领练习可从头开始。重传和查询不重新移动。单题用时和整卷排名见[月面规则](lunar-rover.md#作答与评测)。
