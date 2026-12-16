@@ -16,9 +16,17 @@
       try {
         const p = JSON.parse(localStorage.getItem(prefix + key));
         const goal = p?.item?.q;
-        if (goal?.type === type && goal.level === level && goal.version === K.version &&
-            K.levels.includes(goal.difficulty) && Array.isArray(p.history)) return p;
-      } catch { /* Ignore unavailable storage or an unreadable slot. */ }
+        if (
+          goal?.type === type &&
+          goal.level === level &&
+          goal.version === K.version &&
+          K.levels.includes(goal.difficulty) &&
+          Array.isArray(p.history)
+        )
+          return p;
+      } catch {
+        /* Ignore unavailable storage or an unreadable slot. */
+      }
     }
   }
   const ops = {
@@ -257,11 +265,17 @@
     return parsed.cmds;
   }
 
-  function put(plan, opts = {}) {
+  function put(plan) {
     pendingPlan = Array.isArray(plan) ? plan.map((x) => JSON.parse(json(x))) : [];
     syncJsonFromPending();
     validatePending();
-    if (!opts.keepPreview && previewState === 'fresh') {
+    $('cards')
+      .querySelector('.active')
+      ?.classList.toggle(
+        'is-error',
+        planErrors.some((e) => e.index === activeStep),
+      );
+    if (previewState === 'fresh') {
       previewState = 'stale';
       pred = [];
       if (!state?.done) {
@@ -269,6 +283,7 @@
       }
     }
     renderCards();
+    schedulePreview();
     updateActionControls();
   }
 
@@ -276,7 +291,8 @@
     lastFeedback = { tone: tone || 'info', text: message || '' };
     const box = $('msg');
     box.textContent = lastFeedback.text;
-    box.className = 'ol-status-box' + (tone === 'ok' ? ' is-ok' : tone === 'err' ? ' is-err' : tone === 'warn' ? ' is-warn' : '');
+    box.className =
+      'ol-status-box' + (tone === 'ok' ? ' is-ok' : tone === 'err' ? ' is-err' : tone === 'warn' ? ' is-warn' : '');
   }
   const msg = (v, tone = 'info') => setFeedback(tone, v);
 
@@ -297,7 +313,15 @@
   }
 
   function pack() {
-    return { item, index, history, results, plan: val('plan'), date: date() };
+    return {
+      item,
+      index,
+      history,
+      results,
+      burnFrames: pendingPlan.map((c) => bases.get(c) ?? null),
+      plan: val('plan'),
+      date: date(),
+    };
   }
 
   function slots() {
@@ -364,26 +388,151 @@
   });
   on('cinema-exit', () => setViewMode('guided'));
 
-  $('mobile-tabs').addEventListener('click', (e) => {
-    const btn = e.target.closest('button[data-tab]');
-    if (!btn) return;
-    $('cols').dataset.mobileTab = btn.dataset.tab;
-    for (const b of $('mobile-tabs').querySelectorAll('button[data-tab]')) {
-      b.setAttribute('aria-selected', String(b === btn));
-    }
-  });
-
-  function switchMobileTab(tab) {
-    $('cols').dataset.mobileTab = tab;
-    for (const b of $('mobile-tabs').querySelectorAll('button[data-tab]')) {
-      b.setAttribute('aria-selected', String(b.dataset.tab === tab));
-    }
+  let predictedState,
+    timer,
+    activeStep = 0,
+    globalView = false;
+  const right = root.querySelector('.ol-col-right');
+  function showPanel(tab) {
+    $('drawer').hidden = true;
+    right.scrollTop = 0;
+    if (tab === 'report') $('report').scrollIntoView({ block: 'nearest' });
   }
+  on('dismiss', () => ($('drawer').hidden = true));
+  for (const id of ['more', 'menu'])
+    on(id, () => {
+      $('drawer').hidden = false;
+      $('drawer').scrollTop = id === 'more' ? $('checks').offsetTop - 90 : 0;
+      $('dismiss').focus({ preventScroll: true });
+    });
+
+  function mission() {
+    const s = (previewState === 'fresh' && predictedState) || state;
+    const r = K.assess(q, s),
+      a = K.assess(q, state);
+    const v = q.goal,
+      n = q.targets.length;
+    const targets = { 安全与预算: '在截止前完成，遵守安全与燃料限制' };
+    let goal,
+      extraRule = '';
+    if (q.type === 'orbit') {
+      goal =
+        '调至近地点 ' + fmt(v.rp - 6378.137, 1) + ' / 远地点 ' + fmt(v.ra - 6378.137, 1) + ' km，倾角 ' + fmt(v.inc) + '°';
+      targets['近远地点偏差 km'] = '两端误差均 < ' + q.tol + ' km';
+      targets['倾角误差 °'] = '< 0.15°';
+      targets['升交点误差 °'] = '升交点赤经 ' + fmt(v.raan, 5) + '°，误差 < 0.003 rad';
+      targets['到达时差 s'] = 'T+' + fmt(q.arrival) + ' s，误差 < 2 s';
+      targets['到达偏差 km'] = '距目标位置 < ' + q.tol + ' km';
+    } else if (q.type === 'return') {
+      goal = '5 天内绕月，近月高度 100–3000 km，自然返回入界角 −6.5° ± ' + v.tol + '°';
+      targets['近月高度 km'] = '100–3000 km，5 天内飞越';
+      targets['入界角 °'] = '120 km 高度，−6.5° ± ' + v.tol + '°';
+      extraRule = !v.correction
+        ? '只允许初次注入'
+        : s.peri
+          ? '已飞越，修正锁定'
+          : '飞越前剩余修正量 ' + fmt(v.correction - s.correction) + ' m/s';
+    } else if (q.type === 'capture') {
+      goal = '在时间窗内进入 ' + fmt(v.alt) + ' ± ' + v.tol + ' km 环月圆轨道';
+      targets['近月点高度 km'] = targets['远月点高度 km'] = fmt(v.alt) + ' ± ' + v.tol + ' km';
+      targets['到达时间 s'] = 'T+' + v.window.join('–') + ' s';
+      targets['月心倾角 °'] = fmt(v.inc) + '°，误差 < 0.4°';
+      targets['到达纬度 °'] = '月心赤道面距离 < 30 km';
+    } else if (q.type === 'deploy') {
+      goal = '部署 ' + n + ' 颗卫星到 ' + q.planes + ' 个轨道面，保持至少 50 m 间隔';
+      targets['已释放'] = n + ' 颗';
+      targets['构型偏差 km'] = '< 30 km';
+      targets['速度偏差 m/s'] = '< 0.04 m/s';
+    } else {
+      goal = '从 ' + n + ' 个目标中至少' + (q.type === 'tour' ? '访问' : '交会') + q.required + ' 个，尽量提高总收益';
+      targets['访问数'] = '≥ ' + q.required;
+    }
+    text('goal', goal);
+    const optimize =
+      q.objective === 'gain' ? '提高总收益' : q.type === 'deploy' ? '降低平均耗油、用时和构型偏差' : '节省推进剂';
+    const value = (x) => (x == null ? '待发生' : typeof x === 'string' ? x : fmt(x, 5));
+    const line = (k) => {
+      const current = value(a.metric[k]),
+        projected = value(r.metric[k]);
+      if (k === '近远地点偏差 km')
+        return '最大高度差 ' + current + (s === state ? '' : ' → 预计 ' + projected) + ' km · 要求 < ' + q.tol + ' km';
+      return k + ' · 当前 ' + current + (s === state ? '' : ' → 预计 ' + projected) + ' · ' + targets[k];
+    };
+    const failed = Object.keys(r.tests).find((k) => !r.tests[k]);
+    const summary = failed || Object.keys(a.tests).find((k) => !a.tests[k]);
+    const result = s === state ? (state.done ? '实测' : '当前') : '预计';
+    const diff = summary ? line(summary) : '';
+    text('gap', s.reason || (r.passed ? '✓ ' + result + '达标' + (diff ? ' · ' + diff : '') : diff));
+    $('gap').className = r.passed ? 'pass' : '';
+    const snap = K.snapshot(q, state);
+    text(
+      'kpi',
+      (q.level === 'L3' ? '场景 ' + (index + 1) + '/' + q.count + ' · ' : '') +
+        '剩余 ' +
+        fmt(snap.timeLeft, 1) +
+        ' s · ' +
+        fmt(snap.remaining) +
+        ' kg' +
+        (q.objective === 'gain' ? '' : ' · ' + optimize) +
+        (q.objective === 'gain' ? ' · 收益 ' + state.gain : ''),
+    );
+    text(
+      'checks',
+      [
+        goal,
+        ...Object.entries(r.tests).map(
+          ([k, ok]) => (ok ? '✓ ' : '○ ') + (k === '近远地点偏差 km' ? k + ' · ' : '') + line(k),
+        ),
+        extraRule,
+        '截止 T+' +
+          fmt(state.deadline) +
+          ' s · ' +
+          (q.type === 'deploy' ? '每星' : '') +
+          '燃料上限 ' +
+          fmt(q.fuel, 4) +
+          ' kg',
+        '安全半径 ' + fmt(q.floor) + '–' + fmt(q.ceiling) + ' km',
+        '达标后尽量' + optimize,
+      ]
+        .filter(Boolean)
+        .join('\n'),
+    );
+  }
+
+  function schedulePreview() {
+    clearTimeout(timer);
+    mission();
+    renderDisturbance();
+    if (
+      !root.open ||
+      replay ||
+      state.done ||
+      !pendingPlan.length ||
+      planErrors.length ||
+      !$('auto').checked ||
+      $('auto').disabled
+    )
+      return;
+    timer = setTimeout(
+      guard(() => {
+        if (root.open && !replay && !state.done) preview();
+      }),
+      350,
+    );
+  }
+  $('auto').onchange = schedulePreview;
 
   function record(list) {
     return (t, p) => {
       if (!list.length || t - list.at(-1).t > q.deadline / 3500 || p.shots != null)
-        list.push({ t, r: p.r, used: p.used, gain: p.gain, craft: p.craft?.map((c) => c.r) });
+        list.push({
+          t,
+          r: p.r,
+          used: p.used,
+          gain: p.gain,
+          craft: p.craft?.map((c) => c.r),
+          ids: p.craft?.map((c) => c.id),
+        });
     };
   }
 
@@ -399,6 +548,7 @@
       const beforeEvent = s.event;
       s = K.run(it.q, s, c, live ? it.key : 0, i, tick);
       tick(s.t, s);
+      if (c.op === 'burn') path.at(-1).burn = s.craft.find((x) => x.id === c.id)?.r || s.r;
       details.push({
         at: fmt(s.t),
         cmd: c,
@@ -465,7 +615,7 @@
       const btns = Array.from($('confirm').querySelectorAll('button:not(:disabled)'));
       if (!btns.length) return;
       const idx = btns.indexOf(document.activeElement);
-      if (e.shiftKey && (idx <= 0)) {
+      if (e.shiftKey && idx <= 0) {
         e.preventDefault();
         btns.at(-1).focus();
       } else if (!e.shiftKey && (idx === btns.length - 1 || idx < 0)) {
@@ -484,9 +634,12 @@
 
   function defaultCmdForOp(key) {
     if (key === 'burn') {
-      return q?.type === 'deploy' ? { op: 'burn', id: nextUnreleasedOrReleasedId(true), dv: [0, 0, 0] } : { op: 'burn', dv: [0, 0, 0] };
+      return q?.type === 'deploy'
+        ? { op: 'burn', id: nextUnreleasedOrReleasedId(true), dv: [0, 0, 0] }
+        : { op: 'burn', dv: [0, 0, 0] };
     }
-    if (key === 'advance') return { op: 'advance', at: Math.round((state?.t || 0) + (q?.type === 'tour' ? 86400 * 30 : 1800)) };
+    if (key === 'advance')
+      return { op: 'advance', at: Math.round((state?.t || 0) + (q?.type === 'tour' ? 86400 * 30 : 1800)) };
     if (key === 'coast') return { op: 'coast', dt: q?.type === 'tour' ? 86400 * 15 : 1800 };
     if (key === 'peri' || key === 'apo' || key === 'moonPeri') return { op: 'advance', event: key };
     if (key === 'release') return { op: 'release', id: nextUnreleasedOrReleasedId(false) };
@@ -503,7 +656,10 @@
       const pendingRel = pendingPlan.findLast((c) => c.op === 'release');
       return pendingRel ? pendingRel.id : 0;
     }
-    const used = new Set([...(state?.craft?.map((c) => c.id) || []), ...pendingPlan.filter((c) => c.op === 'release').map((c) => c.id)]);
+    const used = new Set([
+      ...(state?.craft?.map((c) => c.id) || []),
+      ...pendingPlan.filter((c) => c.op === 'release').map((c) => c.id),
+    ]);
     for (let i = 0; i < q.targets.length; i++) if (!used.has(i)) return i;
     return 0;
   }
@@ -540,35 +696,14 @@
     $('target-select').hidden = !(needTarget && hasTargets);
     $('id').hidden = !(needTarget && !hasTargets);
     if (needTarget && hasTargets) {
-      const def = op === 'release' ? nextUnreleasedOrReleasedId(false) : op === 'burn' ? nextUnreleasedOrReleasedId(true) : nextUnvisitedTargetId();
+      const def =
+        op === 'release'
+          ? nextUnreleasedOrReleasedId(false)
+          : op === 'burn'
+            ? nextUnreleasedOrReleasedId(true)
+            : nextUnvisitedTargetId();
       $('target-select').value = String(def);
     }
-    const showValue =
-      op === 'burn' ||
-      op === 'advance' ||
-      op === 'coast' ||
-      (op === 'visit' && q?.targets?.[Number($('target-select').value)]?.mode === 'flyby' && !!q.targets[Number($('target-select').value)]?.gm);
-    $('value-wrap').hidden = !showValue;
-    text(
-      'valueLabel',
-      op === 'burn'
-        ? '惯性 Δv（x, y, z）m/s'
-        : op === 'advance'
-          ? '目标时刻 T+（s）'
-          : op === 'coast'
-            ? '滑行时长（s）'
-            : op === 'visit'
-              ? '可选：引力辅助近心半径（km，留空为普通飞越）'
-              : '',
-    );
-    $('value').value =
-      op === 'burn'
-        ? '0, 0, 0'
-        : op === 'advance'
-          ? String(Math.round((state?.t || 0) + (q?.type === 'tour' ? 86400 * 30 : 1800)))
-          : op === 'coast'
-            ? String(q?.type === 'tour' ? 86400 * 15 : 1800)
-            : '';
   }
 
   function makeNumericInput(rawVal, decimals, ariaLabel, onCommit) {
@@ -611,12 +746,20 @@
   function onCardMutated(reRender = false) {
     syncJsonFromPending();
     validatePending();
+    $('cards')
+      .querySelector('.active')
+      ?.classList.toggle(
+        'is-error',
+        planErrors.some((e) => e.index === activeStep),
+      );
     if (previewState === 'fresh') {
       previewState = 'stale';
+      renderDisturbance();
       pred = [];
       if (!state?.done) setFeedback('warn', '计划已修改，上次预演已过期；请重新预演确认效果。');
       draw();
     }
+    schedulePreview();
     if (reRender) renderCards();
     updateActionControls();
     save();
@@ -634,7 +777,146 @@
     box.textContent = planErrors.map((e) => '• ' + e.message).join('\n');
   }
 
+  // Only the selected command needs an editor. Resolve its local frame at
+  // the predicted burn instant, never using future L3 disturbances.
+  const cross = ([x, y, z], [a, b, c]) => [y * c - z * b, z * a - x * c, x * b - y * a];
+  const unit = (v) => v.map((x) => x / norm3(v));
+  const bases = new WeakMap(),
+    inertial = new WeakSet();
+  function frame(s, cmd) {
+    const craft = q.type === 'deploy' ? s.craft.find((c) => c.id === cmd.id) : s;
+    if (!craft) return null;
+    let { r, v } = craft,
+      name = q.type === 'tour' ? '日心' : '地心';
+    if (q.lunar) {
+      const m = K.moon(q, s.t);
+      const rel = r.map((x, i) => x - m.r[i]);
+      if (norm3(rel) < 66000) {
+        r = rel;
+        v = v.map((x, i) => x - m.v[i]);
+        name = '月心';
+      }
+    }
+    if (!(norm3(cross(r, v)) > 1e-10)) return null;
+    const R = unit(r),
+      N = unit(cross(r, v));
+    return { name, axes: [cross(N, R), R, N] };
+  }
+  const localDv = (axes, dv) => axes.map((v) => v.reduce((sum, x, i) => sum + x * dv[i], 0));
+  const spaceDv = (axes, dv) => [0, 1, 2].map((i) => axes.reduce((sum, v, k) => sum + v[i] * dv[k], 0));
+  function dial(label, raw, step, span, commit, positive = false) {
+    let current = raw;
+    const slider = el('input', {
+      type: 'range',
+      min: positive ? 0 : -span,
+      max: span,
+      step: 'any',
+      value: raw,
+      'aria-label': label + ' 滑杆',
+    });
+    function update(v) {
+      current = v;
+      if (Math.abs(v) > Number(slider.max)) {
+        slider.max = Math.abs(v) * 1.25;
+        if (!positive) slider.min = -Number(slider.max);
+      }
+      slider.value = v;
+      commit(v);
+    }
+    const field = makeNumericInput(raw, 5, label, update);
+    function apply(v) {
+      field.value = String(Number(v.toFixed(9)));
+      field.dispatchEvent(new Event('input'));
+    }
+    slider.oninput = () => apply(Math.round(Number(slider.value) / step) * step);
+    const btn = (sign, d) =>
+      el('button', {
+        type: 'button',
+        text: sign,
+        title: sign + step,
+        'aria-label': label + sign + step,
+        onclick: () => apply(current + d * step),
+      });
+    return el(
+      'div',
+      {},
+      el('div', { className: 'ol-control-row' }, el('label', { text: label }), btn('−', -1), field, btn('+', 1)),
+      slider,
+    );
+  }
+  function burnEditor(body, cmd, idx, summary) {
+    let f;
+    try {
+      const prior = K.play(q, pendingPlan.slice(0, idx), 0, index, state);
+      if (!prior.done) f = frame(prior, cmd);
+    } catch {
+      /* Incomplete earlier command. Keep inertial editing available. */
+    }
+    const dv = Array.isArray(cmd.dv) && cmd.dv.length === 3 && cmd.dv.every(Number.isFinite) ? cmd.dv : [0, 0, 0];
+    const local = f && !inertial.has(cmd);
+    const coords = local ? localDv(f.axes, dv) : dv.slice();
+    const old = bases.get(cmd);
+    if (f && !old) bases.set(cmd, f);
+    const change = (next) => {
+      cmd.dv = next;
+      if (f) bases.set(cmd, f);
+      summary.textContent = cmdSummary(cmd);
+      onCardMutated();
+    };
+    if (f) {
+      const toggle = el('button', {
+        type: 'button',
+        className: 'ol-btn-xs',
+        text: local ? '切换 X/Y/Z' : '切换轨道方向',
+        onclick: () => {
+          if (local) inertial.add(cmd);
+          else inertial.delete(cmd);
+          renderCards();
+        },
+      });
+      body.append(el('div', { className: 'ol-row' }, el('b', { text: local ? f.name + '轨道方向' : '惯性坐标' }), toggle));
+      if (old && localDv(old.axes, dv).some((x, i) => Math.abs(x - localDv(f.axes, dv)[i]) > 1e-10)) {
+        body.append(
+          el('small', {
+            text: '轨道已变化，保留原空间向量。原' + old.name + '分量 ' + vstr(localDv(old.axes, dv), 6) + ' m/s',
+          }),
+          el('button', {
+            text: '按原分量重算方向',
+            onclick: () => {
+              change(spaceDv(f.axes, localDv(old.axes, dv)));
+              renderCards();
+            },
+          }),
+        );
+      }
+    } else body.append(el('small', { text: '前序状态不可用，暂用惯性 X/Y/Z。请核对前序步骤及卫星释放状态。' }));
+    coords.forEach((x, i) =>
+      body.append(
+        dial(
+          (local ? ['切向', '径向', '法向'] : ['X', 'Y', 'Z'])[i] + ' Δv (m/s)',
+          x,
+          0.1,
+          Math.max(100, Math.abs(x) * 1.5),
+          (v) => {
+            coords[i] = v;
+            change(local ? spaceDv(f.axes, coords) : coords.slice());
+          },
+        ),
+      ),
+    );
+  }
+
+  function selectStep(idx) {
+    activeStep = idx;
+    renderCards();
+    stopPlayback();
+    const t = stepTimes[idx];
+    if (previewState === 'fresh' && t != null) $('slider').value = (1000 * t) / Math.max(0.001, duration());
+    draw();
+    $('cards').querySelector('.active')?.scrollIntoView({ block: 'nearest' });
+  }
   function renderCards() {
+    activeStep = Math.max(0, Math.min(activeStep, pendingPlan.length - 1));
     const wrap = $('cards');
     const emptyBox = $('empty-guide');
     text('pending-count', String(pendingPlan.length));
@@ -665,6 +947,18 @@
       const stepNum = history.length + idx + 1;
       const summarySpan = el('span', { className: 'ol-step-summary', text: cmdSummary(cmd) });
 
+      if (idx !== activeStep)
+        return el(
+          'div',
+          { className: 'ol-step-card' + (cardErr ? ' is-error' : '') },
+          el(
+            'button',
+            { type: 'button', className: 'ol-fold', onclick: () => selectStep(idx) },
+            el('span', { className: 'ol-step-num', text: stepNum }),
+            el('b', { text: opLabel(key) }),
+            summarySpan,
+          ),
+        );
       const opSel = el('select', { 'aria-label': `第 ${stepNum} 步指令类型` });
       const opList = allowed.includes(key) ? allowed : [key, ...allowed];
       opList.forEach((k) => opSel.add(new Option(opLabel(k), k)));
@@ -684,46 +978,29 @@
           satSel.onchange = () => {
             cmd.id = Number(satSel.value);
             summarySpan.textContent = cmdSummary(cmd);
-            onCardMutated(false);
+            onCardMutated(true);
           };
           body.append(el('div', { className: 'ol-field' }, el('label', { text: '目标卫星' }), satSel));
         }
-        const dv = Array.isArray(cmd.dv) && cmd.dv.length === 3 ? cmd.dv : (cmd.dv = [0, 0, 0]);
-        const grid = el('div', { className: 'ol-vec-grid' });
-        ['Δvx (m/s)', 'Δvy (m/s)', 'Δvz (m/s)'].forEach((lbl, axis) => {
-          const inp = makeNumericInput(dv[axis], 3, `第 ${stepNum} 步 ${lbl}`, (v) => {
-            dv[axis] = v;
-            summarySpan.textContent = cmdSummary(cmd);
-            onCardMutated(false);
-          });
-          grid.append(el('div', { className: 'ol-field' }, el('label', { text: lbl }), inp));
-        });
-        body.append(grid);
-      } else if (cmd.op === 'advance' && !cmd.event) {
-        const inp = makeNumericInput(cmd.at ?? 0, 2, `第 ${stepNum} 步目标时刻`, (v) => {
-          cmd.at = v;
-          summarySpan.textContent = cmdSummary(cmd);
-          onCardMutated(false);
-        });
-        body.append(el('div', { className: 'ol-field' }, el('label', { text: '目标时刻 T+（s）' }), inp));
-      } else if (cmd.op === 'advance' && cmd.event) {
-        const row = el('div', { className: 'ol-field' }, el('label', { text: '触发事件：' + opLabel(cmd.event) }));
-        if (cmd.at !== undefined) {
-          const inp = makeNumericInput(cmd.at, 1, `第 ${stepNum} 步最晚时刻`, (v) => {
-            cmd.at = v;
-            summarySpan.textContent = cmdSummary(cmd);
-            onCardMutated(false);
-          });
-          row.append(el('label', { text: '最晚截止时刻 T+（s）' }), inp);
-        }
-        body.append(row);
-      } else if (cmd.op === 'coast') {
-        const inp = makeNumericInput(cmd.dt ?? 0, 2, `第 ${stepNum} 步滑行时长`, (v) => {
-          cmd.dt = v;
-          summarySpan.textContent = cmdSummary(cmd);
-          onCardMutated(false);
-        });
-        body.append(el('div', { className: 'ol-field' }, el('label', { text: '滑行时长（s）' }), inp));
+        burnEditor(body, cmd, idx, summarySpan);
+      } else if (cmd.op === 'advance' && cmd.event && cmd.at == null) {
+        body.append(el('small', { text: '推进至' + opLabel(cmd.event) }));
+      } else if (cmd.op === 'advance' || cmd.op === 'coast') {
+        const key = cmd.op === 'coast' ? 'dt' : 'at';
+        body.append(
+          dial(
+            key === 'dt' ? '滑行时长 (s)' : cmd.event ? '最晚时刻 (s)' : '目标 T+ (s)',
+            cmd[key] || 0,
+            1,
+            Math.max(state.deadline, cmd[key] || 0),
+            (v) => {
+              cmd[key] = v;
+              summarySpan.textContent = cmdSummary(cmd);
+              onCardMutated();
+            },
+            true,
+          ),
+        );
       } else if (cmd.op === 'release') {
         const satSel = el('select', { 'aria-label': `第 ${stepNum} 步释放卫星` });
         q.targets.forEach((_, ti) => satSel.add(new Option(`${ti} · ${targetLabel(ti)}`, String(ti))));
@@ -765,10 +1042,6 @@
         }
       }
 
-      if (cardErr) {
-        body.append(el('div', { className: 'ol-field-err', text: cardErr.message }));
-      }
-
       const upBtn = el('button', {
         type: 'button',
         className: 'ol-btn-xs',
@@ -777,6 +1050,7 @@
         'aria-label': `第 ${stepNum} 步上移`,
         disabled: idx === 0,
         onclick: () => {
+          activeStep = idx - 1;
           [pendingPlan[idx - 1], pendingPlan[idx]] = [pendingPlan[idx], pendingPlan[idx - 1]];
           onCardMutated(true);
         },
@@ -789,6 +1063,7 @@
         'aria-label': `第 ${stepNum} 步下移`,
         disabled: idx === pendingPlan.length - 1,
         onclick: () => {
+          activeStep = idx + 1;
           [pendingPlan[idx + 1], pendingPlan[idx]] = [pendingPlan[idx], pendingPlan[idx + 1]];
           onCardMutated(true);
         },
@@ -799,6 +1074,7 @@
         text: '复制',
         title: '复制此步骤',
         onclick: () => {
+          activeStep = idx + 1;
           pendingPlan.splice(idx + 1, 0, JSON.parse(json(cmd)));
           onCardMutated(true);
         },
@@ -817,14 +1093,20 @@
       const head = el(
         'div',
         { className: 'ol-step-head' },
-        el('div', { className: 'ol-step-title' }, el('span', { className: 'ol-step-num', text: String(stepNum) }), opSel, summarySpan),
+        el(
+          'div',
+          { className: 'ol-step-title' },
+          el('span', { className: 'ol-step-num', text: String(stepNum) }),
+          opSel,
+          summarySpan,
+        ),
         el('div', { className: 'ol-step-tools' }, upBtn, downBtn, dupBtn, delBtn),
       );
 
       return el(
         'div',
         {
-          className: 'ol-step-card' + (cardErr ? ' is-error' : idx === 0 && q.level === 'L3' ? ' is-next' : ''),
+          className: 'ol-step-card active' + (cardErr ? ' is-error' : idx === 0 && q.level === 'L3' ? ' is-next' : ''),
         },
         head,
         body,
@@ -842,13 +1124,27 @@
 
     $('primary-actions').classList.toggle('is-l2', isL2);
     text('step', isL2 ? '提交完整方案' : '执行一步');
-    text('flow-exec', isL2 ? '4 提交' : '4 正式执行');
-
+    $('automatic').hidden = state.done;
+    $('next').hidden = !state.done || index + 1 >= q.count;
+    $('l3-extras').hidden = isL2 || replay || (!state.done && !hasPlan);
+    $('primary-actions').hidden = state.done;
+    $('example').hidden = !pendingPlan.length || history.length > 0;
+    $('clear').hidden = !pendingPlan.length;
+    $('audit-details').hidden = !history.length;
+    $('delta').hidden = !lastExecDiff;
+    if (lastExecDiff)
+      $('delta').querySelector('summary').textContent =
+        '第 ' +
+        lastExecDiff.stepNum +
+        ' 步实测' +
+        (lastExecDiff.deltaDv
+          ? ' · 点火偏差 ' + fmtCompact(norm3(lastExecDiff.deltaDv), 6) + ' m/s'
+          : ' · 用时至 T+' + fmt(lastExecDiff.at) + ' s');
     $('preview').disabled = !canAct || !hasPlan;
     $('step').disabled = !canAct || !hasPlan;
     $('end').hidden = isL2;
     $('end').disabled = !canAct || isL2;
-    $('l3-extras').hidden = isL2 || replay;
+
     $('next').disabled = !state.done || index + 1 >= q.count;
     $('batch').disabled = replay || isL2 || history.length > 0 || !hasPlan;
     $('example').disabled = replay || state.done || history.length > 0;
@@ -861,19 +1157,8 @@
     const irrev = $('irrev-note');
     if (!replay && !isL2 && !state.done) {
       irrev.hidden = false;
-      irrev.textContent = '不可撤销提示：点击“执行一步”将正式消耗燃料并触发真实扰动；修改后续待执行计划不会改写已执行结果。';
-    } else {
-      irrev.hidden = true;
-    }
-
-    // Flow indicator
-    const stage = state.done ? 'done' : !hasPlan ? 'plan' : previewState === 'fresh' ? 'exec' : 'preview';
-    const order = ['goal', 'plan', 'preview', 'exec'];
-    const activeIdx = stage === 'done' ? 4 : order.indexOf(stage);
-    for (const span of $('flow-bar').querySelectorAll('span[data-flow]')) {
-      const i = order.indexOf(span.dataset.flow);
-      span.className = i < activeIdx ? 'is-done' : i === activeIdx ? 'is-active' : '';
-    }
+      irrev.textContent = '只执行首步，消耗与扰动不可撤销。';
+    } else irrev.hidden = true;
   }
 
   function renderTargetsPanel() {
@@ -881,40 +1166,10 @@
     panel.replaceChildren();
     if (!q || !state) return;
 
-    if (q.type === 'orbit') {
-      const a = K.snapshot(q, state).elements;
-      const rows = [
-        ['近地点高度', `${fmt(a.rp - 6378.137, 1)} → ${fmt(q.goal.rp - 6378.137, 1)} km`, Math.abs(a.rp - q.goal.rp) < q.tol],
-        ['远地点高度', `${a.ra ? fmt(a.ra - 6378.137, 1) : '逃逸'} → ${fmt(q.goal.ra - 6378.137, 1)} km`, a.ra != null && Math.abs(a.ra - q.goal.ra) < q.tol],
-        ['轨道倾角', `${fmt(a.inc, 2)}° → ${fmt(q.goal.inc, 2)}°`, Math.abs(a.inc - q.goal.inc) < 0.15],
-      ];
-      rows.forEach(([k, v, ok]) =>
-        panel.append(el('div', { className: 'ol-target-row' + (ok ? ' is-done' : '') }, el('span', { text: k }), el('strong', { text: (ok ? '✓ ' : '') + v }))),
-      );
-    } else if (q.type === 'return') {
-      const budget = q.goal.correction || 0;
-      const rows = [
-        ['飞越近月高度', state.peri ? `${fmt(state.peri.alt, 1)} km` : '目标 100–3000 km', state.peri && state.peri.alt >= 100 && state.peri.alt <= 3000],
-        ['返回入界角', state.entry != null ? `${fmt(state.entry, 2)}°` : `-6.5° ± ${q.goal.tol}°`, state.entry != null && Math.abs(state.entry + 6.5) <= q.goal.tol],
-        ['飞越前修正预算', budget > 0 ? `已用 ${fmt(state.correction, 2)} / ${budget} m/s` : '仅允许初始注入（不可中途修正）', false],
-      ];
-      rows.forEach(([k, v, ok]) =>
-        panel.append(el('div', { className: 'ol-target-row' + (ok ? ' is-done' : '') }, el('span', { text: k }), el('strong', { text: v }))),
-      );
-    } else if (q.type === 'capture') {
-      const elMoon = K.snapshot(q, state).elements;
-      const captured = elMoon.ra != null && elMoon.e < 1;
-      const rows = [
-        ['月心状态', captured ? `已捕获（e=${fmt(elMoon.e, 3)}）` : '尚未被月球捕获', captured],
-        ['目标环月高度', `${fmt(q.goal.alt, 1)} ± ${q.goal.tol} km`, captured && Math.abs(elMoon.rp - 1737.4 - q.goal.alt) <= q.goal.tol && Math.abs(elMoon.ra - 1737.4 - q.goal.alt) <= q.goal.tol],
-        ['捕获时间窗', `T+${fmt(q.goal.window[0], 0)} ~ ${fmt(q.goal.window[1], 0)} s`, state.t >= q.goal.window[0] && state.t <= q.goal.window[1]],
-      ];
-      rows.forEach(([k, v, ok]) =>
-        panel.append(el('div', { className: 'ol-target-row' + (ok ? ' is-done' : '') }, el('span', { text: k }), el('strong', { text: v }))),
-      );
-    } else if (q.type === 'deploy') {
+    if (q.type === 'deploy') {
+      // Show every target in the on-demand drawer.
       const releasedMap = new Map(state.craft.map((c) => [c.id, c]));
-      q.targets.slice(0, 24).forEach((t, i) => {
+      q.targets.forEach((t, i) => {
         const c = releasedMap.get(i);
         panel.append(
           el(
@@ -925,11 +1180,8 @@
           ),
         );
       });
-      if (q.targets.length > 24) {
-        panel.append(el('small', { text: `共 ${q.targets.length} 颗卫星，其余见物理参数清单` }));
-      }
     } else if (q.type === 'meet' || q.type === 'tour') {
-      q.targets.slice(0, 20).forEach((t, i) => {
+      q.targets.forEach((t, i) => {
         const done = state.visited.includes(i);
         const changed = state.event?.index === i;
         panel.append(
@@ -937,13 +1189,15 @@
             'div',
             { className: 'ol-target-row' + (done ? ' is-done' : changed ? ' is-changed' : '') },
             el('span', { text: `${t.name}（收益 ${t.value}${changed ? ' · 轨道已变' : ''}）` }),
-            el('strong', { text: done ? '✓ 已访问' : `T+${fmt(t.time, 0)} s` }),
+            el('strong', {
+              text: done
+                ? '✓ 已访问'
+                : `T+${fmt(t.time, 1)} ± ${fmt(t.window, 2)} s · ≤ ${fmt(t.distance, 4)} km` +
+                  (t.mode === 'flyby' ? ' · 飞越' : ' · ≤ ' + fmt(t.speed * 1000, 4) + ' m/s'),
+            }),
           ),
         );
       });
-      if (q.targets.length > 20) {
-        panel.append(el('small', { text: `共 ${q.targets.length} 个候选目标，需至少访问 ${q.required} 个` }));
-      }
     }
   }
 
@@ -968,7 +1222,7 @@
             (state.event.index != null
               ? `；目标 ${q.targets[state.event.index]?.name ?? '#' + state.event.index} 轨道已更新（偏移 ${fmt(norm3(state.event.offset), 3)} km）。`
               : '。') +
-            ' 请核对剩余待执行指令并重新预演。',
+            ' 请核对后续计划。',
         }),
       );
       chip.textContent = 'L3 · 已触发条件变化';
@@ -1007,8 +1261,18 @@
         el(
           'div',
           { className: 'ol-diff-grid' },
-          el('div', { className: 'ol-diff-cell' }, el('span', { text: '计划 Δv (m/s)' }), el('code', { text: vcompact(cmd.dv) })),
-          el('div', { className: 'ol-diff-cell' }, el('span', { text: '实测 Δv (m/s)' }), el('code', { text: vcompact(actualDv) })),
+          el(
+            'div',
+            { className: 'ol-diff-cell' },
+            el('span', { text: '计划 Δv (m/s)' }),
+            el('code', { text: vcompact(cmd.dv) }),
+          ),
+          el(
+            'div',
+            { className: 'ol-diff-cell' },
+            el('span', { text: '实测 Δv (m/s)' }),
+            el('code', { text: vcompact(actualDv) }),
+          ),
           el(
             'div',
             { className: 'ol-diff-cell' },
@@ -1023,7 +1287,9 @@
         className: 'ol-diff-next',
         text:
           `剩余燃料 ${fmt(remaining, 2)} kg · 剩余时间 ${fmt(timeLeft, 1)} s` +
-          (nextCmd ? ` ｜ 下一条待执行：${opLabel(opKeyOf(nextCmd))}（${cmdSummary(nextCmd)}），建议重新预演。` : ' ｜ 待执行队列已空，可补充修正或结束结算。'),
+          (nextCmd
+            ? ` ｜ 下一条待执行：${opLabel(opKeyOf(nextCmd))}（${cmdSummary(nextCmd)}），建议重新预演。`
+            : ' ｜ 待执行队列已空，可补充修正或结束结算。'),
       }),
     );
     box.replaceChildren(...nodes);
@@ -1078,19 +1344,19 @@
         text: r.passed ? '✓ 硬约束全部通过' : '✕ 未达标 · 首要原因：' + (firstCause || '未满足条件'),
       }),
       el('small', {
-        text: `${q.level} · ${K.names[q.type]} · ${DIFF_LABELS[q.difficulty]}` + (isL2 ? '' : ` · 场景 ${index + 1}/${q.count}`),
+        text:
+          `${q.level} · ${K.names[q.type]} · ${DIFF_LABELS[q.difficulty]}` + (isL2 ? '' : ` · 场景 ${index + 1}/${q.count}`),
       }),
     );
     card.append(head);
 
-    const impText =
-      !r.passed
-        ? '未达标不计优化分'
-        : Math.abs(r.improvement || 0) < 0.01
-          ? '与基准持平（优化分 100，优于基准可超 100）'
-          : r.improvement > 0
-            ? `优于基准 +${fmt(r.improvement, 2)}%（可超过 100）`
-            : `低于基准 ${fmt(Math.abs(r.improvement), 2)}%`;
+    const impText = !r.passed
+      ? '未达标不计优化分'
+      : Math.abs(r.improvement || 0) < 0.01
+        ? '与基准持平（优化分 100，优于基准可超 100）'
+        : r.improvement > 0
+          ? `优于基准 +${fmt(r.improvement, 2)}%（可超过 100）`
+          : `低于基准 ${fmt(Math.abs(r.improvement), 2)}%`;
 
     const scoreStrip = el(
       'div',
@@ -1158,7 +1424,9 @@
       el(
         'div',
         { className: 'ol-breakdown' },
-        ...rows.map(([k, v]) => el('div', { className: 'ol-breakdown-row' }, el('span', { text: k }), el('strong', { text: v }))),
+        ...rows.map(([k, v]) =>
+          el('div', { className: 'ol-breakdown-row' }, el('span', { text: k }), el('strong', { text: v })),
+        ),
         el('div', {
           className: 'ol-breakdown-note',
           text: isL2
@@ -1184,7 +1452,7 @@
               setFeedback('info', '已保留刚才的方案并回到初始状态，可针对未通过项调整后重新预演提交。');
               save();
               touchTrain();
-              switchMobileTab('plan');
+              showPanel('plan');
             }),
           }),
         );
@@ -1262,7 +1530,7 @@
             onclick: () => {
               selection = i;
               if (entry) {
-                $('slider').value = String((1000 * Number(entry.at)) / Math.max(state.t, 0.00001));
+                $('slider').value = String((1000 * Number(entry.at)) / Math.max(duration(), 0.00001));
                 draw();
               }
               renderHistory();
@@ -1279,25 +1547,16 @@
   function render() {
     if (!q || !state) return;
     const a = K.snapshot(q, state);
-    const totalFuel = q.type === 'deploy' ? q.fuel * q.targets.length : q.fuel;
-    const lowFuel = a.remaining < totalFuel * 0.15;
-
-    $('kpi').replaceChildren(
-      ...[
-        ['仿真时间 / s', fmt(a.t), false],
-        ['剩余推进剂 / kg', fmt(a.remaining), lowFuel],
-        [q.level === 'L2' ? '剩余时间 / s' : '扰动场景', q.level === 'L2' ? fmt(a.timeLeft) : `${index + 1} / ${q.count}`, false],
-      ].map(([l, v, warn]) =>
-        el('div', { className: 'ol-kpi-card' + (warn ? ' is-warn' : '') }, el('small', { text: l }), el('strong', { text: String(v) })),
-      ),
-    );
-
+    mission();
     $('state-grid').replaceChildren(
       ...[
         ['剩余时间', fmt(a.timeLeft) + ' s'],
         ['已点火次数', a.shots + ' 次'],
         ['累计耗油', fmt(a.used, 2) + ' kg'],
-        [q.objective === 'gain' ? '当前收益' : '剩余推进剂', q.objective === 'gain' ? String(a.gain) : fmt(a.remaining, 2) + ' kg'],
+        [
+          q.objective === 'gain' ? '当前收益' : '剩余推进剂',
+          q.objective === 'gain' ? String(a.gain) : fmt(a.remaining, 2) + ' kg',
+        ],
       ].map(([k, v]) => el('div', { className: 'ol-stat-cell' }, el('span', { text: k }), el('strong', { text: v }))),
     );
 
@@ -1379,28 +1638,15 @@
 
     text('head-title', K.names[q.type]);
     text('head-badge', `${q.level} · ${DIFF_LABELS[q.difficulty]}`);
-    text('title', `${q.level} ${K.names[q.type]} · ${DIFF_LABELS[q.difficulty]}${q.extreme ? ' · 极限' : ''}`);
-    text(
-      'goal',
-      {
-        orbit:
-          '目标近 / 远地点高度 ' +
-          fmt(q.goal?.rp - 6378.137) +
-          ' / ' +
-          fmt(q.goal?.ra - 6378.137) +
-          ' km，倾角 ' +
-          fmt(q.goal?.inc) +
-          '°。允差 ' +
-          q.tol +
-          ' km。' +
-          (q.d === 2 ? ' T+' + fmt(q.arrival) + ' s 到达。' : ''),
-        capture: '捕获至 ' + fmt(q.goal?.alt) + ' ± ' + q.goal?.tol + ' km 环月圆轨道。',
-        return: '5 天内飞越月球，近月高度 100–3000 km，自然返回 120 km 入界角 −6.5° ± ' + q.goal?.tol + '°。',
-        deploy: q.targets.length + ' 星 · ' + q.planes + ' 轨道面，位置偏差 < 30 km，最小间隔 50 m。',
-        meet: '从 ' + q.targets.length + ' 个目标中交会至少 ' + q.required + ' 个，优先获得更高总价值。',
-        tour: (q.real ? '真实行星近似轨道' : '模拟小行星群') + ' · 至少访问 ' + q.required + ' 个目标。',
-      }[q.type],
-    );
+    $('drawer').hidden = true;
+    $('auto').disabled = replay || q.previewLimit != null || item.previewLimit != null;
+    $('auto').checked = !$('auto').disabled && !q.extreme;
+    activeStep = 0;
+    globalView = false;
+    text('global', '全局');
+    $('global').setAttribute('aria-pressed', 'false');
+    $('camera').selectedIndex = 0;
+    clearTimeout(timer);
     text(
       'spec',
       json(q, (k, v) => (typeof v === 'number' ? fmt(v, 9) : v), 2),
@@ -1410,35 +1656,47 @@
     $('plan').value = future || '';
     const parsed = parsePlanText(future || '');
     pendingPlan = parsed.cmds;
+    pendingPlan.forEach((cmd, i) => {
+      const f = opts.burnFrames?.[i];
+      if (
+        cmd?.op === 'burn' &&
+        Array.isArray(f?.axes) &&
+        f.axes.length === 3 &&
+        f.axes.every((axis) => Array.isArray(axis) && axis.length === 3 && axis.every(Number.isFinite))
+      )
+        bases.set(cmd, f);
+    });
     planErrors = parsed.errors;
 
     $('edit').hidden = replay || state.done;
     $('buttons').hidden = replay;
-    $('flow-bar').hidden = replay;
+
     $('train-save').disabled = replay;
     for (const id of ['new', 'reset', 'load', 'save', 'export', 'import', 'compare', 'type', 'diff', 'level']) {
       $(id).disabled = replay;
     }
 
     $('slider').value = '1000';
-    view = [0.16, 0.48, 1];
+    $('camera').selectedIndex = 0;
+    view = [0.16, 0.68, 1];
 
     if (replay) {
       setFeedback('info', '当前为只读回放模式，仅可拖动视角、回放时间轴与核对执行明细。');
     } else if (state.done) {
       const r = K.evaluate(q, state, item.refs[index]);
-      setFeedback(r.passed ? 'ok' : 'err', r.passed ? `已完成 · 任务达标，优化分 ${fmt(r.score)}。` : `已结束 · 未达标（${r.reason}）。`);
+      setFeedback(
+        r.passed ? 'ok' : 'err',
+        r.passed ? `已完成 · 任务达标，优化分 ${fmt(r.score)}。` : `已结束 · 未达标（${r.reason}）。`,
+      );
     } else if (state.event) {
       setFeedback('warn', `已恢复至条件变化节点（T+${fmt(state.event.t, 1)} s），请核对新截止时间并重新预演。`);
     } else if (history.length) {
-      setFeedback('info', `已执行 ${history.length} 步（T+${fmt(state.t, 1)} s，累计耗油 ${fmt(state.used, 2)} kg）。修改后续计划不会改写已执行结果。`);
-    } else {
       setFeedback(
         'info',
-        q.level === 'L2'
-          ? '第 1 步：阅读左侧任务目标，在右侧编排分步指令卡（或载入示例），先预演再提交完整方案。'
-          : '第 1 步：编排分步计划并预演（预演不耗油）；确认后点击“执行一步”正式推进并观测真实偏差。',
+        `已执行 ${history.length} 步（T+${fmt(state.t, 1)} s，累计耗油 ${fmt(state.used, 2)} kg）。修改后续计划不会改写已执行结果。`,
       );
+    } else {
+      setFeedback('info', '');
     }
 
     renderPlanError();
@@ -1566,7 +1824,7 @@
         ),
       ),
     );
-    switchMobileTab('report');
+    showPanel('report');
   });
 
   on('next', () => {
@@ -1575,7 +1833,7 @@
     setFeedback('info', `已进入第 ${index + 1} / ${q.count} 组独立扰动场景，请重新编排或载入计划。`);
     save();
     touchTrain();
-    switchMobileTab('plan');
+    showPanel('plan');
   });
 
   on('save', () => {
@@ -1612,7 +1870,7 @@
 
   function restore(p, opts = {}) {
     K.check(p?.item?.q && Array.isArray(p.history) && p.history.length <= 1024, '存档格式不正确');
-    enter(p.item, p.index ?? 0, p.history ?? [], p.plan ?? '', p.results ?? [], opts);
+    enter(p.item, p.index ?? 0, p.history ?? [], p.plan ?? '', p.results ?? [], { ...opts, burnFrames: p.burnFrames });
   }
 
   on('load', () => {
@@ -1665,12 +1923,18 @@
     const backupName = '原历程 ' + date();
     save(backupName);
     const keepHist = history.slice(0, selection);
-    const movedPending = history.slice(selection).map((c) => json(c)).join('\n');
+    const movedPending = history
+      .slice(selection)
+      .map((c) => json(c))
+      .join('\n');
     enter(item, index, keepHist, movedPending, results.slice(0, index));
-    setFeedback('ok', `已从第 ${selection + 1} 步前另开分支练习（原历程已保存至「${backupName}」），请调整待执行指令并重新预演。`);
+    setFeedback(
+      'ok',
+      `已从第 ${selection + 1} 步前另开分支练习（原历程已保存至「${backupName}」），请调整待执行指令并重新预演。`,
+    );
     save();
     touchTrain();
-    switchMobileTab('plan');
+    showPanel('plan');
   });
 
   on('delete', () => {
@@ -1688,15 +1952,33 @@
     touchTrain();
   });
 
+  let stepTimes = [];
+  function duration() {
+    return Math.max(state.t, pred.at(-1)?.t || 0);
+  }
   function preview() {
+    clearTimeout(timer);
+    stepTimes = [];
     const plan = arr();
     K.check(plan.length && !state.done, '请先添加至少一条待执行指令');
     const path = [];
     const tick = record(path);
     tick(state.t, state);
-    const s = K.play(q, plan, 0, index, state, tick);
+    let s = state;
+    for (const [i, c] of plan.entries()) {
+      if (s.done) break;
+      if (c.op === 'burn' && !bases.has(pendingPlan[i])) {
+        const f = frame(s, c);
+        if (f) bases.set(pendingPlan[i], f);
+      }
+      s = K.play(q, [c], 0, index, s, tick);
+      if (c.op === 'burn') path.at(-1).burn = s.craft.find((x) => x.id === c.id)?.r || s.r;
+      stepTimes.push(s.t);
+    }
+    predictedState = s;
     pred = path;
     previewState = 'fresh';
+    mission();
     const r = K.evaluate(q, s, item.refs[index]);
     const totalFuel = q.type === 'deploy' ? q.fuel * q.targets.length : q.fuel;
     const rem = totalFuel - s.used;
@@ -1715,14 +1997,19 @@
 
   function loadExample(autoPreview) {
     K.check(!history.length, '请先点击“重来”回到初始状态再载入示例');
-    put(item.refs[index].plan, { keepPreview: true });
+    activeStep = 0;
+    put(item.refs[index].plan);
     previewState = 'none';
     if (!replay) window.Train?.help?.('answer');
     save();
     touchTrain();
-    if (autoPreview) {
+    if (!$('auto').disabled && (autoPreview || $('auto').checked)) {
       preview();
-      setFeedback('info', '已载入教学基准示例并完成名义预演（本次记为参考答案）。' + (q.level === 'L3' ? '点击“执行一步”将观测真实扰动。' : '可直接微调指令卡或提交完整方案。'));
+      setFeedback(
+        'info',
+        '已载入教学基准示例并完成名义预演（本次记为参考答案）。' +
+          (q.level === 'L3' ? '点击“执行一步”将观测真实扰动。' : '可直接微调指令卡或提交完整方案。'),
+      );
     } else {
       setFeedback('info', '教学基准示例已载入（已标记参考答案）。预演使用名义模型，正式执行时才会触发 L3 扰动。');
     }
@@ -1748,16 +2035,18 @@
   $('plan').oninput = () => {
     const parsed = parsePlanText(val('plan'));
     planErrors = parsed.errors;
-    if (!parsed.errors.some((e) => e.field === 'JSON')) {
+    if (!parsed.errors.some((e) => e.field === 'JSON' || e.field === '指令对象')) {
       pendingPlan = parsed.cmds;
       renderCards();
     }
     if (previewState === 'fresh') {
       previewState = 'stale';
+      renderDisturbance();
       pred = [];
       if (!state?.done) setFeedback('warn', 'JSON 计划已修改，上次预演已过期，请重新预演。');
       draw();
     }
+    schedulePreview();
     renderPlanError();
     updateActionControls();
     save();
@@ -1765,6 +2054,8 @@
   };
 
   function execute(end = false) {
+    clearTimeout(timer);
+    activeStep = 0;
     const a = end ? [{ op: 'finish' }] : arr();
     K.check(a.length && !state.done, '请先添加待执行指令');
     const oldEvent = state.event;
@@ -1797,7 +2088,7 @@
       save('成绩 ' + fmt(r.score) + ' · ' + date());
       notifyTrainFinish(g, r);
       touchTrain();
-      switchMobileTab('report');
+      showPanel('report');
       return;
     }
 
@@ -1806,6 +2097,7 @@
     const tick = record(actual);
     state = K.run(q, state, cmd, item.key, index, tick);
     tick(state.t, state);
+    if (cmd.op === 'burn') actual.at(-1).burn = state.craft.find((x) => x.id === cmd.id)?.r || state.r;
     const stepUsed = state.used - beforeUsed;
     const newEv = !oldEvent && state.event ? state.event : null;
     history.push(cmd);
@@ -1846,7 +2138,7 @@
       save('成绩 ' + fmt(r.score) + ' · ' + date());
       if (allDone) notifyTrainFinish(g, r);
       touchTrain();
-      switchMobileTab('report');
+      showPanel('report');
       return;
     }
 
@@ -1877,8 +2169,10 @@
     }
 
     $('slider').value = '1000';
+    right.scrollTop = 0;
     validatePending();
     render();
+    schedulePreview();
     save();
     touchTrain();
   }
@@ -1912,32 +2206,16 @@
   });
 
   $('op').onchange = updateComposerFields;
-  $('target-select').onchange = updateComposerFields;
 
   on('add', () => {
     const op = val('op');
     const id = !$('target-select').hidden ? Number($('target-select').value) : num('id');
-    const rawVal = val('value').trim();
-    const v = Number(rawVal);
-    let c;
-    if (op === 'burn') {
-      const vec = rawVal.split(',').map((s) => Number(s.trim()));
-      c = q.type === 'deploy' ? { op: 'burn', id, dv: vec } : { op: 'burn', dv: vec };
-    } else if (op === 'release') {
-      c = { op: 'release', id };
-    } else if (op === 'visit') {
-      c = { op: 'visit', id, ...(rawVal && Number.isFinite(v) && v > 0 ? { periKm: v } : {}) };
-    } else if (op === 'advance') {
-      c = { op: 'advance', at: v };
-    } else if (op === 'coast') {
-      c = { op: 'coast', dt: v };
-    } else if (op === 'finish') {
-      c = { op: 'finish' };
-    } else {
-      c = { op: 'advance', event: op };
-    }
+    const c = defaultCmdForOp(op);
+    if (!$('target-select').hidden) c.id = id;
+    activeStep = pendingPlan.length;
     pendingPlan.push(c);
     onCardMutated(true);
+    selectStep(activeStep);
     updateComposerFields();
   });
 
@@ -2017,6 +2295,65 @@
 
   const canvas = $('sky'),
     g = canvas.getContext('2d');
+  // Share the L1 assets without changing the active L1 camera or its scene.
+  function createSpace(a) {
+    const T = a.THREE;
+    const renderer = new T.WebGLRenderer({ canvas: $('space'), antialias: true });
+    renderer.toneMapping = T.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    const scene = new T.Scene(),
+      camera = new T.PerspectiveCamera(42, 1, 0.0001, 160);
+    const sky = a.sky.clone(),
+      earth = new T.Group(),
+      moon = a.moonMesh.clone(),
+      ship = a.satGroup.clone();
+    for (const source of [a.earthMesh, a.cloudMesh, a.atmosphere]) {
+      const mesh = source.clone();
+      mesh.visible = true;
+      mesh.position.set(0, 0, 0);
+      mesh.scale.setScalar(1);
+      earth.add(mesh);
+    }
+    const sun = new T.Mesh(new T.SphereGeometry(0.03, 48, 32), new T.MeshBasicMaterial({ color: 0xffc764 }));
+    const light = new T.DirectionalLight(0xffeed5, 2.36);
+    light.position.copy(a.sunLight.position);
+    scene.add(sky, earth, moon, sun, ship, light, new T.HemisphereLight(0x91beff, 0x0b162c, 0.55));
+    sky.visible = true;
+    const p = new T.Vector3();
+    return (w, h, scale, reach, now, point, center) => {
+      const vec = ([x, y, z]) => p.set(x / reach, z / reach, -y / reach);
+      if (renderer.domElement.width !== Math.round(w * scale) || renderer.domElement.height !== Math.round(h * scale))
+        renderer.setSize(Math.round(w * scale), Math.round(h * scale), false);
+      const [yaw, pitch, zoom] = view;
+      const distance = (3.15 * Math.max(1, h / w)) / zoom;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      camera.position
+        .set(Math.sin(yaw) * Math.sin(pitch), Math.cos(pitch), Math.cos(yaw) * Math.sin(pitch))
+        .multiplyScalar(distance)
+        .add(vec(center));
+      camera.lookAt(vec(center));
+      sky.position.copy(camera.position);
+      earth.visible = q.type !== 'tour';
+      earth.rotation.y = now * 0.000072921;
+      earth.scale.setScalar(6378.137 / reach);
+      sun.visible = !earth.visible;
+      moon.visible = q.lunar;
+      if (q.lunar) {
+        moon.position.copy(vec(K.moon(q, now).r));
+        moon.scale.setScalar(Math.max(6378 / reach, 0.044));
+      }
+      ship.visible = true;
+      ship.position.copy(vec(point.r));
+      ship.scale.setScalar(0.25 * distance);
+      renderer.render(scene, camera);
+      return (r) => {
+        const v = vec(r).project(camera);
+        return v.z > 1 || v.z < -1 ? [NaN, NaN] : [((v.x + 1) * w) / 2, ((1 - v.y) * h) / 2];
+      };
+    };
+  }
+  let space;
   function draw() {
     if (!q || !root.open) return;
     const w = canvas.clientWidth,
@@ -2026,131 +2363,211 @@
     canvas.width = Math.round(w * scale);
     canvas.height = Math.round(h * scale);
     g.setTransform(scale, 0, 0, scale, 0, 0);
-    const [yaw, pitch, zoom] = view,
-      co = Math.cos,
-      si = Math.sin;
-    const now = (state.t * num('slider')) / 1000;
-    let reach = q.lunar ? 420000 : Math.hypot(...q.initial.r) * 1.18;
-    for (const line of [actual, pred, extra])
-      for (const a of line) reach = Math.max(reach, Math.hypot(...a.r) * 1.06);
-    const u = (0.46 * Math.min(w, h) * zoom) / reach;
-    function xy([x, y, z]) {
-      return [
-        w / 2 + u * (co(yaw) * x - si(yaw) * y),
-        h / 2 - u * ((si(yaw) * x + co(yaw) * y) * co(pitch) + z * si(pitch)),
-      ];
+    const now = (duration() * num('slider')) / 1000;
+    const route = now > state.t ? pred : actual;
+    const point = route.findLast((x) => x.t <= now + 1e-6) || actual[0];
+    const following = $('camera').selectedIndex === 3;
+    const focusId = pendingPlan[activeStep]?.id;
+    const center = following ? point.craft?.[point.ids?.indexOf(focusId)] || point.r : [0, 0, 0];
+    const focus =
+      pendingPlan[activeStep]?.id ?? state.event?.index ?? q.targets.findIndex((_, i) => !state.visited.includes(i));
+    const targets = q.targets.map((_, i) => K.targetAt(q, i, now, state).r);
+    let reach = Math.max(q.lunar ? 420000 : 0, norm3(q.initial.r) * 1.14, (q.goal?.ra || 0) * 1.1);
+    for (const line of [actual, pred, extra]) for (const x of line) reach = Math.max(reach, norm3(x.r) * 1.1);
+    targets.forEach((r, i) => {
+      if (globalView || i === focus) reach = Math.max(reach, norm3(r) * 1.15);
+    });
+    let xy;
+    if (space !== false && window.planningSceneAssets) {
+      try {
+        space ||= createSpace(window.planningSceneAssets());
+        xy = space(w, h, scale, reach, now, point, center);
+      } catch (err) {
+        console.warn('规划场景切换至兼容绘制', err);
+        space = false;
+      }
     }
-    function path(points, color, dashed = false) {
-      if (points.length < 2) return;
-      g.strokeStyle = color;
-      g.setLineDash(dashed ? [5, 4] : []);
+    const [yaw, pitch, zoom] = view,
+      u = (0.44 * Math.min(w, h) * zoom) / reach;
+    if (!xy) {
+      xy = (r) => {
+        const [x, y, z] = r.map((n, i) => n - center[i]);
+        return [
+          w / 2 + u * (Math.cos(yaw) * x + Math.sin(yaw) * y),
+          h / 2 - u * ((-Math.sin(yaw) * x + Math.cos(yaw) * y) * Math.cos(pitch) + z * Math.sin(pitch)),
+        ];
+      };
+      g.fillStyle = '#060f1c';
+      g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 350; i++) {
+        g.fillStyle = i % 5 ? '#304659' : '#819aac';
+        g.fillRect((i * 97.65) % w, (i * i * 1.87) % h, 1.2, 1.2);
+      }
+      const [x, y] = xy([0, 0, 0]),
+        radius = Math.max(4, (q.type === 'tour' ? 695700 : 6378) * u);
+      const grad = g.createRadialGradient(x - 0.3 * radius, y - 0.45 * radius, 0, x, y, radius);
+      grad.addColorStop(0, q.type === 'tour' ? '#ffe379' : '#38789b');
+      grad.addColorStop(1, q.type === 'tour' ? '#ff8030' : '#112e50');
+      dot([0, 0, 0], radius, grad);
+    }
+    function dot(r, size, color, label = '') {
+      const [x, y] = xy(r);
+      if (!Number.isFinite(x)) return;
       g.beginPath();
-      for (const p of points) g.lineTo(...xy(p.r));
+      g.arc(x, y, size, 0, 2 * Math.PI);
+      g.fillStyle = color;
+      g.fill();
+      if (label) {
+        g.font = '12px system-ui';
+        g.lineWidth = 3;
+        g.strokeStyle = '#031123';
+        g.strokeText(label, x + 7, y - 7);
+        g.fillStyle = '#eaf6ff';
+        g.fillText(label, x + 7, y - 7);
+      }
+    }
+    function path(points, color, dashed = false, width = 2) {
+      g.strokeStyle = color;
+      g.lineWidth = width;
+      g.setLineDash(dashed ? [6, 5] : []);
+      g.beginPath();
+      let start = true;
+      for (const pt of points) {
+        const [x, y] = xy(pt.r);
+        if (!Number.isFinite(x)) {
+          start = true;
+          continue;
+        }
+        if (start) g.moveTo(x, y);
+        else g.lineTo(x, y);
+        start = false;
+      }
       g.stroke();
       g.setLineDash([]);
     }
-    function dot(p, size, c, label = '') {
-      const [x, y] = xy(p);
-      g.beginPath();
-      g.arc(x, y, size, 0, 2 * Math.PI);
-      g.fillStyle = c;
-      g.fill();
-      if (label) {
-        g.fillStyle = '#d4ebff';
-        g.fillText(label, x + 6, y - 6);
-      }
-    }
-    g.fillStyle = '#060f1c';
-    g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 200; i++) {
-      g.fillStyle = i % 5 ? '#203648' : '#617791';
-      g.fillRect((i * 97.65) % w, (i * i * 1.87) % h, 1.2, 1.2);
-    }
-    const orbit = [];
-    for (let i = 0; i <= 144; i++)
-      orbit.push(K.propagate(q.initial, (K.period(K.elements(q.initial, q.mu).a, q.mu) * i) / 144, q.mu));
-    path(orbit, '#324d6b');
-    const sun = q.type === 'tour',
-      radius = Math.max(4, (sun ? 695700 : 6378) * u);
-    const grd = g.createRadialGradient(w / 2 - 0.3 * radius, h / 2 - 0.45 * radius, 0, w / 2, h / 2, radius);
-    grd.addColorStop(0, sun ? '#fff4c7' : '#38789b');
-    grd.addColorStop(0.8, sun ? '#ffbd6b' : '#112e50');
-    grd.addColorStop(1, sun ? '#e78413' : '#1e5474');
-    dot([0, 0, 0], radius, grd);
-    if (q.lunar) dot(K.moon(q, now).r, 5, '#becddd', '月球');
-    if (q.target) dot(q.target.r, 4, '#ffba71', '目标');
-    q.targets.forEach((a, i) =>
-      dot(
-        K.targetAt(q, i, now, state).r,
-        state.event?.index === i ? 4 : 2.8,
-        state.event?.index === i ? '#ffc472' : '#66b9ff',
-        q.targets.length <= 25 ? a.name : '',
-      ),
-    );
-    g.lineWidth = 1.6;
-    path(extra, '#bd98ff');
-    path(actual, '#5aead1');
-    path(pred, '#ffc472', true);
-    if (q.type === 'deploy')
-      for (let i = 0; i < Math.min(24, q.targets.length); i++)
+    function orbit(p, color, dashed = false) {
+      const a = K.elements(p, q.mu).a;
+      if (a > 0)
         path(
-          actual.filter((p) => p.craft?.[i]).map((p) => ({ r: p.craft[i] })),
-          '#5489ab',
+          Array.from({ length: 121 }, (_, i) => K.propagate(p, (K.period(a, q.mu) * i) / 120, q.mu)),
+          color,
+          dashed,
+          1.6,
         );
-    const point = actual.findLast((x) => x.t <= now) ?? actual[0];
-    if (point) {
-      dot(point.r, 4.5, '#5aead1', '本船');
-      for (const p of point.craft || []) dot(p, 3, '#fff');
     }
-    if (state.event) {
-      const a = actual.find((p) => p.t >= state.event.t);
-      if (a) dot(a.r, 4.5, '#ff8577', '条件变化');
+    orbit(q.initial, '#b4d2ee85');
+    if (q.target) orbit(q.target, '#65efab', true);
+    if (q.lunar) {
+      const m = K.moon(q, now).r;
+      dot(m, xy && space ? 1 : 5, '#ddd', '月球');
+      const radius = 1737.4 + (q.goal.alt instanceof Array ? 100 : q.goal.alt);
+      path(
+        Array.from({ length: 81 }, (_, i) => ({
+          r: [m[0] + radius * Math.cos((i * Math.PI) / 40), m[1] + radius * Math.sin((i * Math.PI) / 40), 0],
+        })),
+        '#65efab',
+        true,
+      );
     }
-    text('epoch', 'T+' + fmt(now) + ' s · ' + fmt(1 / u) + ' km/px');
-    const stats = log.filter((a) => Number(a.at) <= now + 0.01);
-    if (stats.length) {
-      const x0 = 12,
-        y0 = h - 10;
-      for (const [k, col] of [
-        ['used', '#5aead1'],
-        ['at', '#8abfff'],
-        ['gain', '#ffc472'],
-      ]) {
-        g.strokeStyle = col;
-        g.beginPath();
-        const high = Math.max(1, ...log.map((a) => Number(a[k]) || 0));
-        stats.forEach((a, i) =>
-          g.lineTo(x0 + (i * (w - 28)) / Math.max(1, log.length - 1), y0 - (32 * (Number(a[k]) || 0)) / high),
-        );
-        g.stroke();
+    for (const [i, r] of targets.entries()) {
+      const selected = globalView || i === focus;
+      if (selected) orbit(K.targetAt(q, i, now, state), '#65efab99', true);
+      dot(
+        r,
+        selected ? 4 : 2,
+        state.event?.index === i ? '#ffbf66' : selected ? '#65efab' : '#bcd9ff80',
+        selected ? q.targets[i].name : '',
+      );
+    }
+    path(extra, '#ce98ff');
+    path(pred, '#48adff');
+    path(actual, '#53f5db');
+    for (let i = 1; i < actual.length; i += Math.max(1, Math.floor(actual.length / 9))) {
+      const [x, y] = xy(actual[i].r),
+        [x0, y0] = xy(actual[i - 1].r);
+      if (!(Math.hypot(x - x0, y - y0) > 0.05)) continue;
+      g.save();
+      g.translate(x, y);
+      g.rotate(Math.atan2(y - y0, x - x0));
+      g.beginPath();
+      g.moveTo(-5, -4);
+      g.lineTo(2, 0);
+      g.lineTo(-5, 4);
+      g.strokeStyle = '#53f5db';
+      g.stroke();
+      g.restore();
+    }
+    if (q.type === 'deploy')
+      for (const list of [actual, pred]) {
+        const ids = list.at(-1)?.ids || [];
+        ids.forEach((id, i) => {
+          if (globalView || id === focus)
+            path(
+              list.filter((p) => p.craft?.[i]).map((p) => ({ r: p.craft[i] })),
+              list === pred ? '#48adff' : '#53f5db',
+            );
+        });
       }
-      g.fillStyle = '#a9c1d7';
-      g.fillText('各步累计 · 耗油 / 时间 / 收益', 12, h - 48);
+    for (const r of point.craft || []) dot(r, 3, '#fff');
+    if (state.event) {
+      const event = actual.find((p) => p.t >= state.event.t);
+      if (event) dot(event.r, 4, '#ff8577', '条件变化');
     }
+    if (q.target && q.d === 2) dot(q.target.r, 4, '#65efab', '到达点');
+    for (const x of [...actual, ...pred]) if (x.burn) dot(x.burn, 4.5, '#ffa638');
+    dot(point.r, space ? 1 : 4, '#fff', now > state.t ? '预测位置' : '本船');
+    $('overlay').hidden = !extra.length;
+    text('epoch', (now > state.t ? '预测 ' : '') + 'T+' + fmt(now, 1) + ' s');
   }
-
-  let drag;
+  $('camera').onchange = () => {
+    view = [
+      [0.16, 0.65, 1],
+      [0, 0.00001, 1],
+      [0, Math.PI / 2, 1],
+      [0.16, 0.76, 1.45],
+    ][$('camera').selectedIndex];
+    draw();
+  };
+  on('global', () => {
+    globalView = !globalView;
+    $('global').setAttribute('aria-pressed', String(globalView));
+    text('global', globalView ? '聚焦' : '全局');
+    $('camera').selectedIndex = 0;
+    $('camera').onchange();
+  });
+  const pointers = new Map();
+  const limitZoom = (z) => Math.max(0.1, Math.min(12, z));
+  const separation = () => {
+    const [[x, y], [a, b]] = [...pointers.values()];
+    return Math.max(1, Math.hypot(x - a, y - b));
+  };
   canvas.onpointerdown = (e) => {
-    drag = [e.clientX, e.clientY, ...view];
+    pointers.set(e.pointerId, [e.clientX, e.clientY]);
     canvas.setPointerCapture(e.pointerId);
   };
-  canvas.onlostpointercapture = () => (drag = null);
+  canvas.onlostpointercapture = (e) => pointers.delete(e.pointerId);
   canvas.onpointermove = (e) => {
-    if (drag) {
-      view[0] = drag[2] + (e.clientX - drag[0]) * 0.01;
-      view[1] = drag[3] + (e.clientY - drag[1]) * 0.01;
-      draw();
+    if (!pointers.has(e.pointerId)) return;
+    const [x, y] = pointers.get(e.pointerId),
+      previous = pointers.size === 2 ? separation() : 0;
+    pointers.set(e.pointerId, [e.clientX, e.clientY]);
+    if (previous) view[2] = limitZoom((view[2] * separation()) / previous);
+    else {
+      view[0] += (e.clientX - x) * 0.01;
+      view[1] = Math.max(0.0001, Math.min(Math.PI - 0.0001, view[1] + (e.clientY - y) * 0.01));
     }
+    draw();
   };
   canvas.onwheel = (e) => {
     e.preventDefault();
-    view[2] = Math.max(0.1, Math.min(12, view[2] * Math.exp(-e.deltaY * 0.001)));
+    view[2] = limitZoom(view[2] * Math.exp(-e.deltaY * 0.001));
     draw();
   };
   new ResizeObserver(draw).observe(canvas);
 
   on('fit', () => {
-    view = [0.16, 0.48, 1];
+    $('camera').selectedIndex = 0;
+    view = [0.16, 0.68, 1];
     draw();
   });
   $('slider').oninput = () => {
@@ -2184,6 +2601,11 @@
   on('close', () => root.close());
 
   root.addEventListener('cancel', (e) => {
+    if (!$('drawer').hidden && $('confirm').hidden) {
+      e.preventDefault();
+      $('drawer').hidden = true;
+      return;
+    }
     if (!$('confirm').hidden) {
       e.preventDefault();
       closeConfirm();
@@ -2237,7 +2659,7 @@
         text('overlay', '━ ' + tracks[1].title);
       }
       draw();
-      switchMobileTab('report');
+      showPanel('report');
     } else {
       $('size').value = $('count').value = '';
       $('time').value = $('fuel').value = '1';
@@ -2250,11 +2672,12 @@
       }
       save();
       syncTrainUi();
-      switchMobileTab('plan');
+      showPanel('plan');
     }
   }
 
   root.addEventListener('close', () => {
+    clearTimeout(timer);
     stopPlayback();
     closeConfirm();
     const skipLib = replay || leavingToHome;
@@ -2287,7 +2710,7 @@
       restore(data, { suppressFinish: true });
       save();
       syncTrainUi();
-      switchMobileTab('plan');
+      showPanel('plan');
     },
     leave() {
       stopPlayback();

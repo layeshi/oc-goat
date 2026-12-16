@@ -145,8 +145,8 @@
       steps: [
         step(
           '核对任务硬约束与目标清单',
-          '阅读左侧「01 任务与目标」与目标清单，记下关键轨道、时间与推进剂边界。',
-          '观察左侧目标说明、初始飞行状态与顶部剩余推进剂。',
+          '阅读场景上方的目标，展开「全部条件」，记下关键轨道、时间与推进剂边界。',
+          '对照目标卡中的当前差距和剩余推进剂。',
           specGoal,
           ['#ol-goal', '#ol-spec', '#ol-state'],
           '查看目标与状态',
@@ -155,9 +155,9 @@
         step(
           '编排待执行指令或调用辅助计算',
           buildTip,
-          '观察右侧「阶段与机动时间轴」中生成的待执行指令（○）。',
+          '观察「待执行计划」，选中一步调整参数。',
           '指令按顺序衔接飞行阶段，合理选择机动时机可兼顾多约束并显著省燃料。',
-          ['#ol-op', '#ol-add', '#ol-tools', '#ol-plan'],
+          ['#ol-guide-add', '#ol-op', '#ol-add', '#ol-tools', '#ol-plan'],
           '编排机动计划',
           (c) => c.lab.hasPlan || c.lab.done
         ),
@@ -192,7 +192,7 @@
         step(
           '确认目标约束与扰动场景规则',
           '查看当前目标约束与顶部「扰动场景」序号，明确已执行指令及燃耗不可撤销。',
-          '观察顶部剩余推进剂、场景进度与左侧目标条件。',
+          '观察顶部剩余推进剂、场景进度与目标卡里的达标条件。',
           riskWhy,
           ['#ol-goal', '#ol-kpi', '#ol-state'],
           '确认目标与场景',
@@ -1477,7 +1477,7 @@
       }
       if (task.level === 'L3' && lab.executed > 0) {
         if (/条件已变化/.test(lab.msg)) {
-          return '任务条件已更新！请先展开左侧「各星状态与轨道根数」查看最新目标与截止时间，移除失效的待执行指令并重新计算与预演。';
+          return '任务条件已更新！请先打开「全部条件」查看最新目标与截止时间，移除失效的待执行指令并重新计算与预演。';
         }
         return '已执行 ' + lab.executed + ' 步。先在「执行明细」中核对实际与计划 Δv 偏差及剩余燃料，再基于最新状态调整待执行指令并重新「预演」。';
       }
@@ -1668,7 +1668,7 @@
     if (kind === 'rover') {
       container = document.querySelector('#ce3 .panel');
     } else if (kind === 'lab') {
-      container = document.querySelector('#orbitLab .ol-cols > section:first-child');
+      container = document.querySelector('#orbitLab .ol-col-right');
     } else {
       container = document.getElementById('consoleBay') || document.getElementById('controlPanel');
     }
@@ -1980,9 +1980,9 @@
           { className: 'tc-bar-info' },
           el('span', { className: 'tc-dot-live', 'aria-hidden': 'true' }),
           el('span', { className: 'tc-bar-title', text: barTitle }),
-          el('span', {
+          isInd ? null : el('span', {
             className: 'tc-bar-meta',
-            text: isInd ? '按需提示' : state.stepIdx + 1 + '/' + steps.length,
+            text: state.stepIdx + 1 + '/' + steps.length,
           })
         ),
         el(
@@ -2372,7 +2372,7 @@
     }
     if (t.closest('#orbitLab')) {
       if (id === 'ol-preview') state.actions.labPreview = true;
-      if (id === 'ol-spec' || id === 'ol-goal' || t.closest('#orbitLab details')) state.actions.labInspect = true;
+      if (id === 'ol-more' || id === 'ol-spec' || id === 'ol-goal' || t.closest('#orbitLab details')) state.actions.labInspect = true;
       if (id === 'ol-type' || id === 'ol-level') {
         setTimeout(() => initSession(true), 20);
         return;

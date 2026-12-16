@@ -106,7 +106,7 @@ body[data-replay="true"] .tc-target-tag {
   background: #0d1825;
 }
 
-#orbitLab .ol-cols > section:first-child > .tc-root {
+#orbitLab .ol-col-right > .tc-root {
   margin-bottom: 12px;
 }
 
@@ -133,7 +133,8 @@ body[data-replay="true"] .tc-target-tag {
   align-items: center;
   gap: 7px;
   min-width: 0;
-  flex: 1 1 130px;
+  flex: 1 1 max-content;
+  max-width: 100%;
 }
 
 .tc-dot-live {
@@ -149,9 +150,10 @@ body[data-replay="true"] .tc-target-tag {
   font-weight: 650;
   font-size: 12.5px;
   color: var(--tc-text);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
 }
 
 .tc-bar-meta {
@@ -165,6 +167,8 @@ body[data-replay="true"] .tc-target-tag {
 
 .tc-bar-actions {
   display: flex;
+  margin-inline-start: auto;
+  justify-content: flex-end;
   align-items: center;
   gap: 6px;
   flex-wrap: wrap;
@@ -220,9 +224,8 @@ body[data-replay="true"] .tc-target-tag {
   font-weight: 700;
   color: var(--tc-text);
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .tc-head-right {
