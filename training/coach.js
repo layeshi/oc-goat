@@ -157,7 +157,7 @@
           buildTip,
           '观察「待执行计划」，选中一步调整参数。',
           '指令按顺序衔接飞行阶段，合理选择机动时机可兼顾多约束并显著省燃料。',
-          ['#ol-guide-add', '#ol-op', '#ol-add', '#ol-tools', '#ol-plan'],
+          ['#ol-guide-add', '#ol-op', '#ol-add', '#ol-tools', '#ol-cards'],
           '编排机动计划',
           (c) => c.lab.hasPlan || c.lab.done
         ),
@@ -203,7 +203,7 @@
           '在右侧编排初步指令（可借助辅助计算工具）并点击「预演」检验名义可行性。',
           '观察橙色预测轨迹与诊断提示（预演不耗燃料，也不预知未来扰动）。',
           '先在名义模型下验证方案逻辑，再分步进入含真实偏差的正式执行。',
-          ['#ol-plan', '#ol-tools', '#ol-preview'],
+          ['#ol-cards', '#ol-tools', '#ol-preview'],
           '预演名义方案',
           (c) => c.actions.labPreview || c.lab.executed > 0 || c.lab.done
         ),
@@ -221,7 +221,7 @@
           reactTip,
           '观察重预演结果、本场景得分；完成后可切换「下一场景」检验鲁棒性。',
           '「结束」会立即结算当前场景；若仍有待执行机动，请执行完毕后再结算，练手可用分支保留原历程。',
-          ['#ol-plan', '#ol-preview', '#ol-end', '#ol-next', '#ol-branch'],
+          ['#ol-cards', '#ol-preview', '#ol-end', '#ol-next', '#ol-branch'],
           '修订计划或结算',
           (c) => c.lab.done
         ),
@@ -1310,10 +1310,8 @@
       stateText: '',
     };
     if (task.kind === 'lab') {
-      const planText = (document.getElementById('ol-plan')?.value || '').trim();
-      const lines = planText ? planText.split('\n').filter((x) => x.trim()) : [];
-      lab.planCount = lines.length;
-      lab.hasPlan = lines.length > 0;
+      lab.planCount = document.querySelectorAll('#ol-cards .ol-step-card').length;
+      lab.hasPlan = lab.planCount > 0;
       lab.executed = document.querySelectorAll('#ol-log button.done').length;
       lab.msg = (document.getElementById('ol-msg')?.textContent || '').trim();
       lab.report = (document.getElementById('ol-report')?.textContent || '').trim();

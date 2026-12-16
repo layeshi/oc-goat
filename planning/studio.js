@@ -67,6 +67,7 @@
     pred = [],
     actual = [],
     extra = [],
+    baselineVisible = false,
     toolPlan = [],
     replay = false,
     replayMeta = null,
@@ -119,15 +120,15 @@
     const sun = q?.type === 'tour';
     return (
       {
-        burn: q?.type === 'deploy' ? '卫星点火' : '脉冲点火',
-        advance: '推进至时刻',
-        coast: '自由滑行',
-        peri: sun ? '推进至近日点' : '推进至近地点',
-        apo: sun ? '推进至远日点' : '推进至远地点',
-        moonPeri: '推进至近月点',
+        burn: q?.type === 'deploy' ? '指定卫星点火' : '在此时点火',
+        advance: '飞到指定时刻',
+        coast: '再飞一段时间',
+        peri: sun ? '飞到近日点' : '飞到近地点',
+        apo: sun ? '飞到远日点' : '飞到远地点',
+        moonPeri: '飞到近月点',
         release: '释放卫星',
         visit: q?.type === 'tour' ? '访问天体' : '交会目标',
-        finish: '结束任务',
+        finish: '结束并结算',
       }[key] ||
       ops[key] ||
       key
@@ -151,10 +152,10 @@
       return `${who}|Δv| ${fmt(mag, 2)} m/s`;
     }
     if (c.op === 'advance') {
-      if (c.event) return opLabel(c.event) + (Number.isFinite(c.at) ? `（≤ T+${fmt(c.at, 0)} s）` : '');
-      return `至 T+${fmt(c.at, 1)} s`;
+      if (c.event) return Number.isFinite(c.at) ? `最晚到第 ${fmt(c.at, 1)} 秒` : '';
+      return `任务第 ${fmt(c.at, 1)} 秒`;
     }
-    if (c.op === 'coast') return `时长 ${fmt(c.dt, 1)} s`;
+    if (c.op === 'coast') return `再飞 ${fmt(c.dt, 1)} 秒`;
     if (c.op === 'release') return q?.targets?.[c.id]?.name ?? `卫星 #${c.id}`;
     if (c.op === 'visit') {
       const name = q?.targets?.[c.id]?.name ?? `目标 #${c.id}`;
@@ -186,7 +187,7 @@
       }
     } else if (c.op === 'coast') {
       if (!Number.isFinite(c.dt) || c.dt <= 0) {
-        return { line: stepNo, field: 'dt', message: `第 ${stepNo} 步 [dt]：滑行时长必须为正数（s）` };
+        return { line: stepNo, field: 'dt', message: `第 ${stepNo} 步：再飞的秒数必须大于 0` };
       }
     } else if (c.op === 'advance') {
       if (c.event) {
@@ -202,8 +203,8 @@
           field: 'at',
           message:
             stepNo === 1 && state && Number.isFinite(c.at) && c.at <= state.t
-              ? `第 ${stepNo} 步 [at]：目标时刻须晚于当前 T+${fmt(state.t, 1)} s`
-              : `第 ${stepNo} 步 [at]：请输入有效的目标时刻（s）`,
+              ? `第 ${stepNo} 步：任务已到第 ${fmt(state.t, 1)} 秒，请填更晚的时刻`
+              : `第 ${stepNo} 步：请填写要飞到任务的第几秒`,
         };
       }
     } else if (c.op === 'release') {
@@ -254,20 +255,14 @@
     return planErrors;
   }
 
-  function syncJsonFromPending() {
-    $('plan').value = pendingPlan.map((x) => json(x)).join('\n');
-  }
-
   function arr() {
     if (planErrors.length) throw Error(planErrors[0].message);
-    const parsed = parsePlanText(val('plan'));
-    if (parsed.errors.length) throw Error(parsed.errors[0].message);
-    return parsed.cmds;
+    return JSON.parse(json(pendingPlan));
   }
 
   function put(plan) {
     pendingPlan = Array.isArray(plan) ? plan.map((x) => JSON.parse(json(x))) : [];
-    syncJsonFromPending();
+
     validatePending();
     $('cards')
       .querySelector('.active')
@@ -276,6 +271,7 @@
         planErrors.some((e) => e.index === activeStep),
       );
     if (previewState === 'fresh') {
+      stopPlayback();
       previewState = 'stale';
       pred = [];
       if (!state?.done) {
@@ -283,6 +279,7 @@
       }
     }
     renderCards();
+    draw();
     schedulePreview();
     updateActionControls();
   }
@@ -319,7 +316,7 @@
       history,
       results,
       burnFrames: pendingPlan.map((c) => bases.get(c) ?? null),
-      plan: val('plan'),
+      plan: pendingPlan.map((x) => json(x)).join('\n'),
       date: date(),
     };
   }
@@ -626,10 +623,11 @@
   });
 
   function stopPlayback() {
+    stopFinale();
     cancelAnimationFrame(anim);
     anim = 0;
     playing = false;
-    text('play', '▶ 回放');
+    text('play', '▶');
   }
 
   function defaultCmdForOp(key) {
@@ -744,7 +742,6 @@
   }
 
   function onCardMutated(reRender = false) {
-    syncJsonFromPending();
     validatePending();
     $('cards')
       .querySelector('.active')
@@ -753,6 +750,7 @@
         planErrors.some((e) => e.index === activeStep),
       );
     if (previewState === 'fresh') {
+      stopPlayback();
       previewState = 'stale';
       renderDisturbance();
       pred = [];
@@ -970,6 +968,36 @@
 
       const body = el('div', { className: 'ol-step-body' });
 
+      const timing = {
+        burn: '执行到这一步时点火。想晚点点火，先在前面加一步飞行。',
+        advance: '从任务开始算。填 600 就飞到任务第 600 秒。',
+        coast: '从这一步开始算。填 600 就再飞 600 秒。',
+        peri: q.type === 'tour' ? '飞到下一次离太阳最近的位置。' : '飞到下一次离地球最近的位置。',
+        apo: q.type === 'tour' ? '飞到下一次离太阳最远的位置。' : '飞到下一次离地球最远的位置。',
+        moonPeri: '飞到下一次离月球最近的位置。',
+      };
+      if (timing[key]) {
+        const next = cmd.op === 'burn' ? '' : '这一步不点火，要点火请把下一步设为“' + opLabel('burn') + '”。';
+        body.append(el('small', { className: 'ol-timing', text: timing[key] + next }));
+      }
+      if (cmd.op === 'advance' && cmd.event) {
+        body.append(
+          el(
+            'label',
+            {},
+            el('input', {
+              type: 'checkbox',
+              checked: cmd.at != null,
+              onchange: (e) => {
+                if (e.target.checked) cmd.at = state.deadline;
+                else delete cmd.at;
+                onCardMutated(true);
+              },
+            }),
+            ' 设置最晚停止时间',
+          ),
+        );
+      }
       if (cmd.op === 'burn') {
         if (q.type === 'deploy') {
           const satSel = el('select', { 'aria-label': `第 ${stepNum} 步目标卫星` });
@@ -983,13 +1011,11 @@
           body.append(el('div', { className: 'ol-field' }, el('label', { text: '目标卫星' }), satSel));
         }
         burnEditor(body, cmd, idx, summarySpan);
-      } else if (cmd.op === 'advance' && cmd.event && cmd.at == null) {
-        body.append(el('small', { text: '推进至' + opLabel(cmd.event) }));
-      } else if (cmd.op === 'advance' || cmd.op === 'coast') {
+      } else if (cmd.op === 'coast' || (cmd.op === 'advance' && (!cmd.event || cmd.at != null))) {
         const key = cmd.op === 'coast' ? 'dt' : 'at';
         body.append(
           dial(
-            key === 'dt' ? '滑行时长 (s)' : cmd.event ? '最晚时刻 (s)' : '目标 T+ (s)',
+            key === 'dt' ? '再飞多少秒' : cmd.event ? '最晚到第几秒' : '飞到任务第几秒',
             cmd[key] || 0,
             1,
             Math.max(state.deadline, cmd[key] || 0),
@@ -1024,6 +1050,22 @@
         body.append(el('div', { className: 'ol-field' }, el('label', { text: '目标' }), tSel));
         const tgt = q.targets[cmd.id];
         if (tgt?.mode === 'flyby' && tgt.gm) {
+          body.append(
+            el(
+              'label',
+              {},
+              el('input', {
+                type: 'checkbox',
+                checked: !!cmd.reverse,
+                onchange: (e) => {
+                  if (e.target.checked) cmd.reverse = true;
+                  else delete cmd.reverse;
+                  onCardMutated(false);
+                },
+              }),
+              ' 引力辅助反向偏转（填写近心半径后生效）',
+            ),
+          );
           const periInp = el('input', {
             type: 'text',
             inputmode: 'decimal',
@@ -1121,6 +1163,7 @@
     const isL2 = q.level === 'L2';
     const hasPlan = pendingPlan.length > 0 && planErrors.length === 0;
     const canAct = !replay && !state.done;
+    if (!duration()) updateTransport(0);
 
     $('primary-actions').classList.toggle('is-l2', isL2);
     text('step', isL2 ? '提交完整方案' : '执行一步');
@@ -1309,6 +1352,196 @@
     syncTrainUi();
   }
 
+  // Settlement only reads the recorded trace. No solver, execution or scoring calls here.
+  let finale = null;
+  function finaleSummary(r) {
+    const m = r.metric;
+    const names = {
+      orbit: ['已进入目标轨道', '轨道转移未达标'],
+      capture: ['环月捕获成功', '环月捕获未达标'],
+      return: ['自由返回成功', '自由返回未达标'],
+      meet: ['交会任务完成', '交会任务未达标'],
+      tour: ['天体巡访完成', '天体巡访未达标'],
+      deploy: ['星座部署完成', '星座部署未达标'],
+    };
+    let detail;
+    if (!r.passed) {
+      const key = Object.keys(r.tests).find((k) => !r.tests[k]);
+      const measured = m[key];
+      const [label, unit = ''] = (key || r.reason || '任务条件').split(' ');
+      detail =
+        state.reason ||
+        (key === '安全与预算'
+          ? '超出任务时限'
+          : key === '访问数'
+            ? '已访问 ' + state.visited.length + ' 个，至少需要 ' + q.required + ' 个'
+            : key === '已释放'
+              ? '已释放 ' + state.craft.length + ' 颗，共需 ' + q.targets.length + ' 颗'
+              : key === '近月高度 km' && !state.peri
+                ? '未到达近月点'
+                : key === '入界角 °' && state.entry == null
+                  ? '未进入地球返回走廊'
+                  : key === '近远地点偏差 km' && measured > 1e8
+                    ? '末轨道没有远地点'
+                    : label + '未达标' + (Number.isFinite(measured) ? ' · 实测 ' + fmt(measured, 4) + ' ' + unit : ''));
+    } else if (q.type === 'orbit') {
+      detail = '最大高度差 ' + fmt(m['近远地点偏差 km'], 3) + ' km · 倾角误差 ' + fmt(m['倾角误差 °'], 4) + '°';
+    } else if (q.type === 'capture') {
+      detail = '近月点 ' + fmt(m['近月点高度 km'], 1) + ' km · 远月点 ' + fmt(m['远月点高度 km'], 1) + ' km';
+    } else if (q.type === 'return') {
+      detail = '近月高度 ' + fmt(state.peri.alt, 1) + ' km · 入界角 ' + fmt(state.entry, 2) + '°';
+    } else if (q.type === 'deploy') {
+      detail = state.craft.length + ' 颗卫星 · 构型偏差 ' + fmt(m['构型偏差 km'], 3) + ' km';
+    } else {
+      detail = (q.type === 'meet' ? '交会 ' : '访问 ') + state.visited.length + ' 个目标 · 收益 ' + fmt(state.gain);
+    }
+    return { title: names[q.type][r.passed ? 0 : 1], detail };
+  }
+
+  function stopFinale() {
+    if (!finale) return;
+    cancelAnimationFrame(finale.frame);
+    view = finale.view;
+    pan.x = finale.x;
+    pan.y = finale.y;
+    $('slider').value = finale.slider;
+    finale = null;
+    $('finale').hidden = true;
+    root.removeAttribute('data-finale');
+  }
+  function finishFinale() {
+    stopFinale();
+    draw();
+  }
+  function startFinale(r, manual = false) {
+    if (!r || !state.done || !root.open) return;
+    if (!manual && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    stopPlayback();
+    const end = state.t;
+    const summary = finaleSummary(r);
+    const visited = log.filter((e) => e.cmd.op === 'visit' && state.visited.includes(e.cmd.id));
+    const lastVisit = visited.at(-1);
+    const releases = log.filter((e) => e.cmd.op === 'release' && state.craft.some((c) => c.id === e.cmd.id));
+    // Keep the approach, the last meaningful event and the final state in chronological order.
+    const anchor =
+      q.type === 'return' && state.peri ? state.peri.t : q.type === 'deploy' ? releases.at(-1)?.at : lastVisit?.at;
+    const mid = anchor > 0 && anchor < end * 0.97 ? anchor : end * 0.72;
+    const film = (finale = {
+      view: view.slice(),
+      x: pan.x,
+      y: pan.y,
+      slider: val('slider'),
+      frame: 0,
+      progress: 0,
+      now: 0,
+      visited,
+      releases,
+      passed: r.passed,
+    });
+    pan.reset();
+    root.dataset.finale = 'true';
+    const hud = $('finale');
+    hud.hidden = false;
+    hud.dataset.tone = r.passed ? 'success' : 'failure';
+    text('finale-title', summary.title);
+    text('finale-detail', summary.detail);
+    const started = performance.now();
+    const length = end > 0 ? 7400 : 3400;
+    const ease = (x) => x * x * (3 - 2 * x);
+    function animate(ts) {
+      if (film !== finale) return;
+      if (!root.open) {
+        stopFinale();
+        return;
+      }
+      const t = (film.progress = Math.max(0, Math.min(1, (ts - started) / length)));
+      const u = Math.min(1, t / 0.74);
+      film.now = u === 1 ? end : u < 0.55 ? mid * ease(u / 0.55) : mid + (end - mid) * ease((u - 0.55) / 0.45);
+      $('slider').value = end ? (1000 * film.now) / end : 1000;
+      hud.style.setProperty('--progress', t);
+      hud.dataset.result = String(!end || u === 1);
+      draw();
+      if (t < 1) film.frame = requestAnimationFrame(animate);
+      else finishFinale();
+    }
+    animate(started);
+  }
+  on('skip', finishFinale);
+  // Taking control of a camera or the timeline ends the cut without changing the flight.
+  root.addEventListener(
+    'pointerdown',
+    (e) => {
+      if (finale && !e.target.closest('#ol-skip')) finishFinale();
+    },
+    true,
+  );
+  root.addEventListener(
+    'wheel',
+    () => {
+      if (finale) finishFinale();
+    },
+    { passive: true, capture: true },
+  );
+  root.addEventListener(
+    'keydown',
+    (e) => {
+      if (!finale) return;
+      finishFinale();
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    },
+    true,
+  );
+
+  function finaleCamera(point, reach, targets) {
+    const { progress: t, now, visited, releases } = finale;
+    const u = Math.min(1, t / 0.74);
+    const v = u * u * (3 - 2 * u);
+    let focus = -1,
+      center = [0, 0, 0],
+      zoom = 1,
+      caption;
+    if (q.type === 'orbit') {
+      caption = '轨道转移 · ' + actual.filter((p) => p.burn && p.t <= now).length + ' 次点火';
+      zoom = 1 + 0.34 * v;
+      center = point.r.map((x) => x * 0.28 * v);
+    } else if (q.type === 'capture' || q.type === 'return') {
+      const moon = K.moon(q, now).r;
+      const range = norm3(moon.map((x, i) => x - point.r[i]));
+      const lunar = range < 150000;
+      const body = lunar ? moon : [0, 0, 0];
+      const distance = lunar ? range : norm3(point.r);
+      const close = Math.min(1, Math.max(0, (150000 - distance) / 125000));
+      center = body.map((x) => x * close);
+      zoom = 1 + close * (Math.min(110, reach / Math.max(lunar ? 3500 : 10000, distance * 1.5)) - 1);
+      caption = lunar
+        ? '距月心 ' + fmt(range, 0) + ' km'
+        : (state.peri && now > state.peri.t ? '返回地球' : '地月转移') + ' · 距地心 ' + fmt(norm3(point.r), 0) + ' km';
+    } else if (q.type === 'deploy') {
+      const released = releases.filter((e) => e.at <= now + 0.005);
+      focus = released.at(-1)?.cmd.id ?? -1;
+      caption = '已释放 ' + (point.craft?.length || 0) + ' / ' + q.targets.length + ' 颗卫星';
+    } else {
+      const done = visited.filter((e) => e.at <= now + 0.005);
+      const event = visited[done.length] || done.at(-1);
+      focus = event?.cmd.id ?? -1;
+      const name = q.targets[focus]?.name;
+      caption = (q.type === 'meet' ? '交会 ' : '巡访 ') + done.length + ' / ' + q.required + (name ? ' · ' + name : '');
+      if (targets[focus]) {
+        const d = norm3(point.r.map((x, i) => x - targets[focus][i]));
+        const close = Math.max(0, 1 - (d / reach) * 3);
+        center = point.r.map((x) => x * close);
+        zoom = 1 + close * close * 3;
+      }
+    }
+    if (!state.t) caption = '初始状态';
+    text('finale-phase', caption + ' · T+' + timeLabel(now));
+    view = [-0.45 + 1.25 * t, 0.43 + 0.49 * v, zoom];
+    return { center, focus };
+  }
+
   function renderDebrief(r) {
     const host = $('report');
     host.replaceChildren();
@@ -1348,6 +1581,10 @@
           `${q.level} · ${K.names[q.type]} · ${DIFF_LABELS[q.difficulty]}` + (isL2 ? '' : ` · 场景 ${index + 1}/${q.count}`),
       }),
     );
+    if (state.done)
+      head.append(
+        el('button', { type: 'button', id: 'ol-replay-finale', text: '重播结算动画', onclick: () => startFinale(r, true) }),
+      );
     card.append(head);
 
     const impText = !r.passed
@@ -1494,6 +1731,7 @@
       actions.append(
         el('button', {
           type: 'button',
+          id: 'ol-report-ref',
           text: '叠加基准对比',
           onclick: () => $('ref').click(),
         }),
@@ -1530,6 +1768,7 @@
             onclick: () => {
               selection = i;
               if (entry) {
+                stopPlayback();
                 $('slider').value = String((1000 * Number(entry.at)) / Math.max(duration(), 0.00001));
                 draw();
               }
@@ -1631,6 +1870,7 @@
     log = result.details;
     pred = [];
     extra = [];
+    baselineVisible = false;
     toolPlan = [];
 
     const alreadySettled = state.done && (q.level === 'L2' || results.filter(Boolean).length >= q.count);
@@ -1645,7 +1885,7 @@
     globalView = false;
     text('global', '全局');
     $('global').setAttribute('aria-pressed', 'false');
-    $('camera').selectedIndex = 0;
+    setupTransport();
     clearTimeout(timer);
     text(
       'spec',
@@ -1653,7 +1893,7 @@
     );
 
     populateOpSelectors();
-    $('plan').value = future || '';
+
     const parsed = parsePlanText(future || '');
     pendingPlan = parsed.cmds;
     pendingPlan.forEach((cmd, i) => {
@@ -1677,8 +1917,6 @@
     }
 
     $('slider').value = '1000';
-    $('camera').selectedIndex = 0;
-    view = [0.16, 0.68, 1];
 
     if (replay) {
       setFeedback('info', '当前为只读回放模式，仅可拖动视角、回放时间轴与核对执行明细。');
@@ -1887,6 +2125,7 @@
   on('compare', () => {
     const p = load();
     K.check(p?.item?.q && json(q) === json(p.item.q), '请选择同一道题的存档进行对比');
+    baselineVisible = false;
     extra = trace(p.item, p.index, p.history).path;
     text('overlay', '━ ' + val('slots').slice(storage.length));
     draw();
@@ -1957,6 +2196,7 @@
     return Math.max(state.t, pred.at(-1)?.t || 0);
   }
   function preview() {
+    stopPlayback();
     clearTimeout(timer);
     stepTimes = [];
     const plan = arr();
@@ -2026,34 +2266,20 @@
   });
 
   on('ref', () => {
-    extra = trace(item, index, item.refs[index].plan).path;
-    text('overlay', '━ 基准方案');
-    if (!replay) window.Train?.help?.('hint');
+    if (baselineVisible) {
+      extra = [];
+      baselineVisible = false;
+    } else {
+      extra = trace(item, index, item.refs[index].plan).path;
+      baselineVisible = true;
+      text('overlay', '━ 基准方案');
+      if (!replay) window.Train?.help?.('hint');
+    }
     draw();
   });
 
-  $('plan').oninput = () => {
-    const parsed = parsePlanText(val('plan'));
-    planErrors = parsed.errors;
-    if (!parsed.errors.some((e) => e.field === 'JSON' || e.field === '指令对象')) {
-      pendingPlan = parsed.cmds;
-      renderCards();
-    }
-    if (previewState === 'fresh') {
-      previewState = 'stale';
-      renderDisturbance();
-      pred = [];
-      if (!state?.done) setFeedback('warn', 'JSON 计划已修改，上次预演已过期，请重新预演。');
-      draw();
-    }
-    schedulePreview();
-    renderPlanError();
-    updateActionControls();
-    save();
-    touchTrain();
-  };
-
   function execute(end = false) {
+    stopPlayback();
     clearTimeout(timer);
     activeStep = 0;
     const a = end ? [{ op: 'finish' }] : arr();
@@ -2069,7 +2295,7 @@
       state = next.s;
       state.done = true;
       pendingPlan = [];
-      $('plan').value = '';
+
       lastExecDiff = null;
       previewState = 'none';
       pred = [];
@@ -2089,6 +2315,7 @@
       notifyTrainFinish(g, r);
       touchTrain();
       showPanel('report');
+      startFinale(r);
       return;
     }
 
@@ -2112,7 +2339,6 @@
     });
     if (!end) {
       pendingPlan.shift();
-      syncJsonFromPending();
     }
     pred = [];
     previewState = 'none';
@@ -2139,6 +2365,7 @@
       if (allDone) notifyTrainFinish(g, r);
       touchTrain();
       showPanel('report');
+      startFinale(r);
       return;
     }
 
@@ -2295,6 +2522,7 @@
 
   const canvas = $('sky'),
     g = canvas.getContext('2d');
+  const pan = window.bindOrbitPan(canvas, draw);
   // Share the L1 assets without changing the active L1 camera or its scene.
   function createSpace(a) {
     const T = a.THREE;
@@ -2327,6 +2555,7 @@
       const [yaw, pitch, zoom] = view;
       const distance = (3.15 * Math.max(1, h / w)) / zoom;
       camera.aspect = w / h;
+      pan.project(camera, w, h);
       camera.updateProjectionMatrix();
       camera.position
         .set(Math.sin(yaw) * Math.sin(pitch), Math.cos(pitch), Math.cos(yaw) * Math.sin(pitch))
@@ -2341,7 +2570,7 @@
       moon.visible = q.lunar;
       if (q.lunar) {
         moon.position.copy(vec(K.moon(q, now).r));
-        moon.scale.setScalar(Math.max(6378 / reach, 0.044));
+        moon.scale.setScalar(finale ? 6378 / reach : Math.max(6378 / reach, 0.044));
       }
       ship.visible = true;
       ship.position.copy(vec(point.r));
@@ -2363,20 +2592,33 @@
     canvas.width = Math.round(w * scale);
     canvas.height = Math.round(h * scale);
     g.setTransform(scale, 0, 0, scale, 0, 0);
-    const now = (duration() * num('slider')) / 1000;
+    const now = finale ? finale.now : playTime();
+    updateTransport(now);
     const route = now > state.t ? pred : actual;
-    const point = route.findLast((x) => x.t <= now + 1e-6) || actual[0];
-    const following = $('camera').selectedIndex === 3;
+    const flown = finale ? actual.filter((p) => p.t <= now) : actual;
+    // Interpolate display samples only. Never feed playback state into the kernel.
+    const i = route.findLastIndex((p) => p.t <= now);
+    const a = route[i] || actual[0],
+      b = route[i + 1];
+    const f = b && b.t > a.t ? (now - a.t) / (b.t - a.t) : 0;
+    const mix = (r, v) => (v ? r.map((x, k) => x + (v[k] - x) * f) : r);
+    const point = { ...a, r: mix(a.r, b?.r), craft: a.craft?.map((r, j) => mix(r, b?.craft?.[j])) };
     const focusId = pendingPlan[activeStep]?.id;
-    const center = following ? point.craft?.[point.ids?.indexOf(focusId)] || point.r : [0, 0, 0];
-    const focus =
+    const target = point.craft?.[point.ids?.indexOf(focusId)] || point.r;
+    const shot = shotWeight(now);
+    let center = target.map((x) => x * (cameraMode === 'follow' ? 1 : shot * 0.75));
+    if (cameraMode === 'auto' && !finale)
+      view = [0.16 + (now / Math.max(duration(), 1)) * 0.9, 0.68 + shot * 0.45, 1 + shot * 0.65];
+    let focus =
       pendingPlan[activeStep]?.id ?? state.event?.index ?? q.targets.findIndex((_, i) => !state.visited.includes(i));
-    const targets = q.targets.map((_, i) => K.targetAt(q, i, now, state).r);
+    const observed = state.event && now < state.event.t ? undefined : state;
+    const targets = q.targets.map((_, i) => K.targetAt(q, i, now, observed).r);
     let reach = Math.max(q.lunar ? 420000 : 0, norm3(q.initial.r) * 1.14, (q.goal?.ra || 0) * 1.1);
     for (const line of [actual, pred, extra]) for (const x of line) reach = Math.max(reach, norm3(x.r) * 1.1);
     targets.forEach((r, i) => {
       if (globalView || i === focus) reach = Math.max(reach, norm3(r) * 1.15);
     });
+    if (finale) ({ center, focus } = finaleCamera(point, reach, targets));
     let xy;
     if (space !== false && window.planningSceneAssets) {
       try {
@@ -2393,8 +2635,8 @@
       xy = (r) => {
         const [x, y, z] = r.map((n, i) => n - center[i]);
         return [
-          w / 2 + u * (Math.cos(yaw) * x + Math.sin(yaw) * y),
-          h / 2 - u * ((-Math.sin(yaw) * x + Math.cos(yaw) * y) * Math.cos(pitch) + z * Math.sin(pitch)),
+          w / 2 + pan.x + u * (Math.cos(yaw) * x + Math.sin(yaw) * y),
+          h / 2 + pan.y - u * ((-Math.sin(yaw) * x + Math.cos(yaw) * y) * Math.cos(pitch) + z * Math.sin(pitch)),
         ];
       };
       g.fillStyle = '#060f1c';
@@ -2455,7 +2697,7 @@
           1.6,
         );
     }
-    orbit(q.initial, '#b4d2ee85');
+    if (!finale) orbit(q.initial, '#b4d2ee85');
     if (q.target) orbit(q.target, '#65efab', true);
     if (q.lunar) {
       const m = K.moon(q, now).r;
@@ -2470,19 +2712,21 @@
       );
     }
     for (const [i, r] of targets.entries()) {
-      const selected = globalView || i === focus;
-      if (selected) orbit(K.targetAt(q, i, now, state), '#65efab99', true);
+      const selected = finale ? focus === i : globalView || i === focus;
+      if (selected) orbit(K.targetAt(q, i, now, observed), '#65efab99', true);
       dot(
         r,
         selected ? 4 : 2,
-        state.event?.index === i ? '#ffbf66' : selected ? '#65efab' : '#bcd9ff80',
+        observed?.event?.index === i ? '#ffbf66' : selected ? '#65efab' : '#bcd9ff80',
         selected ? q.targets[i].name : '',
       );
     }
-    path(extra, '#ce98ff');
-    path(pred, '#48adff');
-    path(actual, '#53f5db');
-    for (let i = 1; i < actual.length; i += Math.max(1, Math.floor(actual.length / 9))) {
+    if (!finale) {
+      path(extra, '#ce98ff');
+      path(pred, '#48adff');
+    }
+    path(finale ? [...flown, point] : actual, '#53f5db');
+    for (let i = 1; i < flown.length; i += Math.max(1, Math.floor(actual.length / 9))) {
       const [x, y] = xy(actual[i].r),
         [x0, y0] = xy(actual[i - 1].r);
       if (!(Math.hypot(x - x0, y - y0) > 0.05)) continue;
@@ -2498,7 +2742,7 @@
       g.restore();
     }
     if (q.type === 'deploy')
-      for (const list of [actual, pred]) {
+      for (const list of finale ? [flown] : [actual, pred]) {
         const ids = list.at(-1)?.ids || [];
         ids.forEach((id, i) => {
           if (globalView || id === focus)
@@ -2509,31 +2753,238 @@
         });
       }
     for (const r of point.craft || []) dot(r, 3, '#fff');
-    if (state.event) {
+    if (observed?.event) {
       const event = actual.find((p) => p.t >= state.event.t);
       if (event) dot(event.r, 4, '#ff8577', '条件变化');
     }
     if (q.target && q.d === 2) dot(q.target.r, 4, '#65efab', '到达点');
-    for (const x of [...actual, ...pred]) if (x.burn) dot(x.burn, 4.5, '#ffa638');
+    for (const x of finale ? flown : [...actual, ...pred]) if (x.burn) dot(x.burn, 4.5, '#ffa638');
+    if (finale) {
+      const result = finale.progress >= 0.74;
+      const color = result && !finale.passed ? '#ffaf6a' : '#60f2d1';
+      const [x, y] = xy(point.r);
+      if (Number.isFinite(x)) {
+        g.beginPath();
+        g.arc(x, y, 9 + 15 * ((finale.progress * 5) % 1), 0, Math.PI * 2);
+        g.strokeStyle = color;
+        g.lineWidth = 1.5;
+        g.globalAlpha = 1 - ((finale.progress * 5) % 1);
+        g.stroke();
+        g.globalAlpha = 1;
+      }
+      if (q.type === 'deploy')
+        for (const [i, r] of (point.craft || []).entries()) {
+          const id = point.ids[i];
+          if (result) path([{ r }, { r: targets[id] }], color, true, 1);
+          dot(r, 4, color, point.craft.length < 10 ? q.targets[id].name : '');
+        }
+      if (q.type === 'orbit' && result && K.elements(state).ra) orbit(state, color, true);
+      if (q.type === 'capture' && result) {
+        const m = K.moon(q, now);
+        const local = { r: state.r.map((x, i) => x - m.r[i]), v: state.v.map((x, i) => x - m.v[i]) };
+        const mu = 4902.8;
+        const elements = K.elements(local, mu);
+        if (elements.ra && elements.ra < 100000)
+          path(
+            Array.from({ length: 121 }, (_, j) => ({
+              r: K.propagate(local, (K.period(elements.a, mu) * j) / 120, mu).r.map((x, i) => x + m.r[i]),
+            })),
+            color,
+            true,
+          );
+      }
+    }
     dot(point.r, space ? 1 : 4, '#fff', now > state.t ? '预测位置' : '本船');
     $('overlay').hidden = !extra.length;
-    text('epoch', (now > state.t ? '预测 ' : '') + 'T+' + fmt(now, 1) + ' s');
+    for (const button of [$('ref'), $('report-ref')]) {
+      if (!button || button.getAttribute('aria-pressed') === String(baselineVisible)) continue;
+      button.setAttribute('aria-pressed', String(baselineVisible));
+      button.textContent = baselineVisible ? '取消基准' : '叠加基准';
+    }
   }
-  $('camera').onchange = () => {
-    view = [
-      [0.16, 0.65, 1],
-      [0, 0.00001, 1],
-      [0, Math.PI / 2, 1],
-      [0.16, 0.76, 1.45],
-    ][$('camera').selectedIndex];
+  let cameraMode = '3d',
+    speed = 300,
+    slow = true,
+    burnTimes = [],
+    trackedPaths = [];
+  const presets = {
+    '3d': [0.16, 0.68, 1],
+    auto: [0.16, 0.68, 1],
+    top: [0, 0.00001, 1],
+    side: [0, Math.PI / 2, 1],
+    follow: [0.16, 0.76, 1.45],
+  };
+  function cameraModeSet(mode, reset = true) {
+    cameraMode = mode;
+    if (reset) {
+      pan.reset();
+      view = presets[mode].slice();
+    }
+    for (const btn of $('camera').querySelectorAll('[data-viewpoint]'))
+      btn.setAttribute('aria-pressed', String(mode === btn.dataset.viewpoint));
+    $('slow').disabled = mode !== 'auto';
+    $('slow').setAttribute('aria-pressed', String(slow && mode === 'auto'));
+  }
+  $('camera').onclick = (e) => {
+    const btn = e.target.closest('button');
+    if (!btn) return;
+    if (btn === $('slow')) slow = !slow;
+    cameraModeSet(btn.dataset.viewpoint || cameraMode, btn !== $('slow'));
     draw();
   };
+  function setupTransport() {
+    cameraModeSet('3d');
+    const speeds = q.lunar
+      ? [100, 1000, 5000, 15000]
+      : q.type === 'tour'
+        ? [3600, 86400, 432000, 1728000]
+        : q.type === 'deploy'
+          ? [100, 500, 2000, 5000]
+          : [10, 100, 300, 1000];
+    speed = speeds[q.lunar ? 3 : 2];
+    $('speeds').replaceChildren(
+      el('span', { text: '倍速' }),
+      ...speeds.map((n) =>
+        el('button', {
+          text: n + '×',
+          'data-rate': n,
+          'aria-pressed': String(speed === n),
+          onclick: () => {
+            speed = n;
+            for (const b of $('speeds').querySelectorAll('button'))
+              b.setAttribute('aria-pressed', String(+b.dataset.rate === speed));
+            draw();
+          },
+        }),
+      ),
+    );
+  }
+  const playTime = () => (duration() * num('slider')) / 1000;
+  function timeLabel(t) {
+    const whole = Math.floor(t + 1e-6);
+    const two = (n) => String(n).padStart(2, '0');
+    return [Math.floor(whole / 3600), Math.floor(whole / 60) % 60, whole % 60].map(two).join(':');
+  }
+  function shotWeight(t) {
+    if (cameraMode !== 'auto' || !burnTimes.length) return 0;
+    const span = Math.max(1, duration() * 0.027);
+    const nearest = burnTimes.reduce((d, b) => Math.min(d, Math.abs(t - b)), Infinity);
+    const x = Math.max(0, 1 - nearest / span);
+    return x * x * (3 - 2 * x);
+  }
+  function currentRate(t) {
+    return slow && shotWeight(t) > 0 ? Math.min(speed, Math.max(1, duration() * 0.018)) : speed;
+  }
+  function updateTransport(t) {
+    const end = duration();
+    if (
+      trackedPaths[0] !== actual ||
+      trackedPaths[1] !== pred ||
+      trackedPaths[2] !== actual.length ||
+      trackedPaths[3] !== end
+    ) {
+      trackedPaths = [actual, pred, actual.length, end];
+      burnTimes = [...actual, ...pred].filter((x) => x.burn).map((x) => x.t);
+      $('ticks').replaceChildren(...burnTimes.map((b) => el('i', { style: 'left:' + (100 * b) / Math.max(end, 1) + '%' })));
+      text('total', timeLabel(end));
+    }
+    if (!end && playing) stopPlayback();
+    const action = playing ? '暂停' : t > 0 && t < end ? '继续播放' : '播放';
+    $('play').setAttribute('aria-label', action);
+    $('play').title = action + ' (空格)';
+    $('play').disabled =
+      !end && !(pendingPlan.length && !planErrors.length && !state.done && !replay && !$('auto').disabled);
+    $('slider').disabled = !end;
+    $('rewind').disabled = $('back').disabled = t <= 0;
+    $('last').disabled = $('forward').disabled = t >= end;
+    text('epoch', timeLabel(t));
+    text(
+      'rate',
+      !end
+        ? '等待轨迹'
+        : (t > state.t ? '预测' : '实际') +
+            ' · ' +
+            (playing ? (currentRate(t) < speed ? '慢放 ' : '') + fmt(currentRate(t), 1) + '×' : fmt(t, 1) + ' s'),
+    );
+  }
+  function seek(t) {
+    stopPlayback();
+    $('slider').value = duration() ? (1000 * Math.max(0, Math.min(duration(), t))) / duration() : 0;
+    draw();
+  }
+  on('rewind', () => seek(0));
+  on('back', () => seek(playTime() - 1));
+  on('forward', () => seek(playTime() + 1));
+  on('last', () => seek(duration()));
+  $('slider').oninput = () => seek(playTime());
+  on('play', () => {
+    if (playing) {
+      stopPlayback();
+      draw();
+      return;
+    }
+    if (!duration() && pendingPlan.length && !$('auto').disabled) preview();
+    if (!duration()) {
+      setFeedback('info', '当前轨迹没有时间跨度，请添加滑行或推进指令后预演。');
+      return;
+    }
+    if (playTime() >= duration() - 1e-7) $('slider').value = '0';
+    playing = true;
+    text('play', 'Ⅱ');
+    let previous = performance.now();
+    function update(now) {
+      if (!playing || !root.open) {
+        stopPlayback();
+        return;
+      }
+      const t = playTime();
+      const elapsed = Math.max(0, now - previous) / 1000;
+      previous = now;
+      let next = t + elapsed * currentRate(t);
+      if (cameraMode === 'auto' && slow) {
+        for (const b of burnTimes) {
+          const entry = b - Math.max(1, duration() * 0.027) * 0.99;
+          if (t < entry && entry < next) next = entry;
+        }
+      }
+      $('slider').value = 1000 * Math.min(1, next / duration());
+      if (next >= duration()) stopPlayback();
+      draw();
+      if (playing) anim = requestAnimationFrame(update);
+    }
+    anim = requestAnimationFrame(update);
+  });
+  root.addEventListener('keydown', (e) => {
+    if (
+      e.ctrlKey ||
+      e.altKey ||
+      e.metaKey ||
+      !$('confirm').hidden ||
+      !$('drawer').hidden ||
+      e.target.closest('input,textarea,select,[contenteditable]')
+    )
+      return;
+    const mode = ['', '3d', 'top', 'side', 'follow', 'auto'][e.key];
+    if (mode) {
+      cameraModeSet(mode);
+      draw();
+    } else if (e.key.toLowerCase() === 'r') seek(0);
+    else if (e.code === 'Space' && (!e.target.closest('button') || e.target.closest('.ol-playback,#ol-camera'))) {
+      if (!e.repeat) $('play').click();
+    } else return;
+    e.preventDefault();
+    e.stopPropagation();
+  });
+  on('fit', () => {
+    cameraModeSet('3d');
+    draw();
+  });
   on('global', () => {
     globalView = !globalView;
     $('global').setAttribute('aria-pressed', String(globalView));
     text('global', globalView ? '聚焦' : '全局');
-    $('camera').selectedIndex = 0;
-    $('camera').onchange();
+    cameraModeSet('3d');
+    draw();
   });
   const pointers = new Map();
   const limitZoom = (z) => Math.max(0.1, Math.min(12, z));
@@ -2542,6 +2993,7 @@
     return Math.max(1, Math.hypot(x - a, y - b));
   };
   canvas.onpointerdown = (e) => {
+    if (e.button !== 0) return;
     pointers.set(e.pointerId, [e.clientX, e.clientY]);
     canvas.setPointerCapture(e.pointerId);
   };
@@ -2551,6 +3003,7 @@
     const [x, y] = pointers.get(e.pointerId),
       previous = pointers.size === 2 ? separation() : 0;
     pointers.set(e.pointerId, [e.clientX, e.clientY]);
+    if (cameraMode !== '3d') cameraModeSet('3d', false);
     if (previous) view[2] = limitZoom((view[2] * separation()) / previous);
     else {
       view[0] += (e.clientX - x) * 0.01;
@@ -2560,43 +3013,11 @@
   };
   canvas.onwheel = (e) => {
     e.preventDefault();
+    if (cameraMode === 'auto') cameraModeSet('3d', false);
     view[2] = limitZoom(view[2] * Math.exp(-e.deltaY * 0.001));
     draw();
   };
   new ResizeObserver(draw).observe(canvas);
-
-  on('fit', () => {
-    $('camera').selectedIndex = 0;
-    view = [0.16, 0.68, 1];
-    draw();
-  });
-  $('slider').oninput = () => {
-    if (playing) stopPlayback();
-    draw();
-  };
-  on('play', () => {
-    if (playing) {
-      stopPlayback();
-      return;
-    }
-    playing = true;
-    text('play', '⏸ 暂停回放');
-    const startFrac = num('slider') >= 999 ? 0 : num('slider') / 1000;
-    const t0 = performance.now();
-    const duration = Math.max(1200, 8000 * (1 - startFrac));
-    function update() {
-      if (!playing || !root.open) {
-        stopPlayback();
-        return;
-      }
-      const f = Math.min(1, startFrac + ((performance.now() - t0) / duration) * (1 - startFrac));
-      $('slider').value = String(Math.round(1000 * f));
-      draw();
-      if (f < 1) anim = requestAnimationFrame(update);
-      else stopPlayback();
-    }
-    update();
-  });
 
   on('close', () => root.close());
 

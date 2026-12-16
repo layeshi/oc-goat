@@ -6905,7 +6905,7 @@ body .tc-target-tag {display:none !important}
       <button id="btnStepBack" type="button" class="stepNudgeBtn" title="时间回退 1 秒">−1s</button>
       <button id="btnStepFwd" type="button" class="stepNudgeBtn" title="时间前进 1 秒">+1s</button>
       <button id="finish" title="跳至复盘"><i data-lucide="skip-forward"></i></button>
-      <span id="altLive"></span><span class="mouse"><i data-lucide="mouse"></i>拖动旋转 · 滚轮缩放</span>
+      <span id="altLive"></span><span class="mouse"><i data-lucide="mouse"></i>左键旋转 · 右键平移 · 滚轮缩放</span>
       <div id="speedButtons"><span>倍速</span><button class="speed-btn" data-speed="10">10×</button><button class="speed-btn" data-speed="100">100×</button><button class="speed-btn" data-speed="300">300×</button><button class="speed-btn" data-speed="1000">1000×</button></div>
     </div>
   </div>
@@ -12003,7 +12003,7 @@ body .tc-target-tag {display:none !important}
           renderer.shadowMap.enabled=true;
           renderer.shadowMap.type=THREE.PCFSoftShadowMap;
         }
-        renderer.domElement.setAttribute('aria-label','轨道与卫星视图，拖动旋转，滚轮或双指缩放');
+        renderer.domElement.setAttribute('aria-label','轨道与卫星视图，左键旋转，右键平移，滚轮或双指缩放');
         canvas.addEventListener('webglcontextrestored',()=>threeCtx.dirty=true);
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
         renderer.setSize(w, h);
@@ -12208,7 +12208,11 @@ body .tc-target-tag {display:none !important}
         el.addEventListener('touchstart',e=>{if(e.touches.length===2){takeControl();pinch=span(e);threeCtx.isDragging=false}},{passive:true});
         el.addEventListener('touchmove',e=>{if(e.touches.length===2&&pinch){const d=span(e);threeCtx.targetDist=Math.min(settleZoomMax(),Math.max(settleZoomMin(),threeCtx.targetDist*pinch/d));pinch=d}},{passive:true});
         const endDrag = () => { threeCtx.isDragging = false; };
-        el.addEventListener('mousedown', e => startDrag(e.clientX, e.clientY));
+        threeCtx.pan = window.bindOrbitPan(el, () => {
+          threeCtx.pan.project(camera, el.clientWidth, el.clientHeight);
+          threeCtx.dirty = true;
+        });
+        el.addEventListener('mousedown', e => { if (e.button === 0) startDrag(e.clientX, e.clientY); });
         window.addEventListener('mousemove', e => moveDrag(e.clientX, e.clientY));
         window.addEventListener('mouseup', endDrag);
         el.addEventListener('touchstart', e => { if (e.touches.length === 1) startDrag(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
@@ -14711,7 +14715,14 @@ body .tc-target-tag {display:none !important}
         }
       }
 
+      function centerOrbitView(){
+        if (!threeCtx.pan) return;
+        threeCtx.pan.reset();
+        threeCtx.camera.clearViewOffset();
+        threeCtx.dirty = true;
+      }
       function resetScenarioCamera(){
+        centerOrbitView();
         setCameraMode(autoCamera()?'auto':state.scenario.type==='plane'?'side':'3d');
       }
       function takeControl(){
@@ -18068,6 +18079,7 @@ body .tc-target-tag {display:none !important}
         const w = Math.max(1, dom.viewport3d.clientWidth), h = Math.max(1, dom.viewport3d.clientHeight);
         threeCtx.camera.aspect = w / h; threeCtx.camera.updateProjectionMatrix();
         threeCtx.renderer.setSize(w,h);
+        threeCtx.pan?.project(threeCtx.camera,w,h);
         threeCtx.dirty=true;if(state.scenario&&state.cameraMode!=='follow')setCameraMode(state.cameraMode);
       }
 
@@ -22777,6 +22789,7 @@ body .tc-target-tag {display:none !important}
       dom.cameraPresetBar.querySelectorAll('.cam-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           if(settlement.active)stopSettlement(true);
+          centerOrbitView();
           setCameraMode(btn.dataset.cam, true);
         });
       });
@@ -22870,7 +22883,7 @@ body .tc-target-tag {display:none !important}
         }else state.playbackSpeed=15000;
         rebuild3DOrbits();setCameraMode('3d');updatePlaybackButtons();updateHUD();
       }
-      $('recenter').onclick=()=>{if(settlement.active)stopSettlement(true);setCameraMode('3d')};
+      $('recenter').onclick=()=>{centerOrbitView();if(settlement.active)stopSettlement(true);setCameraMode('3d')};
       let idleTimer;
       function wakeControls(){
         clearTimeout(idleTimer);
@@ -23588,6 +23601,47 @@ body .tc-target-tag {display:none !important}
         window.__PERIGEE_BRIDGE__._emit('ready', {});
       });
     })();
+  </script>
+  <script>
+    // Pan the projection so geometry and projected labels use the same offset.
+    window.bindOrbitPan = function (canvas, redraw) {
+      let drag = null;
+      const pan = {
+        x: 0, y: 0,
+        project(camera, w, h) {
+          if (this.x || this.y) camera.setViewOffset(w, h, -this.x, -this.y, w, h);
+          else if (camera.view?.enabled) camera.clearViewOffset();
+        },
+        reset() {
+          this.x = this.y = 0;
+          drag = null;
+          canvas.style.cursor = '';
+        },
+      };
+      canvas.addEventListener('contextmenu', e => e.preventDefault());
+      canvas.addEventListener('pointerdown', e => {
+        if (e.button !== 2) return;
+        e.preventDefault();
+        canvas.setPointerCapture(e.pointerId);
+        drag = { id: e.pointerId, x: e.clientX - pan.x, y: e.clientY - pan.y };
+        canvas.style.cursor = 'move';
+      });
+      function end(e) {
+        if (!drag || (e.pointerId != null && e.pointerId !== drag.id)) return;
+        drag = null;
+        canvas.style.cursor = '';
+      }
+      canvas.addEventListener('pointermove', e => {
+        if (drag?.id !== e.pointerId) return;
+        if (!(e.buttons & 2)) return end(e);
+        pan.x = e.clientX - drag.x;
+        pan.y = e.clientY - drag.y;
+        redraw();
+      });
+      for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(type, end);
+      window.addEventListener('blur', end);
+      return pan;
+    };
   </script>
 <!-- CE3 BEGIN -->
 <style>
@@ -27136,7 +27190,6 @@ window.TrainRover = {
 #orbitLab .ol-shell .ol-leg-actual{color:var(--ol-accent)}
 #orbitLab .ol-shell .ol-leg-pred{color:var(--ol-amber)}
 #orbitLab .ol-shell .ol-leg-extra{color:var(--ol-violet)}
-#orbitLab .ol-shell .ol-playback{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;background:var(--ol-panel);border:1px solid var(--ol-edge);border-radius:9px;padding:6px 10px}
 #orbitLab .ol-shell #ol-epoch{font:12px/1.3 ui-monospace,monospace;white-space:nowrap}
 
 #orbitLab .ol-shell .ol-feedback-area{display:flex;flex-direction:column;gap:8px;min-width:0}
@@ -27215,7 +27268,6 @@ window.TrainRover = {
 
 #orbitLab .ol-shell .ol-composer{background:var(--ol-surface);border:1px solid var(--ol-edge);border-radius:9px;padding:9px;display:flex;flex-direction:column;gap:6px;margin-bottom:6px}
 #orbitLab .ol-shell .ol-composer-title{font-size:12px;font-weight:700;color:var(--ol-muted)}
-#orbitLab .ol-shell .ol-json-details textarea{min-height:110px}
 
 body[data-train-view=guided] #orbitLab .ol-shell .ol-pro-only,
 #orbitLab[data-view=guided] .ol-shell .ol-pro-only{display:none!important}
@@ -27270,7 +27322,6 @@ body[data-train-view=cinema] #orbitLab .ol-shell #ol-cinema-exit,
 #orbitLab .ol-shell .ol-main .ol-stage{flex:1;min-height:140px;height:auto}
 #orbitLab .ol-stage #ol-space,#orbitLab .ol-stage #ol-sky{position:absolute;inset:0;background:transparent}
 #orbitLab .ol-shell .ol-leg-pred{color:var(--ol-blue)}
-#orbitLab #ol-camera{width:66px;flex:none;min-height:28px;padding:3px 6px}
 #orbitLab .ol-mission{padding:10px 14px;background:var(--ol-panel);border:1px solid var(--ol-edge);border-left:3px solid var(--ol-accent);border-radius:10px;line-height:1.6;font-size:14px}
 #orbitLab .ol-mission-head,#orbitLab .ol-control-row{display:flex;align-items:center;justify-content:space-between;gap:6px}
 #orbitLab #ol-more{flex:none;color:var(--ol-blue)}
@@ -27288,7 +27339,10 @@ body[data-train-view=cinema] #orbitLab .ol-shell #ol-cinema-exit,
 #orbitLab .ol-shell .ol-step-card.active{border-color:var(--ol-blue);scroll-margin-top:132px}
 #orbitLab .ol-shell .ol-fold{display:flex;align-items:center;text-align:left;justify-content:flex-start;gap:8px;width:100%;background:transparent;padding:4px;border:none;min-width:0}
 #orbitLab .ol-shell .ol-fold b{white-space:nowrap}
-#orbitLab .ol-shell .ol-step-title select{max-width:135px}
+#orbitLab .ol-shell .ol-step-title select{flex:none;width:auto;max-width:135px;padding-inline:5px}
+#orbitLab .ol-shell .ol-timing{font-size:12px;line-height:1.55;color:var(--ol-muted)}
+#orbitLab .ol-shell .ol-step-head{flex-wrap:wrap}
+#orbitLab .ol-shell .ol-step-title{flex-basis:142px}
 #orbitLab .ol-shell .ol-status-box:empty,#orbitLab #ol-empty-guide:not([hidden])~#ol-composer{display:none}
 #orbitLab[data-view=cinema] .ol-shell #ol-cols{grid-template-columns:1fr;grid-template-rows:1fr}
 #orbitLab[data-view=cinema] .ol-mission{display:none}
@@ -27303,18 +27357,14 @@ body[data-train-view=cinema] #orbitLab .ol-shell #ol-cinema-exit,
  #orbitLab #ol-gap,#orbitLab #ol-kpi{font-size:11px}
  #orbitLab .ol-shell .ol-stage-bar{flex-wrap:nowrap;overflow-x:auto;flex-shrink:0}
  #orbitLab .ol-stage-bar .ol-row{flex:none}
- #orbitLab .ol-stage-bar #ol-ref{font-size:0;padding:3px 5px}
- #orbitLab .ol-stage-bar #ol-ref:after{content:"基准";font-size:11px}
  #orbitLab .ol-stage-bar #ol-fit{padding:3px}
  #orbitLab .ol-shell .ol-stage-bar .ol-legend{font-size:10px;gap:3px}
  #orbitLab .ol-mission{position:sticky;top:0;z-index:2}
- #orbitLab .ol-shell #ol-camera{width:60px;font-size:12px}
  #orbitLab .ol-shell #ol-buttons{gap:3px}
  #orbitLab .ol-shell #ol-irrev-note{padding:3px 5px}
  #orbitLab .ol-shell .ol-primary-actions button{padding:4px 6px}
  #orbitLab .ol-shell .ol-step-tools button{padding:3px 5px}
  #orbitLab .ol-stage-bar .ol-row,#orbitLab .ol-shell .ol-legend{flex-wrap:nowrap;white-space:nowrap;font-size:11px;gap:6px}
- #orbitLab .ol-shell .ol-playback{padding:2px 4px;gap:4px;grid-template-columns:auto minmax(40px,1fr) auto}
  #orbitLab .ol-shell .ol-playback button{min-height:28px}
  #orbitLab .ol-shell #ol-epoch{font-size:10px}
 }
@@ -27323,6 +27373,69 @@ body[data-train-view=cinema] #orbitLab .ol-shell #ol-cinema-exit,
  #orbitLab .ol-shell #ol-cols>section{overflow:auto;padding:4px;gap:3px}
  #orbitLab .ol-mission{font-size:12px;line-height:1.35;padding:3px}
  #orbitLab .ol-shell .ol-main .ol-stage{min-height:115px}
+}
+#orbitLab .ol-shell #ol-camera{display:flex;pointer-events:auto;gap:2px;background:#081525ed;border:1px solid #384859;border-radius:9px;padding:3px;order:1;margin-left:auto}
+#orbitLab .ol-shell #ol-camera button,#orbitLab .ol-shell .ol-transport button{font-size:13px;line-height:1.4;padding:5px 10px;background:transparent;border:0;border-radius:6px;min-height:30px;white-space:nowrap;color:var(--ol-muted)}
+#orbitLab .ol-shell #ol-camera button{color:#c2d1e3}
+#orbitLab .ol-shell #ol-camera button:hover{background:#26354b}
+#orbitLab .ol-shell #ol-camera button[aria-pressed=true]{color:#62ead6;background:#163639}
+#orbitLab .ol-shell #ol-camera #ol-slow{border-left:1px solid #384859}
+#orbitLab .ol-shell #ol-camera #ol-slow:disabled{opacity:.45}
+#orbitLab .ol-shell .ol-playback{background:var(--ol-panel);border:1px solid var(--ol-edge);border-radius:9px;padding:6px 12px;flex:none}
+#orbitLab .ol-track,#orbitLab .ol-transport,#orbitLab .ol-keys,#orbitLab #ol-speeds{display:flex;align-items:center;gap:4px}
+#orbitLab .ol-track{gap:10px;color:var(--ol-muted);font:12px ui-monospace,monospace}
+#orbitLab .ol-rail{flex:1;position:relative;min-width:0}
+#orbitLab .ol-rail #ol-slider{width:100%;display:block;min-height:22px;margin:0;padding:0;accent-color:var(--ol-accent)}
+#orbitLab #ol-ticks{position:absolute;inset:0 8px;pointer-events:none}
+#orbitLab #ol-ticks i{position:absolute;height:6px;width:2px;background:#fb923c}
+#orbitLab .ol-transport{justify-content:space-between;flex-wrap:wrap}
+#orbitLab #ol-speeds{font:12px ui-monospace,monospace;color:var(--ol-muted)}
+#orbitLab .ol-shell .ol-transport button:hover{background:var(--ol-surface-2)}
+#orbitLab .ol-shell .ol-transport button[aria-pressed=true],#orbitLab .ol-shell #ol-ref[aria-pressed=true],#orbitLab .ol-shell #ol-play{background:var(--ol-accent-soft);color:var(--ol-accent)}
+#orbitLab .ol-shell #ol-play{width:36px;height:36px;border-radius:50%;border:1px solid var(--ol-accent);padding:0}
+#orbitLab .ol-shell #ol-rewind,#orbitLab .ol-shell #ol-last{font-size:18px}
+#orbitLab #ol-rate{font-variant-numeric:tabular-nums}
+#orbitLab .ol-shell .ol-main{container-type:inline-size}
+@container (max-width:670px){
+ #orbitLab .ol-shell #ol-camera button,#orbitLab .ol-shell .ol-transport button{font-size:12px;padding:3px 6px;min-height:26px}
+ #orbitLab .ol-shell #ol-mode-chip{position:absolute;top:38px;font-size:10px;padding:2px 6px}
+ #orbitLab .ol-shell #ol-camera{margin-inline:auto;padding:2px}
+ #orbitLab .ol-shell #ol-camera button{padding:3px 7px}
+ #orbitLab .ol-shell .ol-playback{padding:2px 6px}
+ #orbitLab .ol-shell #ol-play{width:29px;height:29px}
+ #orbitLab .ol-track,#orbitLab .ol-shell #ol-epoch{font-size:11px}
+ #orbitLab .ol-transport,#orbitLab .ol-keys,#orbitLab #ol-speeds{gap:2px}
+ #orbitLab .ol-shell .ol-stage-bar{flex-wrap:wrap;gap:3px}
+ #orbitLab .ol-shell .ol-stage-bar .ol-row{gap:3px}
+ #orbitLab .ol-shell .ol-stage-bar button{padding:3px 5px;min-height:24px;font-size:11px}
+ #orbitLab .ol-shell .ol-legend{font-size:10px;gap:4px}
+}
+@container (max-width:490px){
+ #orbitLab #ol-speeds{width:100%;justify-content:space-between}
+ #orbitLab .ol-shell .ol-stage-overlay{inset:4px 3px auto}
+ #orbitLab .ol-shell #ol-cinema-exit{position:absolute;right:2px;top:38px}
+ #orbitLab .ol-shell #ol-camera button{padding-inline:5px}
+}
+#orbitLab[data-finale] .ol-stage-overlay{visibility:hidden}
+#orbitLab #ol-finale{--tone:#5ef2cc;position:absolute;inset:0;pointer-events:none;color:#fff;background:linear-gradient(#030b1dc9,transparent 18%,transparent 60%,#020918ed);text-shadow:0 1px 4px #000}
+#orbitLab #ol-finale[data-tone=failure]{--tone:#ffba78}
+#orbitLab #ol-finale:after{content:"";position:absolute;inset:auto 0 0;height:3px;background:var(--tone);transform-origin:left;transform:scaleX(var(--progress))}
+#orbitLab .ol-film-top{display:flex;justify-content:space-between;align-items:center;margin:12px 16px;font-size:12px;letter-spacing:.15em;color:var(--tone)}
+#orbitLab #ol-skip{pointer-events:auto;border:1px solid #bceaff60;color:white;background:#071626c9;font-size:12px}
+#orbitLab .ol-film-caption{position:absolute;left:4%;right:4%;bottom:6%;font-size:13px;line-height:1.55}
+#orbitLab .ol-film-result{display:none}
+#orbitLab #ol-finale[data-result=true] .ol-film-result{display:grid;animation:olReveal .35s ease-out}
+#orbitLab #ol-finale[data-result=true] #ol-finale-phase{display:none}
+#orbitLab #ol-finale-title{font-size:clamp(16px,3cqw,26px);color:var(--tone)}
+@keyframes olReveal{from{opacity:0;transform:translateY(8px)}}
+@media(prefers-reduced-motion:reduce){#orbitLab #ol-finale[data-result=true] .ol-film-result{animation:none}}
+@media(max-width:970px){
+ #orbitLab .ol-film-top{margin:4px 8px}
+ #orbitLab #ol-skip{min-height:25px;padding:3px 8px}
+ #orbitLab .ol-film-caption{font-size:11px}
+ #orbitLab[data-finale] .ol-shell #ol-cols{grid-template-rows:minmax(0,1fr)}
+ #orbitLab[data-finale] .ol-shell .ol-col-right,#orbitLab[data-finale] .ol-stage-bar{display:none}
+ #orbitLab[data-finale] .ol-shell #ol-cols{grid-template-columns:minmax(0,1fr)}
 }
 </style>
 <div class="ol-shell">
@@ -27410,8 +27523,23 @@ body[data-train-view=cinema] #orbitLab .ol-shell #ol-cinema-exit,
       </div>
       <div class="ol-stage">
         <canvas id="ol-space" aria-hidden="true"></canvas>
-        <canvas id="ol-sky" aria-label="三维轨迹，可拖动旋转"></canvas>
+        <canvas id="ol-sky" aria-label="三维轨迹，左键旋转，右键平移，滚轮缩放" title="左键旋转 · 右键平移 · 滚轮缩放"></canvas>
+        <div id="ol-finale" hidden>
+          <div class="ol-film-top"><span>结算回放</span><button id="ol-skip" type="button">跳过动画</button></div>
+          <div class="ol-film-caption">
+            <span id="ol-finale-phase"></span>
+            <div class="ol-film-result" role="status"><strong id="ol-finale-title"></strong><span id="ol-finale-detail"></span></div>
+          </div>
+        </div>
         <div class="ol-stage-overlay">
+          <div id="ol-camera" role="group" aria-label="视角">
+            <button data-viewpoint="auto" title="自动导播 (5)">导播</button>
+            <button data-viewpoint="3d" title="立体视角 (1)">3D</button>
+            <button data-viewpoint="top" title="俯视 (2)">俯视</button>
+            <button data-viewpoint="side" title="侧视 (3)">侧视</button>
+            <button data-viewpoint="follow" title="跟随卫星 (4)">跟随</button>
+            <button id="ol-slow" aria-pressed="true" title="导播在点火附近自动慢放">慢放</button>
+          </div>
           <span id="ol-mode-chip" class="ol-chip">名义模型</span>
           <button id="ol-cinema-exit" type="button" class="ol-chip-btn" hidden>退出沉浸</button>
         </div>
@@ -27423,18 +27551,29 @@ body[data-train-view=cinema] #orbitLab .ol-shell #ol-cinema-exit,
           <span class="ol-leg-extra" id="ol-overlay">━ 对比</span>
         </div>
         <div class="ol-row">
-          <select id="ol-camera" aria-label="视角"><option>导播</option><option>俯视</option><option>侧视</option><option>跟随</option></select>
           <button id="ol-global" class="ol-btn-xs" aria-pressed="false">全局</button>
           <button id="ol-fit" type="button" class="ol-btn-xs">居中</button>
           <button id="ol-ref" type="button" class="ol-btn-xs">叠加基准</button>
         </div>
       </div>
       <div class="ol-playback">
-        <button id="ol-play" type="button" class="ol-btn-xs">▶ 回放</button>
-        <input id="ol-slider" type="range" step="any" min="0" max="1000" value="1000" aria-label="轨迹回放">
-        <small id="ol-epoch"></small>
+        <div class="ol-track">
+          <span id="ol-epoch"></span>
+          <div class="ol-rail"><div id="ol-ticks"></div><input id="ol-slider" type="range" step="any" min="0" max="1000" value="1000" aria-label="仿真时间"></div>
+          <span id="ol-total"></span>
+        </div>
+        <div class="ol-transport">
+          <div class="ol-keys">
+            <button id="ol-rewind" title="回到起点 (R)" aria-label="回到起点">↺</button>
+            <button id="ol-play" title="播放 (空格)" aria-label="播放">▶</button>
+            <button id="ol-back" title="时间回退 1 秒">−1s</button>
+            <button id="ol-forward" title="时间前进 1 秒">+1s</button>
+            <button id="ol-last" title="跳至轨迹末尾" aria-label="跳至轨迹末尾">⏭</button>
+          </div>
+          <small id="ol-rate"></small>
+          <div id="ol-speeds" role="group" aria-label="仿真倍速"></div>
+        </div>
       </div>
-
     </section>
 
     <section class="ol-col-right" data-pane="plan">
@@ -27503,11 +27642,6 @@ body[data-train-view=cinema] #orbitLab .ol-shell #ol-cinema-exit,
             <button id="ol-add" type="button">+ 加入计划</button>
           </div>
         </div>
-
-        <details id="ol-json-details" class="ol-json-details">
-          <summary>高级 JSON 编辑 · 每行一条</summary>
-          <textarea spellcheck="false" id="ol-plan" rows="6" aria-label="机动计划"></textarea>
-        </details>
 
         <details id="ol-tools">
           <summary>辅助计算工具（二体近似）</summary>
@@ -28642,6 +28776,7 @@ const OrbitLab = (() => {
     pred = [],
     actual = [],
     extra = [],
+    baselineVisible = false,
     toolPlan = [],
     replay = false,
     replayMeta = null,
@@ -28694,15 +28829,15 @@ const OrbitLab = (() => {
     const sun = q?.type === 'tour';
     return (
       {
-        burn: q?.type === 'deploy' ? '卫星点火' : '脉冲点火',
-        advance: '推进至时刻',
-        coast: '自由滑行',
-        peri: sun ? '推进至近日点' : '推进至近地点',
-        apo: sun ? '推进至远日点' : '推进至远地点',
-        moonPeri: '推进至近月点',
+        burn: q?.type === 'deploy' ? '指定卫星点火' : '在此时点火',
+        advance: '飞到指定时刻',
+        coast: '再飞一段时间',
+        peri: sun ? '飞到近日点' : '飞到近地点',
+        apo: sun ? '飞到远日点' : '飞到远地点',
+        moonPeri: '飞到近月点',
         release: '释放卫星',
         visit: q?.type === 'tour' ? '访问天体' : '交会目标',
-        finish: '结束任务',
+        finish: '结束并结算',
       }[key] ||
       ops[key] ||
       key
@@ -28726,10 +28861,10 @@ const OrbitLab = (() => {
       return `${who}|Δv| ${fmt(mag, 2)} m/s`;
     }
     if (c.op === 'advance') {
-      if (c.event) return opLabel(c.event) + (Number.isFinite(c.at) ? `（≤ T+${fmt(c.at, 0)} s）` : '');
-      return `至 T+${fmt(c.at, 1)} s`;
+      if (c.event) return Number.isFinite(c.at) ? `最晚到第 ${fmt(c.at, 1)} 秒` : '';
+      return `任务第 ${fmt(c.at, 1)} 秒`;
     }
-    if (c.op === 'coast') return `时长 ${fmt(c.dt, 1)} s`;
+    if (c.op === 'coast') return `再飞 ${fmt(c.dt, 1)} 秒`;
     if (c.op === 'release') return q?.targets?.[c.id]?.name ?? `卫星 #${c.id}`;
     if (c.op === 'visit') {
       const name = q?.targets?.[c.id]?.name ?? `目标 #${c.id}`;
@@ -28761,7 +28896,7 @@ const OrbitLab = (() => {
       }
     } else if (c.op === 'coast') {
       if (!Number.isFinite(c.dt) || c.dt <= 0) {
-        return { line: stepNo, field: 'dt', message: `第 ${stepNo} 步 [dt]：滑行时长必须为正数（s）` };
+        return { line: stepNo, field: 'dt', message: `第 ${stepNo} 步：再飞的秒数必须大于 0` };
       }
     } else if (c.op === 'advance') {
       if (c.event) {
@@ -28777,8 +28912,8 @@ const OrbitLab = (() => {
           field: 'at',
           message:
             stepNo === 1 && state && Number.isFinite(c.at) && c.at <= state.t
-              ? `第 ${stepNo} 步 [at]：目标时刻须晚于当前 T+${fmt(state.t, 1)} s`
-              : `第 ${stepNo} 步 [at]：请输入有效的目标时刻（s）`,
+              ? `第 ${stepNo} 步：任务已到第 ${fmt(state.t, 1)} 秒，请填更晚的时刻`
+              : `第 ${stepNo} 步：请填写要飞到任务的第几秒`,
         };
       }
     } else if (c.op === 'release') {
@@ -28829,20 +28964,14 @@ const OrbitLab = (() => {
     return planErrors;
   }
 
-  function syncJsonFromPending() {
-    $('plan').value = pendingPlan.map((x) => json(x)).join('\n');
-  }
-
   function arr() {
     if (planErrors.length) throw Error(planErrors[0].message);
-    const parsed = parsePlanText(val('plan'));
-    if (parsed.errors.length) throw Error(parsed.errors[0].message);
-    return parsed.cmds;
+    return JSON.parse(json(pendingPlan));
   }
 
   function put(plan) {
     pendingPlan = Array.isArray(plan) ? plan.map((x) => JSON.parse(json(x))) : [];
-    syncJsonFromPending();
+
     validatePending();
     $('cards')
       .querySelector('.active')
@@ -28851,6 +28980,7 @@ const OrbitLab = (() => {
         planErrors.some((e) => e.index === activeStep),
       );
     if (previewState === 'fresh') {
+      stopPlayback();
       previewState = 'stale';
       pred = [];
       if (!state?.done) {
@@ -28858,6 +28988,7 @@ const OrbitLab = (() => {
       }
     }
     renderCards();
+    draw();
     schedulePreview();
     updateActionControls();
   }
@@ -28894,7 +29025,7 @@ const OrbitLab = (() => {
       history,
       results,
       burnFrames: pendingPlan.map((c) => bases.get(c) ?? null),
-      plan: val('plan'),
+      plan: pendingPlan.map((x) => json(x)).join('\n'),
       date: date(),
     };
   }
@@ -29201,10 +29332,11 @@ const OrbitLab = (() => {
   });
 
   function stopPlayback() {
+    stopFinale();
     cancelAnimationFrame(anim);
     anim = 0;
     playing = false;
-    text('play', '▶ 回放');
+    text('play', '▶');
   }
 
   function defaultCmdForOp(key) {
@@ -29319,7 +29451,6 @@ const OrbitLab = (() => {
   }
 
   function onCardMutated(reRender = false) {
-    syncJsonFromPending();
     validatePending();
     $('cards')
       .querySelector('.active')
@@ -29328,6 +29459,7 @@ const OrbitLab = (() => {
         planErrors.some((e) => e.index === activeStep),
       );
     if (previewState === 'fresh') {
+      stopPlayback();
       previewState = 'stale';
       renderDisturbance();
       pred = [];
@@ -29545,6 +29677,36 @@ const OrbitLab = (() => {
 
       const body = el('div', { className: 'ol-step-body' });
 
+      const timing = {
+        burn: '执行到这一步时点火。想晚点点火，先在前面加一步飞行。',
+        advance: '从任务开始算。填 600 就飞到任务第 600 秒。',
+        coast: '从这一步开始算。填 600 就再飞 600 秒。',
+        peri: q.type === 'tour' ? '飞到下一次离太阳最近的位置。' : '飞到下一次离地球最近的位置。',
+        apo: q.type === 'tour' ? '飞到下一次离太阳最远的位置。' : '飞到下一次离地球最远的位置。',
+        moonPeri: '飞到下一次离月球最近的位置。',
+      };
+      if (timing[key]) {
+        const next = cmd.op === 'burn' ? '' : '这一步不点火，要点火请把下一步设为“' + opLabel('burn') + '”。';
+        body.append(el('small', { className: 'ol-timing', text: timing[key] + next }));
+      }
+      if (cmd.op === 'advance' && cmd.event) {
+        body.append(
+          el(
+            'label',
+            {},
+            el('input', {
+              type: 'checkbox',
+              checked: cmd.at != null,
+              onchange: (e) => {
+                if (e.target.checked) cmd.at = state.deadline;
+                else delete cmd.at;
+                onCardMutated(true);
+              },
+            }),
+            ' 设置最晚停止时间',
+          ),
+        );
+      }
       if (cmd.op === 'burn') {
         if (q.type === 'deploy') {
           const satSel = el('select', { 'aria-label': `第 ${stepNum} 步目标卫星` });
@@ -29558,13 +29720,11 @@ const OrbitLab = (() => {
           body.append(el('div', { className: 'ol-field' }, el('label', { text: '目标卫星' }), satSel));
         }
         burnEditor(body, cmd, idx, summarySpan);
-      } else if (cmd.op === 'advance' && cmd.event && cmd.at == null) {
-        body.append(el('small', { text: '推进至' + opLabel(cmd.event) }));
-      } else if (cmd.op === 'advance' || cmd.op === 'coast') {
+      } else if (cmd.op === 'coast' || (cmd.op === 'advance' && (!cmd.event || cmd.at != null))) {
         const key = cmd.op === 'coast' ? 'dt' : 'at';
         body.append(
           dial(
-            key === 'dt' ? '滑行时长 (s)' : cmd.event ? '最晚时刻 (s)' : '目标 T+ (s)',
+            key === 'dt' ? '再飞多少秒' : cmd.event ? '最晚到第几秒' : '飞到任务第几秒',
             cmd[key] || 0,
             1,
             Math.max(state.deadline, cmd[key] || 0),
@@ -29599,6 +29759,22 @@ const OrbitLab = (() => {
         body.append(el('div', { className: 'ol-field' }, el('label', { text: '目标' }), tSel));
         const tgt = q.targets[cmd.id];
         if (tgt?.mode === 'flyby' && tgt.gm) {
+          body.append(
+            el(
+              'label',
+              {},
+              el('input', {
+                type: 'checkbox',
+                checked: !!cmd.reverse,
+                onchange: (e) => {
+                  if (e.target.checked) cmd.reverse = true;
+                  else delete cmd.reverse;
+                  onCardMutated(false);
+                },
+              }),
+              ' 引力辅助反向偏转（填写近心半径后生效）',
+            ),
+          );
           const periInp = el('input', {
             type: 'text',
             inputmode: 'decimal',
@@ -29696,6 +29872,7 @@ const OrbitLab = (() => {
     const isL2 = q.level === 'L2';
     const hasPlan = pendingPlan.length > 0 && planErrors.length === 0;
     const canAct = !replay && !state.done;
+    if (!duration()) updateTransport(0);
 
     $('primary-actions').classList.toggle('is-l2', isL2);
     text('step', isL2 ? '提交完整方案' : '执行一步');
@@ -29884,6 +30061,196 @@ const OrbitLab = (() => {
     syncTrainUi();
   }
 
+  // Settlement only reads the recorded trace. No solver, execution or scoring calls here.
+  let finale = null;
+  function finaleSummary(r) {
+    const m = r.metric;
+    const names = {
+      orbit: ['已进入目标轨道', '轨道转移未达标'],
+      capture: ['环月捕获成功', '环月捕获未达标'],
+      return: ['自由返回成功', '自由返回未达标'],
+      meet: ['交会任务完成', '交会任务未达标'],
+      tour: ['天体巡访完成', '天体巡访未达标'],
+      deploy: ['星座部署完成', '星座部署未达标'],
+    };
+    let detail;
+    if (!r.passed) {
+      const key = Object.keys(r.tests).find((k) => !r.tests[k]);
+      const measured = m[key];
+      const [label, unit = ''] = (key || r.reason || '任务条件').split(' ');
+      detail =
+        state.reason ||
+        (key === '安全与预算'
+          ? '超出任务时限'
+          : key === '访问数'
+            ? '已访问 ' + state.visited.length + ' 个，至少需要 ' + q.required + ' 个'
+            : key === '已释放'
+              ? '已释放 ' + state.craft.length + ' 颗，共需 ' + q.targets.length + ' 颗'
+              : key === '近月高度 km' && !state.peri
+                ? '未到达近月点'
+                : key === '入界角 °' && state.entry == null
+                  ? '未进入地球返回走廊'
+                  : key === '近远地点偏差 km' && measured > 1e8
+                    ? '末轨道没有远地点'
+                    : label + '未达标' + (Number.isFinite(measured) ? ' · 实测 ' + fmt(measured, 4) + ' ' + unit : ''));
+    } else if (q.type === 'orbit') {
+      detail = '最大高度差 ' + fmt(m['近远地点偏差 km'], 3) + ' km · 倾角误差 ' + fmt(m['倾角误差 °'], 4) + '°';
+    } else if (q.type === 'capture') {
+      detail = '近月点 ' + fmt(m['近月点高度 km'], 1) + ' km · 远月点 ' + fmt(m['远月点高度 km'], 1) + ' km';
+    } else if (q.type === 'return') {
+      detail = '近月高度 ' + fmt(state.peri.alt, 1) + ' km · 入界角 ' + fmt(state.entry, 2) + '°';
+    } else if (q.type === 'deploy') {
+      detail = state.craft.length + ' 颗卫星 · 构型偏差 ' + fmt(m['构型偏差 km'], 3) + ' km';
+    } else {
+      detail = (q.type === 'meet' ? '交会 ' : '访问 ') + state.visited.length + ' 个目标 · 收益 ' + fmt(state.gain);
+    }
+    return { title: names[q.type][r.passed ? 0 : 1], detail };
+  }
+
+  function stopFinale() {
+    if (!finale) return;
+    cancelAnimationFrame(finale.frame);
+    view = finale.view;
+    pan.x = finale.x;
+    pan.y = finale.y;
+    $('slider').value = finale.slider;
+    finale = null;
+    $('finale').hidden = true;
+    root.removeAttribute('data-finale');
+  }
+  function finishFinale() {
+    stopFinale();
+    draw();
+  }
+  function startFinale(r, manual = false) {
+    if (!r || !state.done || !root.open) return;
+    if (!manual && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    stopPlayback();
+    const end = state.t;
+    const summary = finaleSummary(r);
+    const visited = log.filter((e) => e.cmd.op === 'visit' && state.visited.includes(e.cmd.id));
+    const lastVisit = visited.at(-1);
+    const releases = log.filter((e) => e.cmd.op === 'release' && state.craft.some((c) => c.id === e.cmd.id));
+    // Keep the approach, the last meaningful event and the final state in chronological order.
+    const anchor =
+      q.type === 'return' && state.peri ? state.peri.t : q.type === 'deploy' ? releases.at(-1)?.at : lastVisit?.at;
+    const mid = anchor > 0 && anchor < end * 0.97 ? anchor : end * 0.72;
+    const film = (finale = {
+      view: view.slice(),
+      x: pan.x,
+      y: pan.y,
+      slider: val('slider'),
+      frame: 0,
+      progress: 0,
+      now: 0,
+      visited,
+      releases,
+      passed: r.passed,
+    });
+    pan.reset();
+    root.dataset.finale = 'true';
+    const hud = $('finale');
+    hud.hidden = false;
+    hud.dataset.tone = r.passed ? 'success' : 'failure';
+    text('finale-title', summary.title);
+    text('finale-detail', summary.detail);
+    const started = performance.now();
+    const length = end > 0 ? 7400 : 3400;
+    const ease = (x) => x * x * (3 - 2 * x);
+    function animate(ts) {
+      if (film !== finale) return;
+      if (!root.open) {
+        stopFinale();
+        return;
+      }
+      const t = (film.progress = Math.max(0, Math.min(1, (ts - started) / length)));
+      const u = Math.min(1, t / 0.74);
+      film.now = u === 1 ? end : u < 0.55 ? mid * ease(u / 0.55) : mid + (end - mid) * ease((u - 0.55) / 0.45);
+      $('slider').value = end ? (1000 * film.now) / end : 1000;
+      hud.style.setProperty('--progress', t);
+      hud.dataset.result = String(!end || u === 1);
+      draw();
+      if (t < 1) film.frame = requestAnimationFrame(animate);
+      else finishFinale();
+    }
+    animate(started);
+  }
+  on('skip', finishFinale);
+  // Taking control of a camera or the timeline ends the cut without changing the flight.
+  root.addEventListener(
+    'pointerdown',
+    (e) => {
+      if (finale && !e.target.closest('#ol-skip')) finishFinale();
+    },
+    true,
+  );
+  root.addEventListener(
+    'wheel',
+    () => {
+      if (finale) finishFinale();
+    },
+    { passive: true, capture: true },
+  );
+  root.addEventListener(
+    'keydown',
+    (e) => {
+      if (!finale) return;
+      finishFinale();
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    },
+    true,
+  );
+
+  function finaleCamera(point, reach, targets) {
+    const { progress: t, now, visited, releases } = finale;
+    const u = Math.min(1, t / 0.74);
+    const v = u * u * (3 - 2 * u);
+    let focus = -1,
+      center = [0, 0, 0],
+      zoom = 1,
+      caption;
+    if (q.type === 'orbit') {
+      caption = '轨道转移 · ' + actual.filter((p) => p.burn && p.t <= now).length + ' 次点火';
+      zoom = 1 + 0.34 * v;
+      center = point.r.map((x) => x * 0.28 * v);
+    } else if (q.type === 'capture' || q.type === 'return') {
+      const moon = K.moon(q, now).r;
+      const range = norm3(moon.map((x, i) => x - point.r[i]));
+      const lunar = range < 150000;
+      const body = lunar ? moon : [0, 0, 0];
+      const distance = lunar ? range : norm3(point.r);
+      const close = Math.min(1, Math.max(0, (150000 - distance) / 125000));
+      center = body.map((x) => x * close);
+      zoom = 1 + close * (Math.min(110, reach / Math.max(lunar ? 3500 : 10000, distance * 1.5)) - 1);
+      caption = lunar
+        ? '距月心 ' + fmt(range, 0) + ' km'
+        : (state.peri && now > state.peri.t ? '返回地球' : '地月转移') + ' · 距地心 ' + fmt(norm3(point.r), 0) + ' km';
+    } else if (q.type === 'deploy') {
+      const released = releases.filter((e) => e.at <= now + 0.005);
+      focus = released.at(-1)?.cmd.id ?? -1;
+      caption = '已释放 ' + (point.craft?.length || 0) + ' / ' + q.targets.length + ' 颗卫星';
+    } else {
+      const done = visited.filter((e) => e.at <= now + 0.005);
+      const event = visited[done.length] || done.at(-1);
+      focus = event?.cmd.id ?? -1;
+      const name = q.targets[focus]?.name;
+      caption = (q.type === 'meet' ? '交会 ' : '巡访 ') + done.length + ' / ' + q.required + (name ? ' · ' + name : '');
+      if (targets[focus]) {
+        const d = norm3(point.r.map((x, i) => x - targets[focus][i]));
+        const close = Math.max(0, 1 - (d / reach) * 3);
+        center = point.r.map((x) => x * close);
+        zoom = 1 + close * close * 3;
+      }
+    }
+    if (!state.t) caption = '初始状态';
+    text('finale-phase', caption + ' · T+' + timeLabel(now));
+    view = [-0.45 + 1.25 * t, 0.43 + 0.49 * v, zoom];
+    return { center, focus };
+  }
+
   function renderDebrief(r) {
     const host = $('report');
     host.replaceChildren();
@@ -29923,6 +30290,10 @@ const OrbitLab = (() => {
           `${q.level} · ${K.names[q.type]} · ${DIFF_LABELS[q.difficulty]}` + (isL2 ? '' : ` · 场景 ${index + 1}/${q.count}`),
       }),
     );
+    if (state.done)
+      head.append(
+        el('button', { type: 'button', id: 'ol-replay-finale', text: '重播结算动画', onclick: () => startFinale(r, true) }),
+      );
     card.append(head);
 
     const impText = !r.passed
@@ -30069,6 +30440,7 @@ const OrbitLab = (() => {
       actions.append(
         el('button', {
           type: 'button',
+          id: 'ol-report-ref',
           text: '叠加基准对比',
           onclick: () => $('ref').click(),
         }),
@@ -30105,6 +30477,7 @@ const OrbitLab = (() => {
             onclick: () => {
               selection = i;
               if (entry) {
+                stopPlayback();
                 $('slider').value = String((1000 * Number(entry.at)) / Math.max(duration(), 0.00001));
                 draw();
               }
@@ -30206,6 +30579,7 @@ const OrbitLab = (() => {
     log = result.details;
     pred = [];
     extra = [];
+    baselineVisible = false;
     toolPlan = [];
 
     const alreadySettled = state.done && (q.level === 'L2' || results.filter(Boolean).length >= q.count);
@@ -30220,7 +30594,7 @@ const OrbitLab = (() => {
     globalView = false;
     text('global', '全局');
     $('global').setAttribute('aria-pressed', 'false');
-    $('camera').selectedIndex = 0;
+    setupTransport();
     clearTimeout(timer);
     text(
       'spec',
@@ -30228,7 +30602,7 @@ const OrbitLab = (() => {
     );
 
     populateOpSelectors();
-    $('plan').value = future || '';
+
     const parsed = parsePlanText(future || '');
     pendingPlan = parsed.cmds;
     pendingPlan.forEach((cmd, i) => {
@@ -30252,8 +30626,6 @@ const OrbitLab = (() => {
     }
 
     $('slider').value = '1000';
-    $('camera').selectedIndex = 0;
-    view = [0.16, 0.68, 1];
 
     if (replay) {
       setFeedback('info', '当前为只读回放模式，仅可拖动视角、回放时间轴与核对执行明细。');
@@ -30462,6 +30834,7 @@ const OrbitLab = (() => {
   on('compare', () => {
     const p = load();
     K.check(p?.item?.q && json(q) === json(p.item.q), '请选择同一道题的存档进行对比');
+    baselineVisible = false;
     extra = trace(p.item, p.index, p.history).path;
     text('overlay', '━ ' + val('slots').slice(storage.length));
     draw();
@@ -30532,6 +30905,7 @@ const OrbitLab = (() => {
     return Math.max(state.t, pred.at(-1)?.t || 0);
   }
   function preview() {
+    stopPlayback();
     clearTimeout(timer);
     stepTimes = [];
     const plan = arr();
@@ -30601,34 +30975,20 @@ const OrbitLab = (() => {
   });
 
   on('ref', () => {
-    extra = trace(item, index, item.refs[index].plan).path;
-    text('overlay', '━ 基准方案');
-    if (!replay) window.Train?.help?.('hint');
+    if (baselineVisible) {
+      extra = [];
+      baselineVisible = false;
+    } else {
+      extra = trace(item, index, item.refs[index].plan).path;
+      baselineVisible = true;
+      text('overlay', '━ 基准方案');
+      if (!replay) window.Train?.help?.('hint');
+    }
     draw();
   });
 
-  $('plan').oninput = () => {
-    const parsed = parsePlanText(val('plan'));
-    planErrors = parsed.errors;
-    if (!parsed.errors.some((e) => e.field === 'JSON' || e.field === '指令对象')) {
-      pendingPlan = parsed.cmds;
-      renderCards();
-    }
-    if (previewState === 'fresh') {
-      previewState = 'stale';
-      renderDisturbance();
-      pred = [];
-      if (!state?.done) setFeedback('warn', 'JSON 计划已修改，上次预演已过期，请重新预演。');
-      draw();
-    }
-    schedulePreview();
-    renderPlanError();
-    updateActionControls();
-    save();
-    touchTrain();
-  };
-
   function execute(end = false) {
+    stopPlayback();
     clearTimeout(timer);
     activeStep = 0;
     const a = end ? [{ op: 'finish' }] : arr();
@@ -30644,7 +31004,7 @@ const OrbitLab = (() => {
       state = next.s;
       state.done = true;
       pendingPlan = [];
-      $('plan').value = '';
+
       lastExecDiff = null;
       previewState = 'none';
       pred = [];
@@ -30664,6 +31024,7 @@ const OrbitLab = (() => {
       notifyTrainFinish(g, r);
       touchTrain();
       showPanel('report');
+      startFinale(r);
       return;
     }
 
@@ -30687,7 +31048,6 @@ const OrbitLab = (() => {
     });
     if (!end) {
       pendingPlan.shift();
-      syncJsonFromPending();
     }
     pred = [];
     previewState = 'none';
@@ -30714,6 +31074,7 @@ const OrbitLab = (() => {
       if (allDone) notifyTrainFinish(g, r);
       touchTrain();
       showPanel('report');
+      startFinale(r);
       return;
     }
 
@@ -30870,6 +31231,7 @@ const OrbitLab = (() => {
 
   const canvas = $('sky'),
     g = canvas.getContext('2d');
+  const pan = window.bindOrbitPan(canvas, draw);
   // Share the L1 assets without changing the active L1 camera or its scene.
   function createSpace(a) {
     const T = a.THREE;
@@ -30902,6 +31264,7 @@ const OrbitLab = (() => {
       const [yaw, pitch, zoom] = view;
       const distance = (3.15 * Math.max(1, h / w)) / zoom;
       camera.aspect = w / h;
+      pan.project(camera, w, h);
       camera.updateProjectionMatrix();
       camera.position
         .set(Math.sin(yaw) * Math.sin(pitch), Math.cos(pitch), Math.cos(yaw) * Math.sin(pitch))
@@ -30916,7 +31279,7 @@ const OrbitLab = (() => {
       moon.visible = q.lunar;
       if (q.lunar) {
         moon.position.copy(vec(K.moon(q, now).r));
-        moon.scale.setScalar(Math.max(6378 / reach, 0.044));
+        moon.scale.setScalar(finale ? 6378 / reach : Math.max(6378 / reach, 0.044));
       }
       ship.visible = true;
       ship.position.copy(vec(point.r));
@@ -30938,20 +31301,33 @@ const OrbitLab = (() => {
     canvas.width = Math.round(w * scale);
     canvas.height = Math.round(h * scale);
     g.setTransform(scale, 0, 0, scale, 0, 0);
-    const now = (duration() * num('slider')) / 1000;
+    const now = finale ? finale.now : playTime();
+    updateTransport(now);
     const route = now > state.t ? pred : actual;
-    const point = route.findLast((x) => x.t <= now + 1e-6) || actual[0];
-    const following = $('camera').selectedIndex === 3;
+    const flown = finale ? actual.filter((p) => p.t <= now) : actual;
+    // Interpolate display samples only. Never feed playback state into the kernel.
+    const i = route.findLastIndex((p) => p.t <= now);
+    const a = route[i] || actual[0],
+      b = route[i + 1];
+    const f = b && b.t > a.t ? (now - a.t) / (b.t - a.t) : 0;
+    const mix = (r, v) => (v ? r.map((x, k) => x + (v[k] - x) * f) : r);
+    const point = { ...a, r: mix(a.r, b?.r), craft: a.craft?.map((r, j) => mix(r, b?.craft?.[j])) };
     const focusId = pendingPlan[activeStep]?.id;
-    const center = following ? point.craft?.[point.ids?.indexOf(focusId)] || point.r : [0, 0, 0];
-    const focus =
+    const target = point.craft?.[point.ids?.indexOf(focusId)] || point.r;
+    const shot = shotWeight(now);
+    let center = target.map((x) => x * (cameraMode === 'follow' ? 1 : shot * 0.75));
+    if (cameraMode === 'auto' && !finale)
+      view = [0.16 + (now / Math.max(duration(), 1)) * 0.9, 0.68 + shot * 0.45, 1 + shot * 0.65];
+    let focus =
       pendingPlan[activeStep]?.id ?? state.event?.index ?? q.targets.findIndex((_, i) => !state.visited.includes(i));
-    const targets = q.targets.map((_, i) => K.targetAt(q, i, now, state).r);
+    const observed = state.event && now < state.event.t ? undefined : state;
+    const targets = q.targets.map((_, i) => K.targetAt(q, i, now, observed).r);
     let reach = Math.max(q.lunar ? 420000 : 0, norm3(q.initial.r) * 1.14, (q.goal?.ra || 0) * 1.1);
     for (const line of [actual, pred, extra]) for (const x of line) reach = Math.max(reach, norm3(x.r) * 1.1);
     targets.forEach((r, i) => {
       if (globalView || i === focus) reach = Math.max(reach, norm3(r) * 1.15);
     });
+    if (finale) ({ center, focus } = finaleCamera(point, reach, targets));
     let xy;
     if (space !== false && window.planningSceneAssets) {
       try {
@@ -30968,8 +31344,8 @@ const OrbitLab = (() => {
       xy = (r) => {
         const [x, y, z] = r.map((n, i) => n - center[i]);
         return [
-          w / 2 + u * (Math.cos(yaw) * x + Math.sin(yaw) * y),
-          h / 2 - u * ((-Math.sin(yaw) * x + Math.cos(yaw) * y) * Math.cos(pitch) + z * Math.sin(pitch)),
+          w / 2 + pan.x + u * (Math.cos(yaw) * x + Math.sin(yaw) * y),
+          h / 2 + pan.y - u * ((-Math.sin(yaw) * x + Math.cos(yaw) * y) * Math.cos(pitch) + z * Math.sin(pitch)),
         ];
       };
       g.fillStyle = '#060f1c';
@@ -31030,7 +31406,7 @@ const OrbitLab = (() => {
           1.6,
         );
     }
-    orbit(q.initial, '#b4d2ee85');
+    if (!finale) orbit(q.initial, '#b4d2ee85');
     if (q.target) orbit(q.target, '#65efab', true);
     if (q.lunar) {
       const m = K.moon(q, now).r;
@@ -31045,19 +31421,21 @@ const OrbitLab = (() => {
       );
     }
     for (const [i, r] of targets.entries()) {
-      const selected = globalView || i === focus;
-      if (selected) orbit(K.targetAt(q, i, now, state), '#65efab99', true);
+      const selected = finale ? focus === i : globalView || i === focus;
+      if (selected) orbit(K.targetAt(q, i, now, observed), '#65efab99', true);
       dot(
         r,
         selected ? 4 : 2,
-        state.event?.index === i ? '#ffbf66' : selected ? '#65efab' : '#bcd9ff80',
+        observed?.event?.index === i ? '#ffbf66' : selected ? '#65efab' : '#bcd9ff80',
         selected ? q.targets[i].name : '',
       );
     }
-    path(extra, '#ce98ff');
-    path(pred, '#48adff');
-    path(actual, '#53f5db');
-    for (let i = 1; i < actual.length; i += Math.max(1, Math.floor(actual.length / 9))) {
+    if (!finale) {
+      path(extra, '#ce98ff');
+      path(pred, '#48adff');
+    }
+    path(finale ? [...flown, point] : actual, '#53f5db');
+    for (let i = 1; i < flown.length; i += Math.max(1, Math.floor(actual.length / 9))) {
       const [x, y] = xy(actual[i].r),
         [x0, y0] = xy(actual[i - 1].r);
       if (!(Math.hypot(x - x0, y - y0) > 0.05)) continue;
@@ -31073,7 +31451,7 @@ const OrbitLab = (() => {
       g.restore();
     }
     if (q.type === 'deploy')
-      for (const list of [actual, pred]) {
+      for (const list of finale ? [flown] : [actual, pred]) {
         const ids = list.at(-1)?.ids || [];
         ids.forEach((id, i) => {
           if (globalView || id === focus)
@@ -31084,31 +31462,238 @@ const OrbitLab = (() => {
         });
       }
     for (const r of point.craft || []) dot(r, 3, '#fff');
-    if (state.event) {
+    if (observed?.event) {
       const event = actual.find((p) => p.t >= state.event.t);
       if (event) dot(event.r, 4, '#ff8577', '条件变化');
     }
     if (q.target && q.d === 2) dot(q.target.r, 4, '#65efab', '到达点');
-    for (const x of [...actual, ...pred]) if (x.burn) dot(x.burn, 4.5, '#ffa638');
+    for (const x of finale ? flown : [...actual, ...pred]) if (x.burn) dot(x.burn, 4.5, '#ffa638');
+    if (finale) {
+      const result = finale.progress >= 0.74;
+      const color = result && !finale.passed ? '#ffaf6a' : '#60f2d1';
+      const [x, y] = xy(point.r);
+      if (Number.isFinite(x)) {
+        g.beginPath();
+        g.arc(x, y, 9 + 15 * ((finale.progress * 5) % 1), 0, Math.PI * 2);
+        g.strokeStyle = color;
+        g.lineWidth = 1.5;
+        g.globalAlpha = 1 - ((finale.progress * 5) % 1);
+        g.stroke();
+        g.globalAlpha = 1;
+      }
+      if (q.type === 'deploy')
+        for (const [i, r] of (point.craft || []).entries()) {
+          const id = point.ids[i];
+          if (result) path([{ r }, { r: targets[id] }], color, true, 1);
+          dot(r, 4, color, point.craft.length < 10 ? q.targets[id].name : '');
+        }
+      if (q.type === 'orbit' && result && K.elements(state).ra) orbit(state, color, true);
+      if (q.type === 'capture' && result) {
+        const m = K.moon(q, now);
+        const local = { r: state.r.map((x, i) => x - m.r[i]), v: state.v.map((x, i) => x - m.v[i]) };
+        const mu = 4902.8;
+        const elements = K.elements(local, mu);
+        if (elements.ra && elements.ra < 100000)
+          path(
+            Array.from({ length: 121 }, (_, j) => ({
+              r: K.propagate(local, (K.period(elements.a, mu) * j) / 120, mu).r.map((x, i) => x + m.r[i]),
+            })),
+            color,
+            true,
+          );
+      }
+    }
     dot(point.r, space ? 1 : 4, '#fff', now > state.t ? '预测位置' : '本船');
     $('overlay').hidden = !extra.length;
-    text('epoch', (now > state.t ? '预测 ' : '') + 'T+' + fmt(now, 1) + ' s');
+    for (const button of [$('ref'), $('report-ref')]) {
+      if (!button || button.getAttribute('aria-pressed') === String(baselineVisible)) continue;
+      button.setAttribute('aria-pressed', String(baselineVisible));
+      button.textContent = baselineVisible ? '取消基准' : '叠加基准';
+    }
   }
-  $('camera').onchange = () => {
-    view = [
-      [0.16, 0.65, 1],
-      [0, 0.00001, 1],
-      [0, Math.PI / 2, 1],
-      [0.16, 0.76, 1.45],
-    ][$('camera').selectedIndex];
+  let cameraMode = '3d',
+    speed = 300,
+    slow = true,
+    burnTimes = [],
+    trackedPaths = [];
+  const presets = {
+    '3d': [0.16, 0.68, 1],
+    auto: [0.16, 0.68, 1],
+    top: [0, 0.00001, 1],
+    side: [0, Math.PI / 2, 1],
+    follow: [0.16, 0.76, 1.45],
+  };
+  function cameraModeSet(mode, reset = true) {
+    cameraMode = mode;
+    if (reset) {
+      pan.reset();
+      view = presets[mode].slice();
+    }
+    for (const btn of $('camera').querySelectorAll('[data-viewpoint]'))
+      btn.setAttribute('aria-pressed', String(mode === btn.dataset.viewpoint));
+    $('slow').disabled = mode !== 'auto';
+    $('slow').setAttribute('aria-pressed', String(slow && mode === 'auto'));
+  }
+  $('camera').onclick = (e) => {
+    const btn = e.target.closest('button');
+    if (!btn) return;
+    if (btn === $('slow')) slow = !slow;
+    cameraModeSet(btn.dataset.viewpoint || cameraMode, btn !== $('slow'));
     draw();
   };
+  function setupTransport() {
+    cameraModeSet('3d');
+    const speeds = q.lunar
+      ? [100, 1000, 5000, 15000]
+      : q.type === 'tour'
+        ? [3600, 86400, 432000, 1728000]
+        : q.type === 'deploy'
+          ? [100, 500, 2000, 5000]
+          : [10, 100, 300, 1000];
+    speed = speeds[q.lunar ? 3 : 2];
+    $('speeds').replaceChildren(
+      el('span', { text: '倍速' }),
+      ...speeds.map((n) =>
+        el('button', {
+          text: n + '×',
+          'data-rate': n,
+          'aria-pressed': String(speed === n),
+          onclick: () => {
+            speed = n;
+            for (const b of $('speeds').querySelectorAll('button'))
+              b.setAttribute('aria-pressed', String(+b.dataset.rate === speed));
+            draw();
+          },
+        }),
+      ),
+    );
+  }
+  const playTime = () => (duration() * num('slider')) / 1000;
+  function timeLabel(t) {
+    const whole = Math.floor(t + 1e-6);
+    const two = (n) => String(n).padStart(2, '0');
+    return [Math.floor(whole / 3600), Math.floor(whole / 60) % 60, whole % 60].map(two).join(':');
+  }
+  function shotWeight(t) {
+    if (cameraMode !== 'auto' || !burnTimes.length) return 0;
+    const span = Math.max(1, duration() * 0.027);
+    const nearest = burnTimes.reduce((d, b) => Math.min(d, Math.abs(t - b)), Infinity);
+    const x = Math.max(0, 1 - nearest / span);
+    return x * x * (3 - 2 * x);
+  }
+  function currentRate(t) {
+    return slow && shotWeight(t) > 0 ? Math.min(speed, Math.max(1, duration() * 0.018)) : speed;
+  }
+  function updateTransport(t) {
+    const end = duration();
+    if (
+      trackedPaths[0] !== actual ||
+      trackedPaths[1] !== pred ||
+      trackedPaths[2] !== actual.length ||
+      trackedPaths[3] !== end
+    ) {
+      trackedPaths = [actual, pred, actual.length, end];
+      burnTimes = [...actual, ...pred].filter((x) => x.burn).map((x) => x.t);
+      $('ticks').replaceChildren(...burnTimes.map((b) => el('i', { style: 'left:' + (100 * b) / Math.max(end, 1) + '%' })));
+      text('total', timeLabel(end));
+    }
+    if (!end && playing) stopPlayback();
+    const action = playing ? '暂停' : t > 0 && t < end ? '继续播放' : '播放';
+    $('play').setAttribute('aria-label', action);
+    $('play').title = action + ' (空格)';
+    $('play').disabled =
+      !end && !(pendingPlan.length && !planErrors.length && !state.done && !replay && !$('auto').disabled);
+    $('slider').disabled = !end;
+    $('rewind').disabled = $('back').disabled = t <= 0;
+    $('last').disabled = $('forward').disabled = t >= end;
+    text('epoch', timeLabel(t));
+    text(
+      'rate',
+      !end
+        ? '等待轨迹'
+        : (t > state.t ? '预测' : '实际') +
+            ' · ' +
+            (playing ? (currentRate(t) < speed ? '慢放 ' : '') + fmt(currentRate(t), 1) + '×' : fmt(t, 1) + ' s'),
+    );
+  }
+  function seek(t) {
+    stopPlayback();
+    $('slider').value = duration() ? (1000 * Math.max(0, Math.min(duration(), t))) / duration() : 0;
+    draw();
+  }
+  on('rewind', () => seek(0));
+  on('back', () => seek(playTime() - 1));
+  on('forward', () => seek(playTime() + 1));
+  on('last', () => seek(duration()));
+  $('slider').oninput = () => seek(playTime());
+  on('play', () => {
+    if (playing) {
+      stopPlayback();
+      draw();
+      return;
+    }
+    if (!duration() && pendingPlan.length && !$('auto').disabled) preview();
+    if (!duration()) {
+      setFeedback('info', '当前轨迹没有时间跨度，请添加滑行或推进指令后预演。');
+      return;
+    }
+    if (playTime() >= duration() - 1e-7) $('slider').value = '0';
+    playing = true;
+    text('play', 'Ⅱ');
+    let previous = performance.now();
+    function update(now) {
+      if (!playing || !root.open) {
+        stopPlayback();
+        return;
+      }
+      const t = playTime();
+      const elapsed = Math.max(0, now - previous) / 1000;
+      previous = now;
+      let next = t + elapsed * currentRate(t);
+      if (cameraMode === 'auto' && slow) {
+        for (const b of burnTimes) {
+          const entry = b - Math.max(1, duration() * 0.027) * 0.99;
+          if (t < entry && entry < next) next = entry;
+        }
+      }
+      $('slider').value = 1000 * Math.min(1, next / duration());
+      if (next >= duration()) stopPlayback();
+      draw();
+      if (playing) anim = requestAnimationFrame(update);
+    }
+    anim = requestAnimationFrame(update);
+  });
+  root.addEventListener('keydown', (e) => {
+    if (
+      e.ctrlKey ||
+      e.altKey ||
+      e.metaKey ||
+      !$('confirm').hidden ||
+      !$('drawer').hidden ||
+      e.target.closest('input,textarea,select,[contenteditable]')
+    )
+      return;
+    const mode = ['', '3d', 'top', 'side', 'follow', 'auto'][e.key];
+    if (mode) {
+      cameraModeSet(mode);
+      draw();
+    } else if (e.key.toLowerCase() === 'r') seek(0);
+    else if (e.code === 'Space' && (!e.target.closest('button') || e.target.closest('.ol-playback,#ol-camera'))) {
+      if (!e.repeat) $('play').click();
+    } else return;
+    e.preventDefault();
+    e.stopPropagation();
+  });
+  on('fit', () => {
+    cameraModeSet('3d');
+    draw();
+  });
   on('global', () => {
     globalView = !globalView;
     $('global').setAttribute('aria-pressed', String(globalView));
     text('global', globalView ? '聚焦' : '全局');
-    $('camera').selectedIndex = 0;
-    $('camera').onchange();
+    cameraModeSet('3d');
+    draw();
   });
   const pointers = new Map();
   const limitZoom = (z) => Math.max(0.1, Math.min(12, z));
@@ -31117,6 +31702,7 @@ const OrbitLab = (() => {
     return Math.max(1, Math.hypot(x - a, y - b));
   };
   canvas.onpointerdown = (e) => {
+    if (e.button !== 0) return;
     pointers.set(e.pointerId, [e.clientX, e.clientY]);
     canvas.setPointerCapture(e.pointerId);
   };
@@ -31126,6 +31712,7 @@ const OrbitLab = (() => {
     const [x, y] = pointers.get(e.pointerId),
       previous = pointers.size === 2 ? separation() : 0;
     pointers.set(e.pointerId, [e.clientX, e.clientY]);
+    if (cameraMode !== '3d') cameraModeSet('3d', false);
     if (previous) view[2] = limitZoom((view[2] * separation()) / previous);
     else {
       view[0] += (e.clientX - x) * 0.01;
@@ -31135,43 +31722,11 @@ const OrbitLab = (() => {
   };
   canvas.onwheel = (e) => {
     e.preventDefault();
+    if (cameraMode === 'auto') cameraModeSet('3d', false);
     view[2] = limitZoom(view[2] * Math.exp(-e.deltaY * 0.001));
     draw();
   };
   new ResizeObserver(draw).observe(canvas);
-
-  on('fit', () => {
-    $('camera').selectedIndex = 0;
-    view = [0.16, 0.68, 1];
-    draw();
-  });
-  $('slider').oninput = () => {
-    if (playing) stopPlayback();
-    draw();
-  };
-  on('play', () => {
-    if (playing) {
-      stopPlayback();
-      return;
-    }
-    playing = true;
-    text('play', '⏸ 暂停回放');
-    const startFrac = num('slider') >= 999 ? 0 : num('slider') / 1000;
-    const t0 = performance.now();
-    const duration = Math.max(1200, 8000 * (1 - startFrac));
-    function update() {
-      if (!playing || !root.open) {
-        stopPlayback();
-        return;
-      }
-      const f = Math.min(1, startFrac + ((performance.now() - t0) / duration) * (1 - startFrac));
-      $('slider').value = String(Math.round(1000 * f));
-      draw();
-      if (f < 1) anim = requestAnimationFrame(update);
-      else stopPlayback();
-    }
-    update();
-  });
 
   on('close', () => root.close());
 
@@ -34583,7 +35138,7 @@ const OrbitLab = (() => {
           buildTip,
           '观察「待执行计划」，选中一步调整参数。',
           '指令按顺序衔接飞行阶段，合理选择机动时机可兼顾多约束并显著省燃料。',
-          ['#ol-guide-add', '#ol-op', '#ol-add', '#ol-tools', '#ol-plan'],
+          ['#ol-guide-add', '#ol-op', '#ol-add', '#ol-tools', '#ol-cards'],
           '编排机动计划',
           (c) => c.lab.hasPlan || c.lab.done
         ),
@@ -34629,7 +35184,7 @@ const OrbitLab = (() => {
           '在右侧编排初步指令（可借助辅助计算工具）并点击「预演」检验名义可行性。',
           '观察橙色预测轨迹与诊断提示（预演不耗燃料，也不预知未来扰动）。',
           '先在名义模型下验证方案逻辑，再分步进入含真实偏差的正式执行。',
-          ['#ol-plan', '#ol-tools', '#ol-preview'],
+          ['#ol-cards', '#ol-tools', '#ol-preview'],
           '预演名义方案',
           (c) => c.actions.labPreview || c.lab.executed > 0 || c.lab.done
         ),
@@ -34647,7 +35202,7 @@ const OrbitLab = (() => {
           reactTip,
           '观察重预演结果、本场景得分；完成后可切换「下一场景」检验鲁棒性。',
           '「结束」会立即结算当前场景；若仍有待执行机动，请执行完毕后再结算，练手可用分支保留原历程。',
-          ['#ol-plan', '#ol-preview', '#ol-end', '#ol-next', '#ol-branch'],
+          ['#ol-cards', '#ol-preview', '#ol-end', '#ol-next', '#ol-branch'],
           '修订计划或结算',
           (c) => c.lab.done
         ),
@@ -35736,10 +36291,8 @@ const OrbitLab = (() => {
       stateText: '',
     };
     if (task.kind === 'lab') {
-      const planText = (document.getElementById('ol-plan')?.value || '').trim();
-      const lines = planText ? planText.split('\n').filter((x) => x.trim()) : [];
-      lab.planCount = lines.length;
-      lab.hasPlan = lines.length > 0;
+      lab.planCount = document.querySelectorAll('#ol-cards .ol-step-card').length;
+      lab.hasPlan = lab.planCount > 0;
       lab.executed = document.querySelectorAll('#ol-log button.done').length;
       lab.msg = (document.getElementById('ol-msg')?.textContent || '').trim();
       lab.report = (document.getElementById('ol-report')?.textContent || '').trim();

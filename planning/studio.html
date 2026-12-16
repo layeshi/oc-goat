@@ -153,7 +153,6 @@
 #orbitLab .ol-shell .ol-leg-actual{color:var(--ol-accent)}
 #orbitLab .ol-shell .ol-leg-pred{color:var(--ol-amber)}
 #orbitLab .ol-shell .ol-leg-extra{color:var(--ol-violet)}
-#orbitLab .ol-shell .ol-playback{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;background:var(--ol-panel);border:1px solid var(--ol-edge);border-radius:9px;padding:6px 10px}
 #orbitLab .ol-shell #ol-epoch{font:12px/1.3 ui-monospace,monospace;white-space:nowrap}
 
 #orbitLab .ol-shell .ol-feedback-area{display:flex;flex-direction:column;gap:8px;min-width:0}
@@ -232,7 +231,6 @@
 
 #orbitLab .ol-shell .ol-composer{background:var(--ol-surface);border:1px solid var(--ol-edge);border-radius:9px;padding:9px;display:flex;flex-direction:column;gap:6px;margin-bottom:6px}
 #orbitLab .ol-shell .ol-composer-title{font-size:12px;font-weight:700;color:var(--ol-muted)}
-#orbitLab .ol-shell .ol-json-details textarea{min-height:110px}
 
 body[data-train-view=guided] #orbitLab .ol-shell .ol-pro-only,
 #orbitLab[data-view=guided] .ol-shell .ol-pro-only{display:none!important}
@@ -287,7 +285,6 @@ body[data-train-view=cinema] #orbitLab .ol-shell #ol-cinema-exit,
 #orbitLab .ol-shell .ol-main .ol-stage{flex:1;min-height:140px;height:auto}
 #orbitLab .ol-stage #ol-space,#orbitLab .ol-stage #ol-sky{position:absolute;inset:0;background:transparent}
 #orbitLab .ol-shell .ol-leg-pred{color:var(--ol-blue)}
-#orbitLab #ol-camera{width:66px;flex:none;min-height:28px;padding:3px 6px}
 #orbitLab .ol-mission{padding:10px 14px;background:var(--ol-panel);border:1px solid var(--ol-edge);border-left:3px solid var(--ol-accent);border-radius:10px;line-height:1.6;font-size:14px}
 #orbitLab .ol-mission-head,#orbitLab .ol-control-row{display:flex;align-items:center;justify-content:space-between;gap:6px}
 #orbitLab #ol-more{flex:none;color:var(--ol-blue)}
@@ -305,7 +302,10 @@ body[data-train-view=cinema] #orbitLab .ol-shell #ol-cinema-exit,
 #orbitLab .ol-shell .ol-step-card.active{border-color:var(--ol-blue);scroll-margin-top:132px}
 #orbitLab .ol-shell .ol-fold{display:flex;align-items:center;text-align:left;justify-content:flex-start;gap:8px;width:100%;background:transparent;padding:4px;border:none;min-width:0}
 #orbitLab .ol-shell .ol-fold b{white-space:nowrap}
-#orbitLab .ol-shell .ol-step-title select{max-width:135px}
+#orbitLab .ol-shell .ol-step-title select{flex:none;width:auto;max-width:135px;padding-inline:5px}
+#orbitLab .ol-shell .ol-timing{font-size:12px;line-height:1.55;color:var(--ol-muted)}
+#orbitLab .ol-shell .ol-step-head{flex-wrap:wrap}
+#orbitLab .ol-shell .ol-step-title{flex-basis:142px}
 #orbitLab .ol-shell .ol-status-box:empty,#orbitLab #ol-empty-guide:not([hidden])~#ol-composer{display:none}
 #orbitLab[data-view=cinema] .ol-shell #ol-cols{grid-template-columns:1fr;grid-template-rows:1fr}
 #orbitLab[data-view=cinema] .ol-mission{display:none}
@@ -320,18 +320,14 @@ body[data-train-view=cinema] #orbitLab .ol-shell #ol-cinema-exit,
  #orbitLab #ol-gap,#orbitLab #ol-kpi{font-size:11px}
  #orbitLab .ol-shell .ol-stage-bar{flex-wrap:nowrap;overflow-x:auto;flex-shrink:0}
  #orbitLab .ol-stage-bar .ol-row{flex:none}
- #orbitLab .ol-stage-bar #ol-ref{font-size:0;padding:3px 5px}
- #orbitLab .ol-stage-bar #ol-ref:after{content:"基准";font-size:11px}
  #orbitLab .ol-stage-bar #ol-fit{padding:3px}
  #orbitLab .ol-shell .ol-stage-bar .ol-legend{font-size:10px;gap:3px}
  #orbitLab .ol-mission{position:sticky;top:0;z-index:2}
- #orbitLab .ol-shell #ol-camera{width:60px;font-size:12px}
  #orbitLab .ol-shell #ol-buttons{gap:3px}
  #orbitLab .ol-shell #ol-irrev-note{padding:3px 5px}
  #orbitLab .ol-shell .ol-primary-actions button{padding:4px 6px}
  #orbitLab .ol-shell .ol-step-tools button{padding:3px 5px}
  #orbitLab .ol-stage-bar .ol-row,#orbitLab .ol-shell .ol-legend{flex-wrap:nowrap;white-space:nowrap;font-size:11px;gap:6px}
- #orbitLab .ol-shell .ol-playback{padding:2px 4px;gap:4px;grid-template-columns:auto minmax(40px,1fr) auto}
  #orbitLab .ol-shell .ol-playback button{min-height:28px}
  #orbitLab .ol-shell #ol-epoch{font-size:10px}
 }
@@ -340,6 +336,69 @@ body[data-train-view=cinema] #orbitLab .ol-shell #ol-cinema-exit,
  #orbitLab .ol-shell #ol-cols>section{overflow:auto;padding:4px;gap:3px}
  #orbitLab .ol-mission{font-size:12px;line-height:1.35;padding:3px}
  #orbitLab .ol-shell .ol-main .ol-stage{min-height:115px}
+}
+#orbitLab .ol-shell #ol-camera{display:flex;pointer-events:auto;gap:2px;background:#081525ed;border:1px solid #384859;border-radius:9px;padding:3px;order:1;margin-left:auto}
+#orbitLab .ol-shell #ol-camera button,#orbitLab .ol-shell .ol-transport button{font-size:13px;line-height:1.4;padding:5px 10px;background:transparent;border:0;border-radius:6px;min-height:30px;white-space:nowrap;color:var(--ol-muted)}
+#orbitLab .ol-shell #ol-camera button{color:#c2d1e3}
+#orbitLab .ol-shell #ol-camera button:hover{background:#26354b}
+#orbitLab .ol-shell #ol-camera button[aria-pressed=true]{color:#62ead6;background:#163639}
+#orbitLab .ol-shell #ol-camera #ol-slow{border-left:1px solid #384859}
+#orbitLab .ol-shell #ol-camera #ol-slow:disabled{opacity:.45}
+#orbitLab .ol-shell .ol-playback{background:var(--ol-panel);border:1px solid var(--ol-edge);border-radius:9px;padding:6px 12px;flex:none}
+#orbitLab .ol-track,#orbitLab .ol-transport,#orbitLab .ol-keys,#orbitLab #ol-speeds{display:flex;align-items:center;gap:4px}
+#orbitLab .ol-track{gap:10px;color:var(--ol-muted);font:12px ui-monospace,monospace}
+#orbitLab .ol-rail{flex:1;position:relative;min-width:0}
+#orbitLab .ol-rail #ol-slider{width:100%;display:block;min-height:22px;margin:0;padding:0;accent-color:var(--ol-accent)}
+#orbitLab #ol-ticks{position:absolute;inset:0 8px;pointer-events:none}
+#orbitLab #ol-ticks i{position:absolute;height:6px;width:2px;background:#fb923c}
+#orbitLab .ol-transport{justify-content:space-between;flex-wrap:wrap}
+#orbitLab #ol-speeds{font:12px ui-monospace,monospace;color:var(--ol-muted)}
+#orbitLab .ol-shell .ol-transport button:hover{background:var(--ol-surface-2)}
+#orbitLab .ol-shell .ol-transport button[aria-pressed=true],#orbitLab .ol-shell #ol-ref[aria-pressed=true],#orbitLab .ol-shell #ol-play{background:var(--ol-accent-soft);color:var(--ol-accent)}
+#orbitLab .ol-shell #ol-play{width:36px;height:36px;border-radius:50%;border:1px solid var(--ol-accent);padding:0}
+#orbitLab .ol-shell #ol-rewind,#orbitLab .ol-shell #ol-last{font-size:18px}
+#orbitLab #ol-rate{font-variant-numeric:tabular-nums}
+#orbitLab .ol-shell .ol-main{container-type:inline-size}
+@container (max-width:670px){
+ #orbitLab .ol-shell #ol-camera button,#orbitLab .ol-shell .ol-transport button{font-size:12px;padding:3px 6px;min-height:26px}
+ #orbitLab .ol-shell #ol-mode-chip{position:absolute;top:38px;font-size:10px;padding:2px 6px}
+ #orbitLab .ol-shell #ol-camera{margin-inline:auto;padding:2px}
+ #orbitLab .ol-shell #ol-camera button{padding:3px 7px}
+ #orbitLab .ol-shell .ol-playback{padding:2px 6px}
+ #orbitLab .ol-shell #ol-play{width:29px;height:29px}
+ #orbitLab .ol-track,#orbitLab .ol-shell #ol-epoch{font-size:11px}
+ #orbitLab .ol-transport,#orbitLab .ol-keys,#orbitLab #ol-speeds{gap:2px}
+ #orbitLab .ol-shell .ol-stage-bar{flex-wrap:wrap;gap:3px}
+ #orbitLab .ol-shell .ol-stage-bar .ol-row{gap:3px}
+ #orbitLab .ol-shell .ol-stage-bar button{padding:3px 5px;min-height:24px;font-size:11px}
+ #orbitLab .ol-shell .ol-legend{font-size:10px;gap:4px}
+}
+@container (max-width:490px){
+ #orbitLab #ol-speeds{width:100%;justify-content:space-between}
+ #orbitLab .ol-shell .ol-stage-overlay{inset:4px 3px auto}
+ #orbitLab .ol-shell #ol-cinema-exit{position:absolute;right:2px;top:38px}
+ #orbitLab .ol-shell #ol-camera button{padding-inline:5px}
+}
+#orbitLab[data-finale] .ol-stage-overlay{visibility:hidden}
+#orbitLab #ol-finale{--tone:#5ef2cc;position:absolute;inset:0;pointer-events:none;color:#fff;background:linear-gradient(#030b1dc9,transparent 18%,transparent 60%,#020918ed);text-shadow:0 1px 4px #000}
+#orbitLab #ol-finale[data-tone=failure]{--tone:#ffba78}
+#orbitLab #ol-finale:after{content:"";position:absolute;inset:auto 0 0;height:3px;background:var(--tone);transform-origin:left;transform:scaleX(var(--progress))}
+#orbitLab .ol-film-top{display:flex;justify-content:space-between;align-items:center;margin:12px 16px;font-size:12px;letter-spacing:.15em;color:var(--tone)}
+#orbitLab #ol-skip{pointer-events:auto;border:1px solid #bceaff60;color:white;background:#071626c9;font-size:12px}
+#orbitLab .ol-film-caption{position:absolute;left:4%;right:4%;bottom:6%;font-size:13px;line-height:1.55}
+#orbitLab .ol-film-result{display:none}
+#orbitLab #ol-finale[data-result=true] .ol-film-result{display:grid;animation:olReveal .35s ease-out}
+#orbitLab #ol-finale[data-result=true] #ol-finale-phase{display:none}
+#orbitLab #ol-finale-title{font-size:clamp(16px,3cqw,26px);color:var(--tone)}
+@keyframes olReveal{from{opacity:0;transform:translateY(8px)}}
+@media(prefers-reduced-motion:reduce){#orbitLab #ol-finale[data-result=true] .ol-film-result{animation:none}}
+@media(max-width:970px){
+ #orbitLab .ol-film-top{margin:4px 8px}
+ #orbitLab #ol-skip{min-height:25px;padding:3px 8px}
+ #orbitLab .ol-film-caption{font-size:11px}
+ #orbitLab[data-finale] .ol-shell #ol-cols{grid-template-rows:minmax(0,1fr)}
+ #orbitLab[data-finale] .ol-shell .ol-col-right,#orbitLab[data-finale] .ol-stage-bar{display:none}
+ #orbitLab[data-finale] .ol-shell #ol-cols{grid-template-columns:minmax(0,1fr)}
 }
 </style>
 <div class="ol-shell">
@@ -427,8 +486,23 @@ body[data-train-view=cinema] #orbitLab .ol-shell #ol-cinema-exit,
       </div>
       <div class="ol-stage">
         <canvas id="ol-space" aria-hidden="true"></canvas>
-        <canvas id="ol-sky" aria-label="三维轨迹，可拖动旋转"></canvas>
+        <canvas id="ol-sky" aria-label="三维轨迹，左键旋转，右键平移，滚轮缩放" title="左键旋转 · 右键平移 · 滚轮缩放"></canvas>
+        <div id="ol-finale" hidden>
+          <div class="ol-film-top"><span>结算回放</span><button id="ol-skip" type="button">跳过动画</button></div>
+          <div class="ol-film-caption">
+            <span id="ol-finale-phase"></span>
+            <div class="ol-film-result" role="status"><strong id="ol-finale-title"></strong><span id="ol-finale-detail"></span></div>
+          </div>
+        </div>
         <div class="ol-stage-overlay">
+          <div id="ol-camera" role="group" aria-label="视角">
+            <button data-viewpoint="auto" title="自动导播 (5)">导播</button>
+            <button data-viewpoint="3d" title="立体视角 (1)">3D</button>
+            <button data-viewpoint="top" title="俯视 (2)">俯视</button>
+            <button data-viewpoint="side" title="侧视 (3)">侧视</button>
+            <button data-viewpoint="follow" title="跟随卫星 (4)">跟随</button>
+            <button id="ol-slow" aria-pressed="true" title="导播在点火附近自动慢放">慢放</button>
+          </div>
           <span id="ol-mode-chip" class="ol-chip">名义模型</span>
           <button id="ol-cinema-exit" type="button" class="ol-chip-btn" hidden>退出沉浸</button>
         </div>
@@ -440,18 +514,29 @@ body[data-train-view=cinema] #orbitLab .ol-shell #ol-cinema-exit,
           <span class="ol-leg-extra" id="ol-overlay">━ 对比</span>
         </div>
         <div class="ol-row">
-          <select id="ol-camera" aria-label="视角"><option>导播</option><option>俯视</option><option>侧视</option><option>跟随</option></select>
           <button id="ol-global" class="ol-btn-xs" aria-pressed="false">全局</button>
           <button id="ol-fit" type="button" class="ol-btn-xs">居中</button>
           <button id="ol-ref" type="button" class="ol-btn-xs">叠加基准</button>
         </div>
       </div>
       <div class="ol-playback">
-        <button id="ol-play" type="button" class="ol-btn-xs">▶ 回放</button>
-        <input id="ol-slider" type="range" step="any" min="0" max="1000" value="1000" aria-label="轨迹回放">
-        <small id="ol-epoch"></small>
+        <div class="ol-track">
+          <span id="ol-epoch"></span>
+          <div class="ol-rail"><div id="ol-ticks"></div><input id="ol-slider" type="range" step="any" min="0" max="1000" value="1000" aria-label="仿真时间"></div>
+          <span id="ol-total"></span>
+        </div>
+        <div class="ol-transport">
+          <div class="ol-keys">
+            <button id="ol-rewind" title="回到起点 (R)" aria-label="回到起点">↺</button>
+            <button id="ol-play" title="播放 (空格)" aria-label="播放">▶</button>
+            <button id="ol-back" title="时间回退 1 秒">−1s</button>
+            <button id="ol-forward" title="时间前进 1 秒">+1s</button>
+            <button id="ol-last" title="跳至轨迹末尾" aria-label="跳至轨迹末尾">⏭</button>
+          </div>
+          <small id="ol-rate"></small>
+          <div id="ol-speeds" role="group" aria-label="仿真倍速"></div>
+        </div>
       </div>
-
     </section>
 
     <section class="ol-col-right" data-pane="plan">
@@ -520,11 +605,6 @@ body[data-train-view=cinema] #orbitLab .ol-shell #ol-cinema-exit,
             <button id="ol-add" type="button">+ 加入计划</button>
           </div>
         </div>
-
-        <details id="ol-json-details" class="ol-json-details">
-          <summary>高级 JSON 编辑 · 每行一条</summary>
-          <textarea spellcheck="false" id="ol-plan" rows="6" aria-label="机动计划"></textarea>
-        </details>
 
         <details id="ol-tools">
           <summary>辅助计算工具（二体近似）</summary>
