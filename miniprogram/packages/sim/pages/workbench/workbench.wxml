@@ -1,3 +1,6 @@
+<template name="principleMath">
+  <block wx:for="{{parts}}" wx:key="index"><text wx:if="{{item.root}}" class="prinRoot" aria-label="根号下 {{item.text}}"><text class="prinRadicand">{{item.text}}</text></text><text wx:else>{{item.text}}</text></block>
+</template>
 <view class="wb-page {{cinema ? 'wb-cinema' : ''}} {{stageCollapsed && isShort && !cinema ? 'wb-stage-collapsed' : ''}} {{layoutClass}}" style="{{pageStyle}}">
   <!-- Top Compact Mode & Scenario Bar (Hidden in Cinema mode) -->
   <view class="top-bar between" wx:if="{{!cinema}}">
@@ -954,13 +957,13 @@
         <view class="prin-modal-body">
           <view class="prin-diag prin-diag-{{principle.diagnosis.tone}}">
             <text class="prin-diag-t">原理诊断 · {{principle.diagnosis.title}}</text>
-            <text class="prin-diag-p">{{principle.diagnosis.body}}</text>
+            <text class="prin-diag-p"><template is="principleMath" data="{{parts: principle.diagnosisParts}}"/></text>
           </view>
 
           <view class="prin-sec">
             <text class="prin-h">核心原理与直觉</text>
             <view class="prin-intuition">{{principle.intuition}}</view>
-            <view wx:for="{{principle.mechanism}}" wx:key="*this" class="prin-li">• {{item}}</view>
+            <view wx:for="{{principle.mechanism}}" wx:key="*this" class="prin-li">• <template is="principleMath" data="{{parts: principle.mechanismParts[index]}}"/></view>
           </view>
 
           <view class="prin-sec">
@@ -1004,9 +1007,9 @@
                     class="prin-q-btn {{principle.quizChoice === item.id ? 'prin-q-on' : ''}}"
                     data-id="{{item.id}}"
                     bindtap="onSelectPrincipleQuiz"
-                  >{{item.label}}</view>
+                  ><template is="principleMath" data="{{parts: principle.optionParts[index]}}"/></view>
                 </view>
-                <view wx:if="{{principle.quizExplain}}" class="prin-q-ans">{{principle.quizExplain}}</view>
+                <view wx:if="{{principle.quizExplain}}" class="prin-q-ans"><template is="principleMath" data="{{parts: principle.explainParts}}"/></view>
               </view>
             </view>
 
@@ -1017,8 +1020,8 @@
               </view>
               <view wx:if="{{principleFolds.formulas}}" class="prin-fold-body">
                 <view wx:for="{{principle.formulas}}" wx:key="expr" class="prin-fm">
-                  <text class="prin-fm-e mono">{{item.expr}}</text>
-                  <text class="prin-fm-d">{{item.desc}}</text>
+                  <text class="prin-fm-e mono"><template is="principleMath" data="{{parts: principle.formulaParts[index].expr}}"/></text>
+                  <text class="prin-fm-d"><template is="principleMath" data="{{parts: principle.formulaParts[index].desc}}"/></text>
                 </view>
               </view>
             </view>

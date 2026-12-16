@@ -15,7 +15,7 @@ const {
   missionFields, extendedTypes, canSimplify, planeRotation,
   referenceAnswer, longitudeError, formatTimeMMSS, signedValue,
   fuelFailureText, lunarApproach, planetaryApproach,
-  buildMissionConstraintsView, buildPrincipleGuide,
+  buildMissionConstraintsView, buildPrincipleGuide, principleMathParts,
 } = physics;
 
 function isPlanetaryType(t) { return t === 'planet' || t === 'moon'; }
@@ -1265,6 +1265,13 @@ function buildPrincipleGuideVM(state, quizChoice = '') {
     : null;
   return {
     ...guide,
+    diagnosisParts: principleMathParts(guide.diagnosis.body),
+    mechanismParts: guide.mechanism.map(principleMathParts),
+    formulaParts: guide.formulas.map(f => ({
+      expr: principleMathParts(f.expr), desc: principleMathParts(f.desc),
+    })),
+    optionParts: guide.quiz ? guide.quiz.options.map(o => principleMathParts(o.label)) : [],
+    explainParts: chosen ? principleMathParts(chosen.explain) : [],
     modeLabel: state.mode === 'lesson' ? '引导模式' : state.control === 'pro' ? '进阶模式' : '入门模式',
     quizChoice: quizChoice || '',
     quizExplain: chosen ? chosen.explain : '',

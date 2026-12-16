@@ -3427,6 +3427,32 @@
         };
       }
 
+      // Keep the original plain text for exports. Only strip the grouping
+      // parentheses directly following √, preserving all inner operations.
+      function principleMathParts(text) {
+        const parts = [];
+        let start = 0;
+        for (let i = 0; i < text.length; i++) {
+          if (text[i] !== '√') continue;
+          let end = i + 1;
+          const grouped = text[end] === '(';
+          if (grouped) {
+            let depth = 1;
+            while (++end < text.length) {
+              if (text[end] === '(') depth++;
+              if (text[end] === ')' && --depth === 0) break;
+            }
+            if (depth || end === i + 2) continue;
+          } else if (!/[0-9A-Za-zα-ω]/.test(text[end] || '')) continue;
+          if (i > start) parts.push({ text: text.slice(start, i) });
+          parts.push({ root: true, text: grouped ? text.slice(i + 2, end) : text[end] });
+          start = end + 1;
+          i = end;
+        }
+        if (start < text.length) parts.push({ text: text.slice(start) });
+        return parts;
+      }
+
       function buildPrincipleGuide(sc, res, burns = [], opts = {}) {
         const mode = opts.mode || sc?.mode || 'practice';
         const lessonStage = opts.lessonStage || 2;
@@ -4330,6 +4356,7 @@ module.exports = {
   planetaryCaptureBrake,
   planetaryHazardInfo,
   planetarySafeAlt,
+  principleMathParts,
   propagateTwoBody3D,
   referenceAnswer,
   resolveAndSimulate,

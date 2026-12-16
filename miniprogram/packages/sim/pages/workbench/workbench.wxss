@@ -2054,6 +2054,9 @@
 .prin-q-on { background: #133d45; border-color: #56e5d2; color: #88fff0; font-weight: 700; }
 .prin-q-ans { padding: 8px 10px; border-radius: 6px; background: rgba(13, 44, 52, 0.62); border-left: 3px solid #56e5d2; font-size: 13.5px; color: #d6f5f2; line-height: 1.62; }
 .prin-fm { padding: 8px 10px; border-radius: 6px; background: rgba(9, 16, 28, 0.82); border: 1px solid rgba(212, 175, 110, 0.18); display: flex; flex-direction: column; gap: 3px; }
+.prinRoot{display:inline-block;position:relative;padding-left:.78em;white-space:nowrap;line-height:1.26;vertical-align:baseline}
+.prinRoot::before{content:"";position:absolute;top:0;left:0;width:.84em;height:100%;background:currentColor;clip-path:polygon(0 52%,23% 41%,45% 77%,83% 0,100% 0,100% 1px,90% 1px,48% 100%,39% 100%,17% 52%,4% 58%)}
+.prinRadicand{display:inline-block;border-top:1px solid currentColor;padding:0 .12em}
 .prin-fm-e { font-size: 14px; font-weight: 700; color: #84f7e8; }
 .prin-fm-d { font-size: 13px; color: #b9b0a0; line-height: 1.55; }
 .prin-colophon {

@@ -269,3 +269,13 @@ test('Domain docs (GLOSSARY.md, ADR-0001) and Web UI static anchors exist', () =
   const mpWxml = fs.readFileSync(path.join(ROOT, 'miniprogram/packages/sim/pages/workbench/workbench.wxml'), 'utf8');
   assert.ok(mpWxml.includes('class="prin-modal card"'), 'Mini Program principle guide should use modal popup');
 });
+
+test('principle radicals preserve inner parentheses and separate adjacent terms', () => {
+  const parts = mpPhysics.principleMathParts;
+  assert.deepEqual(parts('Δv₁ = √(μ(2/r₁ − 1/a_t)) − √(μ/r₁)'), [
+    { text: 'Δv₁ = ' }, { root: true, text: 'μ(2/r₁ − 1/a_t)' },
+    { text: ' − ' }, { root: true, text: 'μ/r₁' }
+  ]);
+  assert.deepEqual(parts('√ρ · v³'), [{ root: true, text: 'ρ' }, { text: ' · v³' }]);
+  assert.deepEqual(parts('√(μ/r'), [{ text: '√(μ/r' }]);
+});

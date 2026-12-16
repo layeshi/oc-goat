@@ -4080,7 +4080,10 @@ details.principleFold summary{cursor:pointer;font-family:var(--book-serif);font-
 details.principleFold summary span{font-family:var(--mono);font-size:12px;font-weight:500;color:#a89f8e}
 details.principleFold[open] summary{margin-bottom:9px;padding-bottom:6px;border-bottom:1px dashed rgba(212,175,110,.2)}
 .prinPromptList{margin:0;padding-left:19px;display:grid;gap:6px;color:#ded7ca;font-size:14px;line-height:1.7}
-.prinFormulaList{display:grid;gap:7px}
+.prinRoot{display:inline-block;position:relative;padding-left:.78em;white-space:nowrap;line-height:1.26;vertical-align:baseline}
+.prinRoot::before{content:"";position:absolute;top:0;left:0;width:.84em;height:100%;background:currentColor;clip-path:polygon(0 52%,23% 41%,45% 77%,83% 0,100% 0,100% 1px,90% 1px,48% 100%,39% 100%,17% 52%,4% 58%)}
+.prinRadicand{display:inline-block;border-top:1px solid currentColor;padding:0 .12em}
+.prinFormulaList{display:grid;gap:7px;grid-template-columns:minmax(0,1fr)}
 .prinFormulaRow{padding:8px 11px;border-radius:7px;background:rgba(9,16,28,.75);border:1px solid rgba(212,175,110,.16)}
 .prinFormulaExpr{font:650 13.5px/1.45 var(--mono);color:#84f7e8}
 .prinFormulaDesc{font-size:13px;color:#b8b0a1;margin-top:2px;line-height:1.55}
@@ -10515,6 +10518,32 @@ body .tc-target-tag {display:none !important}
           title: '原理验证通过：物理机制与约束完全自洽',
           body: passBodies[t] || '当前控制策略在轨道能量、角动量与时间演化上均满足任务物理约束。'
         };
+      }
+
+      // Keep the original plain text for exports. Only strip the grouping
+      // parentheses directly following √, preserving all inner operations.
+      function principleMathParts(text) {
+        const parts = [];
+        let start = 0;
+        for (let i = 0; i < text.length; i++) {
+          if (text[i] !== '√') continue;
+          let end = i + 1;
+          const grouped = text[end] === '(';
+          if (grouped) {
+            let depth = 1;
+            while (++end < text.length) {
+              if (text[end] === '(') depth++;
+              if (text[end] === ')' && --depth === 0) break;
+            }
+            if (depth || end === i + 2) continue;
+          } else if (!/[0-9A-Za-zα-ω]/.test(text[end] || '')) continue;
+          if (i > start) parts.push({ text: text.slice(start, i) });
+          parts.push({ root: true, text: grouped ? text.slice(i + 2, end) : text[end] });
+          start = end + 1;
+          i = end;
+        }
+        if (start < text.length) parts.push({ text: text.slice(start) });
+        return parts;
       }
 
       function buildPrincipleGuide(sc, res, burns = [], opts = {}) {
@@ -21637,6 +21666,28 @@ body .tc-target-tag {display:none !important}
         });
       }
 
+      function typesetPrincipleRoots(container) {
+        const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
+        const nodes = [];
+        while (walker.nextNode()) {
+          if (walker.currentNode.data.includes('√')) nodes.push(walker.currentNode);
+        }
+        for (const node of nodes) {
+          node.replaceWith(...principleMathParts(node.data).map(part => {
+            if (!part.root) return part.text;
+            const root = document.createElement('span');
+            root.className = 'prinRoot';
+            root.setAttribute('role', 'math');
+            root.setAttribute('aria-label', '根号下 ' + part.text);
+            const body = document.createElement('span');
+            body.className = 'prinRadicand';
+            body.textContent = part.text;
+            root.append(body);
+            return root;
+          }));
+        }
+      }
+
       function renderPrinciplePanel(force = false) {
         const panel = $('principlePanel');
         const sc = state.scenario, res = state.simResult;
@@ -21718,6 +21769,7 @@ body .tc-target-tag {display:none !important}
             </details>
           </div>
         `;
+        typesetPrincipleRoots(panel);
         panel.querySelectorAll('details.principleFold').forEach(det => {
           det.addEventListener('toggle', () => {
             const key = det.dataset.fold;
@@ -21768,6 +21820,7 @@ body .tc-target-tag {display:none !important}
             </details>
           ` : ''}
         `;
+        typesetPrincipleRoots(card);
         card.querySelector('[data-open-full-principle]')?.addEventListener('click', () => setActiveTab('principle', true));
         card.querySelectorAll('[data-quiz-id]').forEach(btn => {
           btn.onclick = () => {
