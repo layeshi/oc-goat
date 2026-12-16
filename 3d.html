@@ -3148,6 +3148,10 @@ body.cinema[data-scenario=docking] #settlementHUD{bottom:158px}
   background:transparent;
   gap:4px;
 }
+#ce3 .themeSwitch span,#orbitLab .themeSwitch span{display:none}
+#ce3 .themeSwitch button,#orbitLab .ol-shell .themeSwitch button{
+  display:inline-flex;align-items:center;justify-content:center;padding:4px;width:28px;
+}
 .themeSwitch button svg{width:14px;height:14px}
 .themeSwitch button:hover{color:#fff;background:#202024}
 .themeSwitch button[aria-pressed=true]{
@@ -4166,7 +4170,7 @@ header{gap:10px}
 
 /* Guided View: streamlined yet preserves Goal / Hint / Controls / Sim */
 body[data-train-view=guided]:not(.cinema):not(.minimal) :is(
-  #themeSwitch,#btnToggleMinimal,#fullscreen,#btnFloat,.panelBar,.consoleStationLabel,
+  #btnToggleMinimal,#fullscreen,#btnFloat,.panelBar,.consoleStationLabel,
   .tools,#axisKey,.inspectorHint,#btnStepBack,#btnStepFwd,.mouse,.mcPlaque,.mcScanClip,.mcCorners,.mcMeta
 ){display:none!important}
 body[data-train-view=guided]:not(.cinema):not(.minimal) .telemetry{
@@ -22740,7 +22744,14 @@ body .tc-target-tag {display:none !important}
       }
       function setupTheme(){
         const root=document.documentElement;
-        const buttons=Array.from(document.querySelectorAll('#themeSwitch [data-theme-pref]'));
+        const source=$('themeSwitch');
+        for(const anchor of document.querySelectorAll('#ol-view-switch, #ce3 .yviews')){
+          const group=source.cloneNode(true);
+          group.removeAttribute('id');
+          group.classList.add(anchor.id==='ol-view-switch'?'ol-seg':'yviews');
+          anchor.before(group);
+        }
+        const buttons=document.querySelectorAll('.themeSwitch [data-theme-pref]');
         const meta=document.querySelector('meta[name="theme-color"]');
         const mq=window.matchMedia?window.matchMedia('(prefers-color-scheme: light)'):null;
         function resolve(pref){
@@ -22769,7 +22780,9 @@ body .tc-target-tag {display:none !important}
         }
         applyTheme(root.dataset.themePref||'system',false);
       }
-      setupTheme();
+      if(document.readyState==='loading'){
+        document.addEventListener('DOMContentLoaded',setupTheme,{once:true});
+      }else setupTheme();
       setupControlPanel();
       $('btnPrinciple').onclick=()=>openPrincipleModal();
       $('btnClosePrinciple')?.addEventListener('click', () => openPrincipleModal(false));
