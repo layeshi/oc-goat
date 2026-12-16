@@ -1,8 +1,60 @@
 (function () {
   'use strict';
 
-  const DIFF_LABELS = { easy: '入门', medium: '标准', hard: '挑战' };
-  const CTRL_LABELS = { basic: '入门控制', pro: '进阶控制' };
+  const DIFF_LABELS = { easy: '简单', medium: '中等', hard: '困难' };
+  const CTRL_LABELS = { basic: '基础控制', pro: '进阶控制' };
+  const LEVEL_LABELS = {
+    L1: 'L1 基础计算',
+    L2: 'L2 综合规划',
+    L3: 'L3 自主决策',
+    practice: '月面自由练习',
+    remote: '月面受限遥操作',
+  };
+  const CANONICAL_SUBJECTS = [
+    { id: 'transfer', name: '轨道转移', group: '轨道基础', levels: ['L1', 'L2', 'L3'] },
+    { id: 'plane', name: '轨道面调整', group: '轨道基础', levels: ['L1'] },
+    { id: 'geo', name: '同步卫星定点', group: '轨道基础', levels: ['L1'] },
+    { id: 'constellation', name: '星座部署', group: '轨道基础', levels: ['L1', 'L2', 'L3'] },
+    { id: 'debris', name: '碎片规避', group: '空间安全与交会', levels: ['L1'] },
+    { id: 'docking', name: '交会对接全过程', group: '空间安全与交会', levels: ['L1'] },
+    { id: 'meet', name: '多目标交会', group: '空间安全与交会', levels: ['L2', 'L3'] },
+    { id: 'deorbit', name: '降低近地点', group: '返回与再入', levels: ['L1'] },
+    { id: 'reentry', name: '飞船返回再入', group: '返回与再入', levels: ['L1'] },
+    { id: 'lunar', name: '地月转移与捕获', group: '月球探测', levels: ['L1', 'L2', 'L3'] },
+    { id: 'freeReturn', name: '绕月自由返回', group: '月球探测', levels: ['L1', 'L2', 'L3'] },
+    { id: 'landing', name: '月球软着陆', group: '月球探测', levels: ['L1'] },
+    { id: 'rover', name: '月面巡视器探测', group: '月球探测', levels: ['practice', 'remote'] },
+    { id: 'planet', name: '太阳系行星捕获', group: '深空探测', levels: ['L1'] },
+    { id: 'moon', name: '主要卫星捕获', group: '深空探测', levels: ['L1'] },
+    { id: 'tour', name: '多天体巡访', group: '深空探测', levels: ['L2', 'L3'] },
+    { id: 'l1', name: '日地 L1 点轨道维持', group: '深空探测', levels: ['L1'] },
+    { id: 'asteroid', name: '小行星飞越探测', group: '深空探测', levels: ['L1'] },
+  ];
+  const SUBJECT_NAME_MAP = Object.fromEntries(CANONICAL_SUBJECTS.map((s) => [s.id, s.name]));
+  const SUBJECT_ALIAS_TO_ID = {
+    轨道升降: 'transfer',
+    轨道转移: 'transfer',
+    星座组网部署: 'constellation',
+    星座组网: 'constellation',
+    星座部署: 'constellation',
+    地月空间转移: 'lunar',
+    地月转移与捕获: 'lunar',
+  };
+  const TIMING_LABELS = {
+    now: '立即',
+    apogee: '远地点',
+    perigee: '近地点',
+    perilune: '近月点',
+    periapsis: '近心点',
+    an: '升交点',
+    dn: '降交点',
+    half: '半圈后',
+    full: '一圈后',
+    custom: '自定义时刻',
+  };
+  const FOCUSABLE_SELECTOR =
+    'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
+  const ACCOUNT_SYNC_KEY = 'perigee-account-sync';
 
   const store = {
     authenticated: false,
@@ -15,12 +67,17 @@
     usedPrincipleGuide: false,
     lastArchivedFingerprint: null,
     pendingGuestClaim: null,
+    saveState: null,
+    savingInFlight: false,
     pendingReplayId: null,
     preReplaySnapshot: null,
     activeReplayRecord: null,
     activeReplayDrift: false,
+    replayReturnContext: null,
     modalTab: 'records',
     modalOpen: false,
+    recordsSubTab: 'l1',
+    recordsFilterExpanded: false,
     recordsQuery: {
       q: '',
       userId: '',
@@ -37,13 +94,22 @@
     },
     recordsData: { items: [], total: 0, page: 1, pageSize: 15 },
     statsData: null,
+    trainingHistoryData: null,
+    trainingHistoryUserId: '',
+    trainingHistoryFilter: { level: '', passed: '' },
     showMissionBreakdown: false,
     adminQuery: { q: '', classGroup: '', role: '', status: '' },
     adminData: { items: [], classGroups: [], dbInfo: null },
+    adminStatsData: null,
+    overlayPrevFocus: null,
+    subOverlayPrevFocus: null,
   };
 
   let bridge = null;
   let replayLockObserver = null;
+  let debriefObserver = null;
+  let reloadingForAccountChange = false;
+  let dialogIdSeq = 0;
 
   function escapeHtml(value) {
     if (value === null || value === undefined) return '';
@@ -55,12 +121,154 @@
       .replace(/'/g, '&#39;');
   }
 
+  function makeClientId() {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+      return crypto.randomUUID();
+    }
+    return `rec-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+  }
+
   function formatDateTime(iso) {
-    if (!iso) return '—';
-    const d = new Date(iso);
+    if (iso === null || iso === undefined || iso === '') return '—';
+    const d =
+      typeof iso === 'number'
+        ? new Date(iso)
+        : /^\d{10,13}$/.test(String(iso))
+          ? new Date(Number(iso))
+          : new Date(iso);
     if (Number.isNaN(d.getTime())) return String(iso);
     const pad = (n) => String(n).padStart(2, '0');
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+
+  function getCatalogSubjects() {
+    try {
+      const list = window.Train?.catalog?.();
+      if (Array.isArray(list) && list.length) return list;
+    } catch {
+      // fallback below
+    }
+    return CANONICAL_SUBJECTS;
+  }
+
+  function getSubjectName(id, fallback = '') {
+    if (!id) return fallback || '未命名科目';
+    const hit = getCatalogSubjects().find((s) => s.id === id);
+    if (hit?.name) return hit.name;
+    return SUBJECT_NAME_MAP[id] || fallback || id;
+  }
+
+  function getLevelLabel(level) {
+    return LEVEL_LABELS[level] || (level ? String(level) : 'L1 基础计算');
+  }
+
+  function getDiffLabel(diff) {
+    return DIFF_LABELS[diff] || (diff ? String(diff) : '—');
+  }
+
+  function formatRecordTitle(r) {
+    const subj = getSubjectName(r.scenarioType, r.scenarioName);
+    const bodySuffix = r.bodyName ? ` / ${r.bodyName}` : '';
+    return r.mode === 'lesson'
+      ? `首课引导 第${r.lessonStage || 1}步 · ${subj}${bodySuffix}`
+      : `${subj}${bodySuffix}`;
+  }
+
+  function formatRecordMeta(r) {
+    return [
+      'L1 基础计算',
+      getDiffLabel(r.difficulty),
+      CTRL_LABELS[r.controlMode] || r.controlMode || '',
+      r.seed ? `题号 ${r.seed}` : '',
+    ]
+      .filter(Boolean)
+      .join(' · ');
+  }
+
+  function formatBurnsReadable(burns) {
+    if (!Array.isArray(burns) || !burns.length) return ['无机动点火参数（自由漂移）'];
+    const lines = [];
+    burns.forEach((b, idx) => {
+      if (!b || typeof b !== 'object') return;
+      if (b.enabled === false) {
+        lines.push(`第 ${idx + 1} 次机动：已停用`);
+        return;
+      }
+      const timing =
+        b.timingMode === 'custom' && Number.isFinite(Number(b.customTime))
+          ? `T+${Math.round(Number(b.customTime))}s 时刻`
+          : TIMING_LABELS[b.timingMode] || b.timingMode || '指定时机';
+      const parts = [];
+      const dvT = Number(b.dvT);
+      const dvN = Number(b.dvN);
+      const dvR = Number(b.dvR);
+      if (Number.isFinite(dvT) && Math.abs(dvT) > 1e-6) {
+        parts.push(dvT > 0 ? `沿飞行方向加速 ${dvT.toFixed(1)} m/s` : `逆飞行方向减速 ${Math.abs(dvT).toFixed(1)} m/s`);
+      }
+      if (Number.isFinite(dvN) && Math.abs(dvN) > 1e-6) {
+        parts.push(`法向机动 ${dvN > 0 ? '+' : ''}${dvN.toFixed(1)} m/s`);
+      }
+      if (Number.isFinite(dvR) && Math.abs(dvR) > 1e-6) {
+        parts.push(`径向机动 ${dvR > 0 ? '+' : ''}${dvR.toFixed(1)} m/s`);
+      }
+      if (Number.isFinite(Number(b.openKm))) parts.push(`开伞高度 ${Number(b.openKm).toFixed(1)} km`);
+      if (Number.isFinite(Number(b.burnAlt))) parts.push(`主制动高度 ${Number(b.burnAlt).toFixed(1)} km`);
+      if (Number.isFinite(Number(b.delay)) && Number(b.delay) !== 0) parts.push(`延迟 ${Number(b.delay).toFixed(1)} s`);
+      if (Number.isFinite(Number(b.minutes))) parts.push(`交会时长 ${Number(b.minutes).toFixed(1)} min`);
+      if (Number.isFinite(Number(b.speed))) parts.push(`逼近速度 ${Number(b.speed).toFixed(2)} m/s`);
+      if (Number.isFinite(Number(b.trim)) && Number(b.trim) !== 0) parts.push(`微调 ${Number(b.trim).toFixed(2)}`);
+      if (Number.isFinite(Number(b.offset)) && Number(b.offset) !== 0) {
+        parts.push(`拍摄偏移 ${Number(b.offset) > 0 ? '+' : ''}${Number(b.offset).toFixed(1)} s`);
+      }
+      if (Number.isFinite(Number(b.turns)) && Number(b.turns) > 0) parts.push(`漂移 ${Number(b.turns)} 圈`);
+      if (!parts.length) parts.push('零速度增量（0 m/s，保持原轨道）');
+      lines.push(`第 ${idx + 1} 次（${timing}）：${parts.join('，')}`);
+    });
+    return lines.length ? lines : ['无有效机动参数'];
+  }
+
+  function hasActiveRecordFilters() {
+    const q = store.recordsQuery;
+    return Boolean(
+      q.q ||
+        q.userId ||
+        q.classGroup ||
+        q.mode ||
+        q.scenarioType ||
+        q.difficulty ||
+        q.passed !== '' ||
+        q.experiment !== '' ||
+        q.dateFrom ||
+        q.dateTo
+    );
+  }
+
+  function clearUserSessionCaches() {
+    Object.assign(store.recordsQuery, {
+      q: '',
+      userId: '',
+      classGroup: '',
+      mode: '',
+      scenarioType: '',
+      difficulty: '',
+      passed: '',
+      experiment: '',
+      dateFrom: '',
+      dateTo: '',
+      page: 1,
+      pageSize: 15,
+    });
+    store.recordsData = { items: [], total: 0, page: 1, pageSize: 15 };
+    store.statsData = null;
+    store.trainingHistoryData = null;
+    store.trainingHistoryUserId = '';
+    store.trainingHistoryFilter = { level: '', passed: '' };
+    store.adminQuery = { q: '', classGroup: '', role: '', status: '' };
+    store.adminData = { items: [], classGroups: [], dbInfo: null };
+    store.adminStatsData = null;
+    store.recordsSubTab = 'l1';
+    store.replayReturnContext = null;
+    store.lastArchivedFingerprint = null;
   }
 
   function formatDuration(sec) {
@@ -142,7 +350,7 @@
       mode: payload.mode,
       lessonStage: payload.mode === 'lesson' ? (payload.lessonStage || 1) : null,
       scenarioType: payload.scenarioType,
-      scenarioName: payload.scenarioName || payload.scenarioType,
+      scenarioName: getSubjectName(payload.scenarioType, payload.scenarioName || payload.scenarioType),
       bodyId: payload.bodyId || null,
       bodyName: payload.bodyName || null,
       difficulty: payload.difficulty,
@@ -164,6 +372,7 @@
       diagnosisTitle: diagnosis?.title || '',
       diagnosisSummary: diagnosis?.summary || diagnosis?.explanation || '',
       kernelVersion: bridge.KERNEL_VERSION || '2026.12.1',
+      clientId: makeClientId(),
       resultSnapshot: {
         passed: Boolean(res.passed),
         score: isExp ? null : (typeof res.score === 'number' ? res.score : null),
@@ -207,29 +416,125 @@
     window.history.replaceState({}, '', url.pathname + url.search + url.hash);
   }
 
+  async function submitRecordIdempotent(payload) {
+    if (!store.authenticated || !store.user || store.user.mustChangePassword) {
+      const err = new Error('请先登录后再保存训练记录');
+      err.code = 'UNAUTHORIZED';
+      throw err;
+    }
+    if (!payload.clientId) payload.clientId = makeClientId();
+    return apiFetch('/api/records', {
+      method: 'POST',
+      body: { ...payload, ownerId: store.user.id, clientId: payload.clientId },
+    });
+  }
+
   // ---------------------------------------------------------------------------
-  // Header Mount
+  // Cross-Tab Account Isolation & Header Mount
   // ---------------------------------------------------------------------------
-  // A second tab can replace the session while a credential or replay is open.
   const authChanges = typeof BroadcastChannel === 'function' ? new BroadcastChannel('perigee-account') : null;
-  if (authChanges) authChanges.onmessage = () => {
-    if (store.user?.role !== 'instructor') return;
+
+  function handleCrossTabAccountChange() {
+    if (reloadingForAccountChange) return;
+    reloadingForAccountChange = true;
+    store.pendingGuestClaim = null;
+    store.saveState = null;
+    clearUserSessionCaches();
     closeSubOverlay();
     closeOverlay();
-    if (store.activeReplayRecord?.agentReplay) exitReplayMode();
+    if (store.activeReplayRecord) {
+      try {
+        exitReplayMode({ silent: true, skipRestoreRecords: true });
+      } catch {
+        // ignore during reload
+      }
+    }
     window.location.reload();
-  };
+  }
+
+  if (authChanges) authChanges.onmessage = handleCrossTabAccountChange;
+  window.addEventListener('storage', (e) => {
+    if (e.key === ACCOUNT_SYNC_KEY && e.newValue) handleCrossTabAccountChange();
+  });
+
+  function broadcastAccountChange(reason = 'changed') {
+    try {
+      authChanges?.postMessage({ reason, at: Date.now(), userId: store.user?.id || null });
+    } catch {
+      // ignore
+    }
+    try {
+      localStorage.setItem(
+        ACCOUNT_SYNC_KEY,
+        JSON.stringify({ reason, at: Date.now(), nonce: Math.random().toString(36).slice(2) })
+      );
+    } catch {
+      // ignore storage unavailable
+    }
+  }
 
   function openAgents(resume) {
-    if (store.user?.role !== 'instructor') return;
+    if (!store.authenticated || !store.user) {
+      openAuthModal('login', '请使用教员账号登录后进入 Agent 评测中心');
+      return;
+    }
+    if (store.user.role !== 'instructor') {
+      toast('仅教员可访问 Agent 评测中心');
+      return;
+    }
     if (store.user.mustChangePassword) return openForcePasswordModal();
     if (!window.PerigeeAgents) return toast('评测模块未加载，请刷新页面');
-    window.PerigeeAgents.open({ mountOverlay, closeOverlay, apiFetch, escapeHtml, formatDateTime,
-      user: store.user, resume: resume?.sessionId ? resume : null, play: enterReplayWithRecord });
+    window.PerigeeAgents.open({
+      mountOverlay,
+      closeOverlay,
+      apiFetch,
+      escapeHtml,
+      formatDateTime,
+      user: store.user,
+      resume: resume?.sessionId ? resume : null,
+      play: enterReplayWithRecord,
+    });
   }
 
   window.orbitAccount = () => store.user?.id;
+  window.TrainPlatform = {
+    login(mode = 'login', notice = '') {
+      if (store.authenticated && store.user) {
+        if (store.user.mustChangePassword) return openForcePasswordModal();
+        return openManagementModal('profile');
+      }
+      return openAuthModal(mode, notice);
+    },
+    records() {
+      return openManagementModal('records');
+    },
+    admin() {
+      if (!store.authenticated || !store.user) {
+        return openAuthModal('login', '请使用教员账号登录后进入教学管理');
+      }
+      if (store.user.role !== 'instructor') {
+        toast('仅教员可访问教学管理');
+        return openManagementModal('records');
+      }
+      return openManagementModal('admin');
+    },
+    agents(resume) {
+      return openAgents(resume);
+    },
+    profile() {
+      return openManagementModal('profile');
+    },
+  };
+
   function renderHeaderControls() {
+    const activeAccount =
+      store.authenticated && store.user && !store.user.mustChangePassword ? store.user : null;
+    try {
+      window.Train?.account?.(activeAccount);
+    } catch (err) {
+      console.error('[platform] Train.account failed:', err);
+    }
+
     const utilities = document.querySelector('header .utilities');
     if (!utilities) return;
     let group = document.getElementById('platformHeaderGroup');
@@ -243,8 +548,9 @@
     }
 
     if (!store.authenticated || !store.user) {
+      const loginLabel = store.allowSelfRegister ? '登录 / 注册' : '账号登录';
       group.innerHTML = `
-        <button type="button" id="pfBtnHeaderLogin" class="pf-btn pf-btn-primary">登录 / 注册</button>
+        <button type="button" id="pfBtnHeaderLogin" class="pf-btn pf-btn-primary">${loginLabel}</button>
       `;
       group.querySelector('#pfBtnHeaderLogin').onclick = () => openAuthModal('login');
       return;
@@ -252,28 +558,37 @@
 
     const u = store.user;
     const initial = escapeHtml((u.displayName || u.username || '?').slice(0, 1).toUpperCase());
-    const roleLabel = u.role === 'instructor' ? '教员' : '学员';
-    const roleCls = u.role === 'instructor' ? 'instructor' : '';
-    const adminBtn =
-      u.role === 'instructor'
-        ? `<button type="button" id="pfBtnHeaderAdmin" class="pf-btn pf-hide-sm">学员管理</button><button type="button" class="pf-btn pf-hide-sm" data-agents>Agent 评测</button>`
-        : '';
+    const isInstr = u.role === 'instructor';
+    const roleLabel = isInstr ? '教员' : '学员';
+    const roleCls = isInstr ? 'instructor' : '';
 
-    group.innerHTML = `
-      <button type="button" id="pfBtnHeaderRecords" class="pf-btn pf-hide-sm">训练记录</button>
-      ${adminBtn}
-      <button type="button" id="pfBtnUserPill" class="pf-user-pill" title="打开个人中心与训练档案">
-        <span class="pf-avatar">${initial}</span>
-        <span>${escapeHtml(u.displayName)}</span>
-        <span class="pf-role-tag ${roleCls}">${roleLabel}</span>
-      </button>
-    `;
-
-    group.querySelector('#pfBtnHeaderRecords').onclick = () => openManagementModal('records');
-    const adm = group.querySelector('#pfBtnHeaderAdmin');
-    if (adm) group.querySelector('[data-agents]').onclick = openAgents;
-    if (adm) adm.onclick = () => openManagementModal('admin');
-    group.querySelector('#pfBtnUserPill').onclick = () => openManagementModal('profile');
+    if (isInstr) {
+      group.innerHTML = `
+        <button type="button" id="pfBtnHeaderAdmin" class="pf-btn pf-btn-instructor">教学管理</button>
+        <button type="button" class="pf-btn" data-agents>Agent 评测</button>
+        <button type="button" id="pfBtnHeaderRecords" class="pf-btn pf-hide-sm">实训档案</button>
+        <button type="button" id="pfBtnUserPill" class="pf-user-pill" title="打开个人中心与实训档案">
+          <span class="pf-avatar">${initial}</span>
+          <span class="pf-user-name">${escapeHtml(u.displayName)}</span>
+          <span class="pf-role-tag ${roleCls}">${roleLabel}</span>
+        </button>
+      `;
+      group.querySelector('#pfBtnHeaderAdmin').onclick = () => openManagementModal('admin');
+      group.querySelector('[data-agents]').onclick = () => openAgents();
+      group.querySelector('#pfBtnHeaderRecords').onclick = () => openManagementModal('records');
+      group.querySelector('#pfBtnUserPill').onclick = () => openManagementModal('profile');
+    } else {
+      group.innerHTML = `
+        <button type="button" id="pfBtnHeaderRecords" class="pf-btn">实训档案</button>
+        <button type="button" id="pfBtnUserPill" class="pf-user-pill" title="打开个人中心与实训档案">
+          <span class="pf-avatar">${initial}</span>
+          <span class="pf-user-name">${escapeHtml(u.displayName)}</span>
+          <span class="pf-role-tag ${roleCls}">${roleLabel}</span>
+        </button>
+      `;
+      group.querySelector('#pfBtnHeaderRecords').onclick = () => openManagementModal('records');
+      group.querySelector('#pfBtnUserPill').onclick = () => openManagementModal('profile');
+    }
   }
 
   // ---------------------------------------------------------------------------
@@ -346,20 +661,24 @@
       ? `<span class="pf-banner-badge warn" title="当前物理内核重算结果与历史归档存在差异">内核版本已更新，历史成绩以归档为准</span>`
       : '';
 
+    const displayTask = r.agentReplay
+      ? `${r.scenarioName || ''}${r.bodyName ? ` / ${r.bodyName}` : ''}`
+      : `${formatRecordTitle(r)} · ${formatRecordMeta(r)}`;
+
     banner.innerHTML = `
       <div class="pf-banner-left">
         <span class="pf-banner-badge">${r.agentReplay ? '评测回放' : '训练回放'} · 只读</span>
         <span class="pf-banner-badge ${statusCls}">${escapeHtml(scoreText)}</span>
         ${driftChip}
         <strong>${escapeHtml(ownerText)}</strong>
-        <span class="pf-banner-meta">${escapeHtml(r.scenarioName)}${r.bodyName ? ` / ${escapeHtml(r.bodyName)}` : ''}${r.agentReplay ? '' : ' · 题号 ' + escapeHtml(r.seed)} · ${escapeHtml(formatDateTime(r.createdAt))}</span>
+        <span class="pf-banner-meta">${escapeHtml(displayTask)} · ${escapeHtml(formatDateTime(r.createdAt))}</span>
       </div>
       <div class="pf-banner-actions">
         <button type="button" id="pfReplayRestart" class="pf-btn pf-btn-sm">重头播放</button>
         <button type="button" id="pfReplayDetail" class="pf-btn pf-btn-sm">复盘与评语</button>
-        <button type="button" id="pfReplayCopyLink" class="pf-btn pf-btn-sm">复制链接</button>
-        <button type="button" id="pfReplayFork" class="pf-btn pf-btn-sm pf-btn-primary">基于此方案再次训练</button>
-        <button type="button" id="pfReplayExit" class="pf-btn pf-btn-sm pf-btn-danger">退出回放</button>
+        <button type="button" id="pfReplayCopyLink" class="pf-btn pf-btn-sm" title="复制回放直达链接（仅本人与教员登录后可查看）">复制链接</button>
+        <button type="button" id="pfReplayFork" class="pf-btn pf-btn-sm pf-btn-primary">基于此方案重练</button>
+        <button type="button" id="pfReplayExit" class="pf-btn pf-btn-sm pf-btn-danger">${store.replayReturnContext?.openRecords ? '退出并返回列表' : '退出回放'}</button>
       </div>
     `;
 
@@ -368,7 +687,10 @@
       for (const key of ['Detail', 'CopyLink', 'Fork']) banner.querySelector('#pfReplay' + key).remove();
       const exit = banner.querySelector('#pfReplayExit');
       exit.textContent = '返回评测中心';
-      exit.onclick = () => { exitReplayMode(); openAgents(r.resume); };
+      exit.onclick = () => {
+        exitReplayMode({ skipRestoreRecords: true });
+        openAgents(r.resume);
+      };
       return;
     }
     banner.querySelector('#pfReplayDetail').onclick = () => openRecordDetailModal(r.id);
@@ -377,46 +699,265 @@
     banner.querySelector('#pfReplayExit').onclick = () => exitReplayMode();
   }
 
-  function renderGuestClaimBanner() {
-    let banner = document.getElementById('platformClaimBanner');
-    if (!store.authenticated || !store.pendingGuestClaim || store.activeReplayRecord || store.user?.mustChangePassword) {
-      if (banner) banner.remove();
+  function getActiveSaveNotice() {
+    if (store.activeReplayRecord) return null;
+    if (store.authenticated && store.user && !store.user.mustChangePassword && store.pendingGuestClaim) {
+      return {
+        kind: 'claim-confirm',
+        payload: store.pendingGuestClaim,
+        error: store.saveState?.status === 'failed' ? store.saveState.error : '',
+      };
+    }
+    if ((!store.authenticated || !store.user) && store.pendingGuestClaim) {
+      if (store.saveState?.dismissed) return null;
+      return {
+        kind: store.saveState?.status === 'expired' ? 'expired' : 'guest-unsaved',
+        payload: store.pendingGuestClaim,
+        error: store.saveState?.error || '',
+      };
+    }
+    if (store.saveState && !store.saveState.dismissed) {
+      return {
+        kind: store.saveState.status,
+        payload: store.saveState.payload,
+        error: store.saveState.error || '',
+        recordId: store.saveState.recordId || null,
+      };
+    }
+    return null;
+  }
+
+  async function retryOrConfirmSave() {
+    if (store.savingInFlight) return;
+    const payload = store.pendingGuestClaim || store.saveState?.payload;
+    if (!payload) return;
+    if (!store.authenticated || !store.user) {
+      const label = `${getSubjectName(payload.scenarioType, payload.scenarioName)} · 题号 ${payload.seed || ''}`;
+      openAuthModal('login', `登录后将保存「${label}」到你的实训档案。`);
       return;
     }
-    const stage = document.querySelector('main .stage');
-    if (!stage) return;
-    if (!banner) {
-      banner = document.createElement('div');
-      banner.id = 'platformClaimBanner';
-      stage.insertBefore(banner, stage.firstChild);
-    }
+    if (store.user.mustChangePassword) return openForcePasswordModal();
 
-    const c = store.pendingGuestClaim;
-    banner.innerHTML = `
-      <div class="pf-banner-left">
-        <span class="pf-banner-badge pass">待认领仿真</span>
-        <span>是否将刚完成的「${escapeHtml(c.scenarioName)} · ${escapeHtml(c.seed)}」归档到你的训练记录？</span>
-      </div>
-      <div class="pf-banner-actions">
-        <button type="button" id="pfClaimConfirm" class="pf-btn pf-btn-sm pf-btn-primary">归档到我的记录</button>
-        <button type="button" id="pfClaimDismiss" class="pf-btn pf-btn-sm pf-btn-ghost">忽略</button>
-      </div>
-    `;
-
-    banner.querySelector('#pfClaimConfirm').onclick = async () => {
-      try {
-        await apiFetch('/api/records', { method: 'POST', body: store.pendingGuestClaim });
-        store.pendingGuestClaim = null;
-        renderGuestClaimBanner();
-        toast('已将本次仿真结果归档到你的训练记录');
-      } catch (err) {
-        toast(err.message);
-      }
-    };
-    banner.querySelector('#pfClaimDismiss').onclick = () => {
+    store.savingInFlight = true;
+    const fp = store.saveState?.fp || null;
+    store.saveState = { status: 'saving', fp, payload, error: '', recordId: null, dismissed: false };
+    renderGuestClaimBanner();
+    try {
+      const res = await submitRecordIdempotent(payload);
+      if (fp) store.lastArchivedFingerprint = fp;
       store.pendingGuestClaim = null;
+      store.saveState = {
+        status: 'saved',
+        fp,
+        payload,
+        error: '',
+        recordId: res?.record?.id || null,
+        dismissed: false,
+      };
+      toast('已保存本次训练记录到实训档案');
+    } catch (err) {
+      if (err.code === 'UNAUTHORIZED') {
+        store.authenticated = false;
+        store.user = null;
+        store.pendingGuestClaim = payload;
+        store.saveState = {
+          status: 'expired',
+          fp,
+          payload,
+          error: '登录状态已过期，重新登录后可直接保存（自动去重）',
+          recordId: null,
+          dismissed: false,
+        };
+        renderHeaderControls();
+      } else {
+        store.saveState = {
+          status: 'failed',
+          fp,
+          payload,
+          error: err.message || '网络异常，请稍后重试',
+          recordId: null,
+          dismissed: false,
+        };
+        toast(`保存失败：${err.message}`);
+      }
+    } finally {
+      store.savingInFlight = false;
       renderGuestClaimBanner();
+    }
+  }
+
+  function buildSaveBannerInner(notice) {
+    const p = notice.payload || {};
+    const taskName = `${getSubjectName(p.scenarioType, p.scenarioName)}${p.bodyName ? ` / ${p.bodyName}` : ''}`;
+    const metaText = `${getDiffLabel(p.difficulty)}${p.seed ? ` · 题号 ${p.seed}` : ''}`;
+
+    if (notice.kind === 'guest-unsaved') {
+      const regHint = store.allowSelfRegister
+        ? '切换下一题将清除本次暂存结果'
+        : '无账号请联系教员开通 · 切换下一题将清除本次暂存';
+      return {
+        tone: 'warn',
+        html: `
+          <div class="pf-banner-left">
+            <span class="pf-banner-badge warn">本次尚未保存</span>
+            <span>「<strong>${escapeHtml(taskName)}</strong> · ${escapeHtml(metaText)}」尚未归档，${escapeHtml(regHint)}。</span>
+          </div>
+          <div class="pf-banner-actions">
+            <button type="button" class="pf-btn pf-btn-sm pf-btn-primary" data-pf-save-act="login">登录并保存</button>
+            <button type="button" class="pf-btn pf-btn-sm pf-btn-ghost" data-pf-save-act="dismiss-guest">暂不保存，继续</button>
+          </div>
+        `,
+      };
+    }
+    if (notice.kind === 'claim-confirm') {
+      const u = store.user;
+      const errPart = notice.error ? `（上次失败：${escapeHtml(notice.error)}）` : '';
+      return {
+        tone: 'claim',
+        html: `
+          <div class="pf-banner-left">
+            <span class="pf-banner-badge pass">待认领成绩</span>
+            <span>即将以「<strong>${escapeHtml(u.displayName)}</strong>」身份保存「${escapeHtml(taskName)} · ${escapeHtml(metaText)}」${errPart}</span>
+          </div>
+          <div class="pf-banner-actions">
+            <button type="button" class="pf-btn pf-btn-sm pf-btn-primary" data-pf-save-act="confirm" ${store.savingInFlight ? 'disabled' : ''}>${store.savingInFlight ? '保存中…' : notice.error ? '重试保存' : '确认保存到我的档案'}</button>
+            <button type="button" class="pf-btn pf-btn-sm pf-btn-ghost" data-pf-save-act="drop-claim">放弃暂存</button>
+          </div>
+        `,
+      };
+    }
+    if (notice.kind === 'saving') {
+      return {
+        tone: 'info',
+        html: `
+          <div class="pf-banner-left">
+            <span class="pf-banner-badge">保存中</span>
+            <span>正在将「${escapeHtml(taskName)} · ${escapeHtml(metaText)}」归档到实训档案…</span>
+          </div>
+        `,
+      };
+    }
+    if (notice.kind === 'saved') {
+      return {
+        tone: 'pass',
+        html: `
+          <div class="pf-banner-left">
+            <span class="pf-banner-badge pass">已保存</span>
+            <span>「${escapeHtml(taskName)} · ${escapeHtml(metaText)}」已归档至实训档案。</span>
+          </div>
+          <div class="pf-banner-actions">
+            ${notice.recordId ? `<button type="button" class="pf-btn pf-btn-sm" data-pf-save-act="detail" data-record-id="${notice.recordId}">查看复盘</button>` : ''}
+            <button type="button" class="pf-btn pf-btn-sm pf-btn-ghost" data-pf-save-act="open-records">实训档案</button>
+            <button type="button" class="pf-btn pf-btn-sm pf-btn-ghost" data-pf-save-act="dismiss">收起</button>
+          </div>
+        `,
+      };
+    }
+    if (notice.kind === 'expired') {
+      return {
+        tone: 'fail',
+        html: `
+          <div class="pf-banner-left">
+            <span class="pf-banner-badge fail">登录已过期</span>
+            <span>「${escapeHtml(taskName)} · ${escapeHtml(metaText)}」尚未保存。${escapeHtml(notice.error || '重新登录后可直接保存，自动去重。')}</span>
+          </div>
+          <div class="pf-banner-actions">
+            <button type="button" class="pf-btn pf-btn-sm pf-btn-primary" data-pf-save-act="login">重新登录并保存</button>
+            <button type="button" class="pf-btn pf-btn-sm pf-btn-ghost" data-pf-save-act="dismiss-guest">暂不保存</button>
+          </div>
+        `,
+      };
+    }
+    return {
+      tone: 'fail',
+      html: `
+        <div class="pf-banner-left">
+          <span class="pf-banner-badge fail">保存失败 · 待重试</span>
+          <span>「${escapeHtml(taskName)} · ${escapeHtml(metaText)}」保存失败：${escapeHtml(notice.error || '网络异常')}（重试自动去重）</span>
+        </div>
+        <div class="pf-banner-actions">
+          <button type="button" class="pf-btn pf-btn-sm pf-btn-primary" data-pf-save-act="retry" ${store.savingInFlight ? 'disabled' : ''}>${store.savingInFlight ? '重试中…' : '重试保存'}</button>
+          <button type="button" class="pf-btn pf-btn-sm pf-btn-ghost" data-pf-save-act="dismiss">稍后处理</button>
+        </div>
+      `,
     };
+  }
+
+  function wireSaveBannerActions(container) {
+    if (!container) return;
+    container.querySelectorAll('[data-pf-save-act]').forEach((btn) => {
+      btn.onclick = () => {
+        const act = btn.dataset.pfSaveAct;
+        if (act === 'login') {
+          const p = store.pendingGuestClaim || store.saveState?.payload;
+          const label = p ? `${getSubjectName(p.scenarioType, p.scenarioName)} · 题号 ${p.seed || ''}` : '本次训练成绩';
+          openAuthModal('login', `登录后即可将「${label}」归档到你的实训档案。`);
+        } else if (act === 'confirm' || act === 'retry') {
+          retryOrConfirmSave();
+        } else if (act === 'drop-claim') {
+          store.pendingGuestClaim = null;
+          store.saveState = null;
+          renderGuestClaimBanner();
+        } else if (act === 'dismiss-guest') {
+          if (store.saveState) store.saveState.dismissed = true;
+          else store.saveState = { status: 'guest', payload: store.pendingGuestClaim, dismissed: true };
+          renderGuestClaimBanner();
+        } else if (act === 'dismiss') {
+          if (store.saveState) store.saveState.dismissed = true;
+          renderGuestClaimBanner();
+        } else if (act === 'open-records') {
+          openManagementModal('records');
+        } else if (act === 'detail') {
+          const rid = Number(btn.dataset.recordId);
+          if (rid) openRecordDetailModal(rid);
+        }
+      };
+    });
+  }
+
+  function renderDebriefSaveBar(notice) {
+    const debrief = document.getElementById('debriefPanel');
+    if (!debrief) return;
+    let bar = debrief.querySelector('#pfDebriefSaveBar');
+    if (!notice || debrief.classList.contains('hidden')) {
+      if (bar) bar.remove();
+      return;
+    }
+    const built = buildSaveBannerInner(notice);
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = 'pfDebriefSaveBar';
+      debrief.insertBefore(bar, debrief.firstChild);
+    }
+    bar.className = `pf-debrief-save-bar pf-tone-${built.tone}`;
+    bar.innerHTML = built.html;
+    wireSaveBannerActions(bar);
+  }
+
+  function renderGuestClaimBanner() {
+    const notice = getActiveSaveNotice();
+    let banner = document.getElementById('platformClaimBanner');
+    const debrief = document.getElementById('debriefPanel');
+    const debriefVisible = Boolean(debrief && !debrief.classList.contains('hidden'));
+    const showTopBanner = Boolean(notice && !(notice.kind === 'saved' && debriefVisible));
+
+    if (!showTopBanner) {
+      if (banner) banner.remove();
+    } else {
+      const stage = document.querySelector('main .stage');
+      if (stage) {
+        if (!banner) {
+          banner = document.createElement('div');
+          banner.id = 'platformClaimBanner';
+          stage.insertBefore(banner, stage.firstChild);
+        }
+        const built = buildSaveBannerInner(notice);
+        banner.dataset.tone = built.tone;
+        banner.innerHTML = built.html;
+        wireSaveBannerActions(banner);
+      }
+    }
+    renderDebriefSaveBar(notice);
   }
 
   async function copyReplayLink(recordId) {
@@ -424,17 +965,34 @@
     try {
       if (navigator.clipboard && navigator.clipboard.writeText) {
         await navigator.clipboard.writeText(url);
-        toast('已复制训练回放直达链接');
+        toast('已复制回放直达链接（仅本人与教员登录后可查看）');
         return;
       }
     } catch {
       // fallback below
     }
-    window.prompt('请复制以下训练回放链接：', url);
+    window.prompt('请复制以下训练回放链接（仅本人与教员登录后可查看）：', url);
   }
 
-  function enterReplayWithRecord(record) {
+  function enterReplayWithRecord(record, options = {}) {
     if (!bridge || !record) return;
+    try {
+      window.Train?.hideHome?.();
+    } catch {
+      // ignore
+    }
+    if (options.returnToRecords) {
+      const bodyEl = document.getElementById('pfModalBody');
+      store.replayReturnContext = {
+        openRecords: true,
+        tab: store.modalTab,
+        scrollTop: bodyEl ? bodyEl.scrollTop : 0,
+        recordId: record.id,
+      };
+    } else if (!store.activeReplayRecord && !options.preserveReturnContext) {
+      store.replayReturnContext = null;
+    }
+
     if (!store.activeReplayRecord) {
       store.preReplaySnapshot = bridge.captureWorkbenchSnapshot();
     }
@@ -446,7 +1004,9 @@
     store.activeReplayRecord = record;
     store.activeReplayDrift = Boolean(res.drift);
     store.pendingGuestClaim = null;
+    store.saveState = null;
     renderGuestClaimBanner();
+    closeSubOverlay();
     closeOverlay();
     applyReplayDomLock(true);
     renderReplayBanner();
@@ -456,17 +1016,28 @@
     }
   }
 
-  function exitReplayMode() {
+  function exitReplayMode(options = {}) {
     if (!store.activeReplayRecord) return;
     const snap = store.preReplaySnapshot;
+    const retCtx = store.replayReturnContext;
+    const wasAgentReplay = Boolean(store.activeReplayRecord.agentReplay);
     store.activeReplayRecord = null;
     store.activeReplayDrift = false;
     store.preReplaySnapshot = null;
+    store.replayReturnContext = null;
     applyReplayDomLock(false);
     renderReplayBanner();
     syncUrlReplayParam(null);
     bridge.exitReplay(snap);
-    toast('已退出训练回放，恢复原工作台现场');
+    if (!options.silent) {
+      toast('已退出训练回放，恢复原工作台现场');
+    }
+    if (!options.skipRestoreRecords && !wasAgentReplay && retCtx?.openRecords && store.authenticated) {
+      openManagementModal(retCtx.tab || 'records').then(() => {
+        const bodyEl = document.getElementById('pfModalBody');
+        if (bodyEl && typeof retCtx.scrollTop === 'number') bodyEl.scrollTop = retCtx.scrollTop;
+      });
+    }
   }
 
   function forkReplayToTraining() {
@@ -474,16 +1045,17 @@
     store.activeReplayRecord = null;
     store.activeReplayDrift = false;
     store.preReplaySnapshot = null;
+    store.replayReturnContext = null;
     applyReplayDomLock(false);
     renderReplayBanner();
     syncUrlReplayParam(null);
     bridge.forkReplayToPlanning();
   }
 
-  async function openReplayById(recordId) {
+  async function openReplayById(recordId, options = {}) {
     if (!store.authenticated) {
       store.pendingReplayId = recordId;
-      openAuthModal('login', '请登录后查看该训练回放');
+      openAuthModal('login', '请登录后查看该训练回放（仅本人与教员可查看）');
       return;
     }
     if (store.user?.mustChangePassword) {
@@ -492,8 +1064,13 @@
       return;
     }
     try {
+      try {
+        window.Train?.hideHome?.();
+      } catch {
+        // ignore
+      }
       const data = await apiFetch(`/api/records/${recordId}`);
-      enterReplayWithRecord(data.record);
+      enterReplayWithRecord(data.record, options);
     } catch (err) {
       syncUrlReplayParam(null);
       toast(err.message || '无法查看该训练记录');
@@ -501,29 +1078,110 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Overlay / Dialog Helpers
+  // Overlay / Dialog Helpers & Keyboard Focus Management
   // ---------------------------------------------------------------------------
+  function getFocusableElements(container) {
+    if (!container) return [];
+    return Array.from(container.querySelectorAll(FOCUSABLE_SELECTOR)).filter((el) => {
+      if (el.disabled || el.getAttribute('aria-disabled') === 'true') return false;
+      if (el.closest('[hidden], .hidden')) return false;
+      const st = window.getComputedStyle ? window.getComputedStyle(el) : null;
+      if (st && (st.display === 'none' || st.visibility === 'hidden')) return false;
+      return el.offsetParent !== null || el.getClientRects().length > 0;
+    });
+  }
+
+  function focusModalInitial(modalEl) {
+    if (!modalEl) return;
+    const run = () => {
+      if (!modalEl.isConnected) return;
+      const area = modalEl.querySelector('.pf-modal-body, form') || modalEl;
+      const firstInput = getFocusableElements(area).find((el) =>
+        ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName)
+      );
+      const target = firstInput || getFocusableElements(modalEl)[0] || modalEl;
+      try {
+        target.focus({ preventScroll: true });
+      } catch {
+        target.focus?.();
+      }
+    };
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(run);
+    else setTimeout(run, 0);
+  }
+
+  function restoreFocusElement(el) {
+    if (!el || !el.isConnected || typeof el.focus !== 'function') return;
+    try {
+      el.focus({ preventScroll: true });
+    } catch {
+      el.focus();
+    }
+  }
+
+  function decorateModalAccessibility(modalEl) {
+    const titleEl = modalEl.querySelector('.pf-modal-title, .ag-brand-title');
+    if (titleEl) {
+      if (!titleEl.id) titleEl.id = `pfDialogTitle-${++dialogIdSeq}`;
+      modalEl.setAttribute('aria-labelledby', titleEl.id);
+    }
+    modalEl.setAttribute('tabindex', '-1');
+    modalEl.querySelectorAll('.pf-error').forEach((errEl) => {
+      errEl.setAttribute('role', 'alert');
+      errEl.setAttribute('aria-live', 'assertive');
+    });
+  }
+
+  function showFormError(errBox, msg, fieldEl = null) {
+    if (!errBox) return;
+    errBox.textContent = msg;
+    errBox.classList.remove('hidden');
+    if (fieldEl && typeof fieldEl.focus === 'function') {
+      fieldEl.setAttribute('aria-invalid', 'true');
+      fieldEl.focus();
+    }
+  }
+
+  function clearFormError(errBox, formEl = null) {
+    if (errBox) {
+      errBox.textContent = '';
+      errBox.classList.add('hidden');
+    }
+    formEl?.querySelectorAll('[aria-invalid="true"]').forEach((el) => el.removeAttribute('aria-invalid'));
+  }
+
   function closeOverlay() {
     const el = document.getElementById('platformOverlay');
     if (el) el.remove();
     store.modalOpen = false;
     updateModalOpenFlag();
+    const prev = store.overlayPrevFocus;
+    store.overlayPrevFocus = null;
+    if (!document.getElementById('platformSubOverlay')) restoreFocusElement(prev);
   }
 
   function closeSubOverlay() {
     const el = document.getElementById('platformSubOverlay');
     if (el) el.remove();
     updateModalOpenFlag();
+    const prev = store.subOverlayPrevFocus;
+    store.subOverlayPrevFocus = null;
+    restoreFocusElement(prev);
   }
 
   function mountOverlay(html, { sizeClass = '', dismissible = true } = {}) {
-    closeOverlay();
+    const existing = document.getElementById('platformOverlay');
+    if (!existing && document.activeElement && document.activeElement !== document.body) {
+      store.overlayPrevFocus = document.activeElement;
+    }
+    if (existing) existing.remove();
     if (bridge && bridge.getState().simStatus === 'running') {
       bridge.pauseSimulation();
     }
     const backdrop = document.createElement('div');
     backdrop.id = 'platformOverlay';
     backdrop.className = 'pf-overlay';
+    backdrop.dataset.dismissible = dismissible ? 'true' : 'false';
     backdrop.innerHTML = `<div class="pf-modal ${sizeClass}" role="dialog" aria-modal="true">${html}</div>`;
     if (dismissible) {
       backdrop.addEventListener('click', (e) => {
@@ -531,16 +1189,24 @@
       });
     }
     document.body.appendChild(backdrop);
+    const modalEl = backdrop.querySelector('.pf-modal');
+    decorateModalAccessibility(modalEl);
     store.modalOpen = true;
     updateModalOpenFlag();
+    focusModalInitial(modalEl);
     return backdrop;
   }
 
   function mountSubOverlay(html, { sizeClass = 'pf-modal-md', dismissible = true } = {}) {
-    closeSubOverlay();
+    const existing = document.getElementById('platformSubOverlay');
+    if (!existing && document.activeElement && document.activeElement !== document.body) {
+      store.subOverlayPrevFocus = document.activeElement;
+    }
+    if (existing) existing.remove();
     const backdrop = document.createElement('div');
     backdrop.id = 'platformSubOverlay';
     backdrop.className = 'pf-suboverlay';
+    backdrop.dataset.dismissible = dismissible ? 'true' : 'false';
     backdrop.innerHTML = `<div class="pf-modal ${sizeClass}" role="dialog" aria-modal="true">${html}</div>`;
     if (dismissible) {
       backdrop.addEventListener('click', (e) => {
@@ -548,8 +1214,61 @@
       });
     }
     document.body.appendChild(backdrop);
+    const modalEl = backdrop.querySelector('.pf-modal');
+    decorateModalAccessibility(modalEl);
     updateModalOpenFlag();
+    focusModalInitial(modalEl);
     return backdrop;
+  }
+
+  function handleDialogKeydown(e) {
+    const subOverlay = document.getElementById('platformSubOverlay');
+    const mainOverlay = document.getElementById('platformOverlay');
+    if (!subOverlay && !mainOverlay) return;
+    const nativeDialog = mainOverlay?.querySelector('dialog[open]');
+
+    if (e.key === 'Escape') {
+      if (nativeDialog) return;
+      if (subOverlay) {
+        if (subOverlay.dataset.dismissible !== 'false') {
+          e.preventDefault();
+          e.stopPropagation();
+          closeSubOverlay();
+        }
+      } else if (mainOverlay && mainOverlay.dataset.dismissible !== 'false' && !store.user?.mustChangePassword) {
+        e.preventDefault();
+        e.stopPropagation();
+        closeOverlay();
+      }
+      return;
+    }
+
+    if (e.key === 'Tab') {
+      const container =
+        subOverlay?.querySelector('.pf-modal') ||
+        nativeDialog ||
+        mainOverlay?.querySelector('.pf-modal');
+      if (!container) return;
+      const focusables = getFocusableElements(container);
+      if (!focusables.length) {
+        e.preventDefault();
+        container.focus?.();
+        return;
+      }
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      const cur = document.activeElement;
+      const inside = container.contains(cur);
+      if (e.shiftKey) {
+        if (!inside || cur === first || cur === container) {
+          e.preventDefault();
+          last.focus();
+        }
+      } else if (!inside || cur === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
   }
 
   // ---------------------------------------------------------------------------
@@ -565,7 +1284,7 @@
       const noticeHtml = notice ? `<div class="pf-info-box">${escapeHtml(notice)}</div>` : '';
       const closedHint =
         !store.allowSelfRegister && mode === 'login'
-          ? `<div class="pf-info-box">当前系统由教员统一创建账号，若无账号请联系教员开通。</div>`
+          ? `<div class="pf-info-box">当前已关闭自助注册，账号由教员统一创建与下发。如需开通账号或忘记密码，请联系授课教员在「教学管理」中办理。</div>`
           : '';
 
       const formHtml =
@@ -649,15 +1368,28 @@
       const errBox = overlay.querySelector('#pfAuthError');
       form.onsubmit = async (e) => {
         e.preventDefault();
-        errBox.classList.add('hidden');
+        clearFormError(errBox, form);
         const fd = new FormData(form);
         const body = Object.fromEntries(fd.entries());
+        const uInput = form.querySelector('[name="username"]');
+        const pInput = form.querySelector('[name="password"]');
+        if (!String(body.username || '').trim()) {
+          return showFormError(errBox, '请输入登录账号', uInput);
+        }
+        if (mode === 'register' && !String(body.displayName || '').trim()) {
+          return showFormError(errBox, '请输入姓名', form.querySelector('[name="displayName"]'));
+        }
+        if (String(body.password || '').length < (mode === 'register' ? 6 : 1)) {
+          return showFormError(errBox, mode === 'register' ? '登录密码至少需要 6 位' : '请输入登录密码', pInput);
+        }
         try {
           const endpoint = mode === 'login' ? '/api/auth/login' : '/api/auth/register';
           const res = await apiFetch(endpoint, { method: 'POST', body });
-          authChanges?.postMessage('changed');
+          clearUserSessionCaches();
           store.authenticated = true;
           store.user = res.user;
+          if (store.saveState?.status === 'expired') store.saveState.dismissed = false;
+          broadcastAccountChange(mode);
           closeOverlay();
           renderHeaderControls();
           toast(`欢迎回来，${res.user.displayName}`);
@@ -668,8 +1400,7 @@
           }
           await handlePostLoginActions();
         } catch (err) {
-          errBox.textContent = err.message;
-          errBox.classList.remove('hidden');
+          showFormError(errBox, err.message, pInput);
         }
       };
     }
@@ -741,13 +1472,13 @@
           body: { currentPassword, newPassword },
         });
         store.user = res.user;
+        broadcastAccountChange('password-changed');
         closeOverlay();
         renderHeaderControls();
         toast('密码修改成功');
         await handlePostLoginActions();
       } catch (err) {
-        errBox.textContent = err.message;
-        errBox.classList.remove('hidden');
+        showFormError(errBox, err.message, form.querySelector('#pfForceCurr'));
       }
     };
   }
@@ -761,14 +1492,16 @@
     store.authenticated = false;
     store.user = null;
     store.pendingGuestClaim = null;
+    store.saveState = null;
+    clearUserSessionCaches();
     if (store.activeReplayRecord) {
-      exitReplayMode();
+      exitReplayMode({ silent: true, skipRestoreRecords: true });
     }
     closeSubOverlay();
     closeOverlay();
     renderHeaderControls();
     renderGuestClaimBanner();
-    authChanges?.postMessage('changed');
+    broadcastAccountChange('logout');
     toast('已退出登录');
   }
 
@@ -793,32 +1526,48 @@
 
   function renderManagementShell() {
     const isInstr = store.user.role === 'instructor';
-    const adminTab = isInstr
-      ? `<button type="button" class="pf-tab-btn" data-pf-tab="admin" aria-selected="${store.modalTab === 'admin'}">学员管理</button><button type="button" class="pf-tab-btn" data-agents>Agent 评测</button>`
-      : '';
+    const tabsHtml = isInstr
+      ? `
+        <button type="button" class="pf-tab-btn" data-pf-tab="admin" aria-selected="${store.modalTab === 'admin'}">教学管理</button>
+        <button type="button" class="pf-tab-btn" data-pf-tab="records" aria-selected="${store.modalTab === 'records'}">实训档案</button>
+        <button type="button" class="pf-tab-btn" data-pf-tab="profile" aria-selected="${store.modalTab === 'profile'}">个人中心</button>
+        <button type="button" class="pf-tab-btn" data-agents>Agent 评测</button>
+      `
+      : `
+        <button type="button" class="pf-tab-btn" data-pf-tab="records" aria-selected="${store.modalTab === 'records'}">实训档案</button>
+        <button type="button" class="pf-tab-btn" data-pf-tab="profile" aria-selected="${store.modalTab === 'profile'}">个人中心</button>
+      `;
+    const titleText =
+      isInstr && store.modalTab === 'admin'
+        ? '近地点 · 教学管理中心'
+        : '近地点 · 实训档案与个人中心';
+
     const overlay = mountOverlay(`
       <div class="pf-modal-head">
         <div class="pf-modal-title">
-          <span>近地点 · 实训档案与管理中心</span>
+          <span id="pfShellTitleText">${titleText}</span>
           <span class="pf-role-tag ${isInstr ? 'instructor' : ''}">${isInstr ? '教员' : '学员'} · ${escapeHtml(store.user.displayName)}</span>
         </div>
         <button type="button" id="pfModalClose" class="pf-btn pf-btn-sm pf-btn-ghost">关闭</button>
       </div>
-      <div class="pf-modal-tabs">
-        <button type="button" class="pf-tab-btn" data-pf-tab="records" aria-selected="${store.modalTab === 'records'}">训练记录</button>
-        <button type="button" class="pf-tab-btn" data-pf-tab="profile" aria-selected="${store.modalTab === 'profile'}">个人中心</button>
-        ${adminTab}
-      </div>
+      <div class="pf-modal-tabs" role="tablist">${tabsHtml}</div>
       <div id="pfModalBody" class="pf-modal-body">
         <div class="pf-info-box">正在加载数据…</div>
       </div>
     `);
 
-    if (isInstr) overlay.querySelector('[data-agents]').onclick = openAgents;
+    if (isInstr) overlay.querySelector('[data-agents]').onclick = () => openAgents();
     overlay.querySelector('#pfModalClose').onclick = closeOverlay;
     overlay.querySelectorAll('[data-pf-tab]').forEach((btn) => {
       btn.onclick = async () => {
         store.modalTab = btn.dataset.pfTab;
+        const tEl = overlay.querySelector('#pfShellTitleText');
+        if (tEl) {
+          tEl.textContent =
+            isInstr && store.modalTab === 'admin'
+              ? '近地点 · 教学管理中心'
+              : '近地点 · 实训档案与个人中心';
+        }
         overlay.querySelectorAll('[data-pf-tab]').forEach((b) => {
           b.setAttribute('aria-selected', String(b.dataset.pfTab === store.modalTab));
         });
@@ -871,8 +1620,181 @@
     return sp.toString();
   }
 
+  function renderRecordsSubNav() {
+    return `
+      <div class="pf-subnav" role="tablist" aria-label="档案分类">
+        <button type="button" class="pf-subnav-btn" data-rec-sub="l1" aria-selected="${store.recordsSubTab === 'l1'}">L1 基础计算记录</button>
+        <button type="button" class="pf-subnav-btn" data-rec-sub="history" aria-selected="${store.recordsSubTab === 'history'}">L2/L3 规划与月面巡视历史</button>
+      </div>
+    `;
+  }
+
+  function wireRecordsSubNav(bodyEl) {
+    bodyEl.querySelectorAll('[data-rec-sub]').forEach((btn) => {
+      btn.onclick = async () => {
+        store.recordsSubTab = btn.dataset.recSub;
+        await fetchAndRenderRecordsTab(bodyEl);
+      };
+    });
+  }
+
+  async function fetchAndRenderTrainingHistoryView(bodyEl) {
+    const isInstr = store.user.role === 'instructor';
+    if (isInstr && !(store.adminData?.items || []).length) {
+      try {
+        store.adminData = await apiFetch('/api/admin/users');
+      } catch {
+        // continue gracefully
+      }
+    }
+    const users = store.adminData?.items || [];
+    let targetUserId = isInstr
+      ? store.trainingHistoryUserId || store.recordsQuery.userId || ''
+      : String(store.user.id);
+    if (isInstr && !targetUserId) {
+      const first = users.find((u) => u.role === 'learner') || users[0];
+      if (first) targetUserId = String(first.id);
+    }
+    store.trainingHistoryUserId = targetUserId;
+
+    let records = [];
+    let loadErr = '';
+    if (targetUserId) {
+      try {
+        const res = await apiFetch(`/api/training/history?userId=${encodeURIComponent(String(targetUserId))}`);
+        records = Array.isArray(res?.records) ? res.records : [];
+      } catch (err) {
+        loadErr = err.message || '暂无法读取 L2/L3 与巡视实训历史';
+      }
+    }
+    store.trainingHistoryData = records;
+
+    const targetUserObj = isInstr
+      ? users.find((u) => String(u.id) === String(targetUserId))
+      : store.user;
+    const hf = store.trainingHistoryFilter;
+    const filtered = records.filter((r) => {
+      if (hf.level) {
+        if (hf.level === 'rover' && !['practice', 'remote'].includes(r.level) && r.id !== 'rover') return false;
+        if (hf.level !== 'rover' && r.level !== hf.level) return false;
+      }
+      if (hf.passed === '1' && !r.passed) return false;
+      if (hf.passed === '0' && r.passed) return false;
+      return true;
+    });
+
+    const userSelectHtml = isInstr
+      ? `
+        <select id="pfHistUser" class="pf-select" aria-label="选择学员">
+          <option value="">请选择学员</option>
+          ${users
+            .map(
+              (u) =>
+                `<option value="${u.id}" ${String(targetUserId) === String(u.id) ? 'selected' : ''}>${escapeHtml(u.displayName)} (${escapeHtml(u.username)})${u.classGroup ? ` · ${escapeHtml(u.classGroup)}` : ''}</option>`
+            )
+            .join('')}
+        </select>
+        ${targetUserObj ? `<button type="button" id="pfHistOpenProgress" class="pf-btn pf-btn-sm">18 科目学习进度</button>` : ''}
+      `
+      : '';
+
+    const rowsHtml = filtered.length
+      ? filtered
+          .map((r) => {
+            const subj = getSubjectName(r.id, r.title);
+            const scoreStr = typeof r.score === 'number' && Number.isFinite(r.score) ? ` · ${r.score.toFixed(1)}分` : '';
+            const statusChip = r.passed
+              ? `<span class="pf-chip pass">达标${escapeHtml(scoreStr)}</span>`
+              : `<span class="pf-chip fail">未达标${escapeHtml(scoreStr)}</span>`;
+            return `
+              <tr>
+                <td>${escapeHtml(formatDateTime(r.updatedAt))}</td>
+                <td>
+                  <div><strong>${escapeHtml(r.title || subj)}</strong></div>
+                  <div class="pf-kpi-sub">${escapeHtml(subj)} · ${escapeHtml(getLevelLabel(r.level))} · ${escapeHtml(getDiffLabel(r.difficulty))}</div>
+                </td>
+                <td>${statusChip}</td>
+                <td class="pf-wrap-cell">${escapeHtml(r.summary || '—')}</td>
+              </tr>
+            `;
+          })
+          .join('')
+      : `<tr><td colspan="4" class="pf-empty-cell">${
+          loadErr
+            ? escapeHtml(loadErr)
+            : records.length
+              ? '当前筛选条件下暂无匹配记录'
+              : '暂无 L2/L3 规划或月面巡视人工实训历史'
+        }</td></tr>`;
+
+    bodyEl.innerHTML = `
+      ${renderRecordsSubNav()}
+      <div class="pf-card">
+        <div class="pf-card-head">
+          <div>
+            <div class="pf-card-title">L2 / L3 规划与月面巡视人工实训历史${targetUserObj ? ` · ${escapeHtml(targetUserObj.displayName)}` : ''}</div>
+            <div class="pf-kpi-sub">展示轨道综合规划（L2）、自主决策（L3）及月面巡视器（自由练习 / 受限遥操作）的已结算人工实训记录。</div>
+          </div>
+          <div class="pf-actions">${userSelectHtml}</div>
+        </div>
+        <div class="pf-filters">
+          <select id="pfHistLevel" class="pf-select" aria-label="筛选层级">
+            <option value="">全部层级 / 模式</option>
+            <option value="L2" ${hf.level === 'L2' ? 'selected' : ''}>L2 综合规划</option>
+            <option value="L3" ${hf.level === 'L3' ? 'selected' : ''}>L3 自主决策</option>
+            <option value="rover" ${hf.level === 'rover' ? 'selected' : ''}>月面巡视</option>
+          </select>
+          <select id="pfHistPassed" class="pf-select" aria-label="筛选结果">
+            <option value="">全部结果</option>
+            <option value="1" ${hf.passed === '1' ? 'selected' : ''}>达标</option>
+            <option value="0" ${hf.passed === '0' ? 'selected' : ''}>未达标</option>
+          </select>
+          ${hf.level || hf.passed ? `<button type="button" id="pfHistClear" class="pf-btn pf-btn-sm pf-btn-ghost">清除筛选</button>` : ''}
+          <span class="pf-kpi-sub" style="margin-left:auto;">共 ${filtered.length} 条记录</span>
+        </div>
+        <div class="pf-table-wrap">
+          <table class="pf-table">
+            <thead><tr><th>结算时间</th><th>实训科目与层级</th><th>结果</th><th>任务摘要</th></tr></thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        </div>
+      </div>
+    `;
+
+    wireRecordsSubNav(bodyEl);
+    const histUser = bodyEl.querySelector('#pfHistUser');
+    if (histUser) {
+      histUser.onchange = async () => {
+        store.trainingHistoryUserId = histUser.value;
+        await fetchAndRenderTrainingHistoryView(bodyEl);
+      };
+    }
+    const openProgBtn = bodyEl.querySelector('#pfHistOpenProgress');
+    if (openProgBtn && targetUserObj) openProgBtn.onclick = () => openStudentProgressModal(targetUserObj);
+    bodyEl.querySelector('#pfHistLevel').onchange = async (e) => {
+      store.trainingHistoryFilter.level = e.target.value;
+      await fetchAndRenderTrainingHistoryView(bodyEl);
+    };
+    bodyEl.querySelector('#pfHistPassed').onchange = async (e) => {
+      store.trainingHistoryFilter.passed = e.target.value;
+      await fetchAndRenderTrainingHistoryView(bodyEl);
+    };
+    const clearBtn = bodyEl.querySelector('#pfHistClear');
+    if (clearBtn) {
+      clearBtn.onclick = async () => {
+        store.trainingHistoryFilter = { level: '', passed: '' };
+        await fetchAndRenderTrainingHistoryView(bodyEl);
+      };
+    }
+  }
+
   async function fetchAndRenderRecordsTab(bodyEl) {
     const isInstr = store.user.role === 'instructor';
+    if (store.recordsSubTab === 'history') {
+      await fetchAndRenderTrainingHistoryView(bodyEl);
+      return;
+    }
+
     const q = store.recordsQuery;
     const statsParams = new URLSearchParams();
     if (isInstr && q.userId) statsParams.set('userId', q.userId);
@@ -882,9 +1804,7 @@
       apiFetch(`/api/records?${buildRecordsQueryString(true)}`),
       apiFetch(`/api/stats/summary?${statsParams.toString()}`),
     ];
-    if (isInstr) {
-      requests.push(apiFetch('/api/admin/users'));
-    }
+    if (isInstr) requests.push(apiFetch('/api/admin/users'));
     const [recordsRes, statsRes, usersRes] = await Promise.all(requests);
     store.recordsData = recordsRes;
     store.statsData = statsRes;
@@ -901,21 +1821,26 @@
     const scenarioOptions = Object.entries(cat.scenarios || {})
       .map(
         ([k, meta]) =>
-          `<option value="${escapeHtml(k)}" ${q.scenarioType === k ? 'selected' : ''}>${escapeHtml(meta.name)}</option>`
+          `<option value="${escapeHtml(k)}" ${q.scenarioType === k ? 'selected' : ''}>${escapeHtml(getSubjectName(k, meta.name))}</option>`
       )
       .join('');
+
+    const selectedStudentObj =
+      isInstr && q.userId
+        ? (store.adminData?.items || []).find((u) => String(u.id) === String(q.userId))
+        : null;
 
     let instrFilters = '';
     if (isInstr) {
       const classes = store.adminData?.classGroups || [];
       const users = store.adminData?.items || [];
       instrFilters = `
-        <select id="pfRecClass" class="pf-select">
+        <select id="pfRecClass" class="pf-select" aria-label="筛选班级">
           <option value="">全部班级</option>
           <option value="__NONE__" ${q.classGroup === '__NONE__' ? 'selected' : ''}>未分班</option>
           ${classes.map((c) => `<option value="${escapeHtml(c)}" ${q.classGroup === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}
         </select>
-        <select id="pfRecUser" class="pf-select">
+        <select id="pfRecUser" class="pf-select" aria-label="筛选学员">
           <option value="">全部学员</option>
           ${users.map((u) => `<option value="${u.id}" ${String(q.userId) === String(u.id) ? 'selected' : ''}>${escapeHtml(u.displayName)} (${escapeHtml(u.username)})</option>`).join('')}
         </select>
@@ -924,13 +1849,51 @@
 
     const passRateText = s.passRate !== null && s.passRate !== undefined ? `${s.passRate}%` : '—';
     const avgScoreText = s.avgScore !== null && s.avgScore !== undefined ? `${s.avgScore}` : '—';
+    const items = store.recordsData?.items || [];
+    const total = store.recordsData?.total || 0;
+    const totalPages = Math.max(1, Math.ceil(total / q.pageSize));
+    const filteredActive = hasActiveRecordFilters();
+
+    let learnerSpotlightHtml = '';
+    if (!isInstr && !filteredActive && q.page === 1 && items.length > 0) {
+      const latest = items[0];
+      const latestStatus = latest.isExperiment
+        ? '物理实验模式'
+        : latest.passed
+          ? `达标${latest.score !== null ? ` · ${latest.score}分` : ''}`
+          : `未达标${latest.score !== null ? ` · ${latest.score}分` : ''}`;
+      const latestCommented = items.find((r) => r.instructorComment && r.instructorComment.trim());
+      learnerSpotlightHtml = `
+        <div class="pf-spotlight-grid">
+          <div class="pf-spotlight-card pf-spotlight-primary">
+            <div class="pf-spotlight-eyebrow">最近一次 · 去复盘</div>
+            <div class="pf-spotlight-title">${escapeHtml(formatRecordTitle(latest))}</div>
+            <div class="pf-kpi-sub">${escapeHtml(formatRecordMeta(latest))} · ${escapeHtml(latestStatus)} · ${escapeHtml(formatDateTime(latest.createdAt))}</div>
+            <div class="pf-actions" style="margin-top:6px;">
+              <button type="button" class="pf-btn pf-btn-sm pf-btn-primary" data-rec-detail="${latest.id}">去复盘</button>
+              <button type="button" class="pf-btn pf-btn-sm" data-rec-replay="${latest.id}">三维回放</button>
+            </div>
+          </div>
+          <div class="pf-spotlight-card ${latestCommented ? 'pf-spotlight-comment' : ''}">
+            <div class="pf-spotlight-eyebrow">${latestCommented ? '有新评语' : '教员评语'}</div>
+            ${
+              latestCommented
+                ? `<div class="pf-spotlight-title">${escapeHtml(formatRecordTitle(latestCommented))}</div>
+                   <div class="pf-spotlight-quote">“${escapeHtml(latestCommented.instructorComment.slice(0, 68))}${latestCommented.instructorComment.length > 68 ? '…' : ''}”</div>
+                   <div class="pf-actions" style="margin-top:6px;"><button type="button" class="pf-btn pf-btn-sm pf-btn-primary" data-rec-detail="${latestCommented.id}">查看评语</button></div>`
+                : `<div class="pf-kpi-sub" style="margin-top:4px;">教员撰写评语后将在此优先提醒，方便随时复盘改进。</div>`
+            }
+          </div>
+        </div>
+      `;
+    }
 
     const missionGridHtml = (s.byScenario || []).length
       ? (s.byScenario || [])
           .map(
             (m) => `
           <div class="pf-mission-stat">
-            <strong>${escapeHtml(m.scenarioName)}</strong>
+            <strong>${escapeHtml(getSubjectName(m.scenarioType, m.scenarioName))}</strong>
             <span class="pf-kpi-sub">训练 ${m.attempts} 次 · 常规达标 ${m.passed}/${m.scoredAttempts} (${m.passRate !== null ? m.passRate + '%' : '—'})</span>
             <span class="pf-kpi-sub">最高分 ${m.bestScore !== null ? m.bestScore : '—'}</span>
           </div>`
@@ -938,67 +1901,72 @@
           .join('')
       : `<div class="pf-kpi-sub">暂无分科目统计数据</div>`;
 
-    const items = store.recordsData?.items || [];
-    const total = store.recordsData?.total || 0;
-    const totalPages = Math.max(1, Math.ceil(total / q.pageSize));
-
-    const rowsHtml = items.length
-      ? items
-          .map((r) => {
-            const statusChip = r.isExperiment
-              ? `<span class="pf-chip exp">实验模式</span>`
-              : r.passed
+    let rowsHtml = '';
+    if (items.length) {
+      rowsHtml = items
+        .map((r) => {
+          const statusChip = r.isExperiment
+            ? `<span class="pf-chip exp">实验模式</span>`
+            : r.passed
               ? `<span class="pf-chip pass">达标${r.score !== null ? ` · ${r.score}分` : ''}${r.grade ? ` (${escapeHtml(r.grade)})` : ''}</span>`
               : `<span class="pf-chip fail">未达标${r.score !== null ? ` · ${r.score}分` : ''}</span>`;
-            const auxFlags = [
-              r.usedReferenceAnswer ? '<span class="pf-chip warn">参考答案</span>' : '',
-              r.usedPrincipleGuide ? '<span class="pf-chip">原理引导</span>' : '',
-              r.instructorComment ? '<span class="pf-chip pass">有评语</span>' : '',
-            ]
-              .filter(Boolean)
-              .join(' ');
-            const ownerCell = isInstr
-              ? `<td><div><strong>${escapeHtml(r.displayName)}</strong></div><div class="pf-kpi-sub">${escapeHtml(r.username)}${r.classGroup ? ` · ${escapeHtml(r.classGroup)}` : ''}</div></td>`
-              : '';
-            const deleteBtn = isInstr
-              ? `<button type="button" class="pf-btn pf-btn-sm pf-btn-danger" data-rec-del="${r.id}">删除</button>`
-              : '';
-            const taskTitle = `${r.mode === 'lesson' ? `引导第${r.lessonStage || 1}步` : r.scenarioName}${r.bodyName ? ` / ${r.bodyName}` : ''}`;
+          const auxFlags = [
+            r.usedReferenceAnswer ? '<span class="pf-chip warn">参考答案</span>' : '',
+            r.usedPrincipleGuide ? '<span class="pf-chip">原理引导</span>' : '',
+            r.instructorComment ? '<span class="pf-chip pass">有评语</span>' : '',
+          ]
+            .filter(Boolean)
+            .join(' ');
+          const ownerCell = isInstr
+            ? `<td><div><strong>${escapeHtml(r.displayName)}</strong></div><div class="pf-kpi-sub">${escapeHtml(r.username)}${r.classGroup ? ` · ${escapeHtml(r.classGroup)}` : ''}</div></td>`
+            : '';
+          const deleteBtn = isInstr
+            ? `<button type="button" class="pf-btn pf-btn-sm pf-btn-danger" data-rec-del="${r.id}">删除</button>`
+            : '';
 
-            return `
-              <tr>
-                <td>${escapeHtml(formatDateTime(r.createdAt))}</td>
-                ${ownerCell}
-                <td>
-                  <div><strong>${escapeHtml(taskTitle)}</strong></div>
-                  <div class="pf-kpi-sub">${escapeHtml(DIFF_LABELS[r.difficulty] || r.difficulty)} · 题号 ${escapeHtml(r.seed)} · ${escapeHtml(CTRL_LABELS[r.controlMode] || r.controlMode)}</div>
-                </td>
-                <td>
-                  <div>${statusChip}</div>
-                  <div style="margin-top:4px;display:flex;flex-wrap:wrap;gap:4px;">${auxFlags}</div>
-                </td>
-                <td>
-                  <div>燃耗 ${r.totalFuelUsed !== null ? r.totalFuelUsed.toFixed(2) : '—'} kg</div>
-                  <div class="pf-kpi-sub">耗时 ${escapeHtml(formatDuration(r.planningDurationSec))}</div>
-                </td>
-                <td>
-                  <div class="pf-actions">
-                    <button type="button" class="pf-btn pf-btn-sm pf-btn-primary" data-rec-replay="${r.id}">回放</button>
-                    <button type="button" class="pf-btn pf-btn-sm" data-rec-detail="${r.id}">详情</button>
-                    <button type="button" class="pf-btn pf-btn-sm pf-btn-ghost" data-rec-copy="${r.id}">链接</button>
-                    ${deleteBtn}
-                  </div>
-                </td>
-              </tr>
-            `;
-          })
-          .join('')
-      : `<tr><td colspan="${isInstr ? 6 : 5}" style="text-align:center;padding:24px;color:#8aa0b8;">暂无符合筛选条件的训练记录</td></tr>`;
+          return `
+            <tr>
+              <td>${escapeHtml(formatDateTime(r.createdAt))}</td>
+              ${ownerCell}
+              <td>
+                <div><strong>${escapeHtml(formatRecordTitle(r))}</strong></div>
+                <div class="pf-kpi-sub">${escapeHtml(formatRecordMeta(r))}</div>
+              </td>
+              <td>
+                <div>${statusChip}</div>
+                <div class="pf-flag-row">${auxFlags}</div>
+              </td>
+              <td>
+                <div>燃耗 ${r.totalFuelUsed !== null ? r.totalFuelUsed.toFixed(2) : '—'} kg</div>
+                <div class="pf-kpi-sub">耗时 ${escapeHtml(formatDuration(r.planningDurationSec))}</div>
+              </td>
+              <td>
+                <div class="pf-actions">
+                  <button type="button" class="pf-btn pf-btn-sm pf-btn-primary" data-rec-replay="${r.id}">回放</button>
+                  <button type="button" class="pf-btn pf-btn-sm" data-rec-detail="${r.id}">${isInstr ? '评语/详情' : '复盘'}</button>
+                  <button type="button" class="pf-btn pf-btn-sm pf-btn-ghost" data-rec-copy="${r.id}" title="复制回放链接（仅本人与教员可查看）">链接</button>
+                  ${deleteBtn}
+                </div>
+              </td>
+            </tr>
+          `;
+        })
+        .join('');
+    } else if (filteredActive) {
+      rowsHtml = `<tr><td colspan="${isInstr ? 6 : 5}" class="pf-empty-cell"><div>暂无符合筛选条件的训练记录</div><div style="margin-top:8px;"><button type="button" id="pfEmptyClearFilters" class="pf-btn pf-btn-sm pf-btn-primary">清除筛选</button></div></td></tr>`;
+    } else {
+      rowsHtml = `<tr><td colspan="${isInstr ? 6 : 5}" class="pf-empty-cell"><div>${isInstr ? '当前尚无学员提交 L1 训练记录' : '尚未有 L1 训练记录，完成第一课后即可在此复盘。'}</div>${!isInstr ? `<div style="margin-top:8px;"><button type="button" id="pfEmptyStartLesson" class="pf-btn pf-btn-sm pf-btn-primary">去上第一课</button></div>` : ''}</td></tr>`;
+    }
+
+    const showFilters = isInstr || store.recordsFilterExpanded || filteredActive;
 
     bodyEl.innerHTML = `
+      ${renderRecordsSubNav()}
+      ${learnerSpotlightHtml}
+
       <div class="pf-kpi-grid">
         <div class="pf-kpi-card">
-          <span class="pf-kpi-label">总训练记录</span>
+          <span class="pf-kpi-label">L1 训练记录</span>
           <span class="pf-kpi-value">${s.totalAttempts ?? 0}</span>
           <span class="pf-kpi-sub">常规 ${s.scoredAttempts ?? 0} · 实验 ${s.experimentAttempts ?? 0}</span>
         </div>
@@ -1013,15 +1981,27 @@
           <span class="pf-kpi-sub">实验模式不计入均分</span>
         </div>
         <div class="pf-kpi-card">
-          <span class="pf-kpi-label">已练科目数</span>
+          <span class="pf-kpi-label">L1 已练科目</span>
           <span class="pf-kpi-value">${s.distinctMissions ?? 0} / 15</span>
-          <span class="pf-kpi-sub">累计规划 ${escapeHtml(formatDuration(s.totalPlanningSec))}</span>
+          <span class="pf-kpi-sub">全套 18 科目 · L2/L3 与巡视见上方标签</span>
         </div>
       </div>
 
+      ${
+        selectedStudentObj
+          ? `<div class="pf-info-box pf-between-row">
+              <span>当前查看学员 <strong>${escapeHtml(selectedStudentObj.displayName)}</strong> (${escapeHtml(selectedStudentObj.username)})</span>
+              <div class="pf-actions">
+                <button type="button" id="pfRecStudentProgress" class="pf-btn pf-btn-sm pf-btn-primary">18 科目学习进度</button>
+                <button type="button" id="pfRecStudentHistory" class="pf-btn pf-btn-sm">L2/L3 与巡视历史</button>
+              </div>
+            </div>`
+          : ''
+      }
+
       <div class="pf-card">
         <div class="pf-card-head">
-          <span class="pf-card-title">分科目训练分布</span>
+          <span class="pf-card-title">L1 分科目训练分布</span>
           <button type="button" id="pfToggleMissionGrid" class="pf-btn pf-btn-sm pf-btn-ghost">${store.showMissionBreakdown ? '收起分布' : '展开分布'}</button>
         </div>
         <div id="pfMissionGridWrap" class="${store.showMissionBreakdown ? '' : 'hidden'}">
@@ -1031,42 +2011,43 @@
 
       <div class="pf-card">
         <div class="pf-card-head">
-          <span class="pf-card-title">训练记录检索与导出</span>
+          <span class="pf-card-title">${isInstr ? '训练记录检索、评语与导出' : '全部 L1 训练记录'}</span>
           <div class="pf-actions">
-            <button type="button" id="pfRecResetFilters" class="pf-btn pf-btn-sm pf-btn-ghost">清空筛选</button>
+            ${!isInstr ? `<button type="button" id="pfToggleRecFilters" class="pf-btn pf-btn-sm pf-btn-ghost">${showFilters ? '收起筛选' : '筛选与搜索'}</button>` : ''}
+            ${filteredActive ? `<button type="button" id="pfRecResetFilters" class="pf-btn pf-btn-sm pf-btn-ghost">清除筛选</button>` : ''}
             <a id="pfRecExportCsv" class="pf-btn pf-btn-sm" href="/api/records/export.csv?${escapeHtml(buildRecordsQueryString(false))}" download="perigee-training-records.csv">导出 CSV</a>
           </div>
         </div>
-        <div class="pf-filters">
-          <input id="pfRecQ" class="pf-input" value="${escapeHtml(q.q)}" placeholder="搜索姓名/账号/题号/笔记/评语" style="min-width:200px;flex:1;" />
+        <div id="pfRecFiltersBox" class="pf-filters ${showFilters ? '' : 'hidden'}">
+          <input id="pfRecQ" class="pf-input" value="${escapeHtml(q.q)}" placeholder="搜索姓名/账号/题号/科目/笔记/评语" style="min-width:180px;flex:1;" />
           ${instrFilters}
-          <select id="pfRecMode" class="pf-select">
+          <select id="pfRecMode" class="pf-select" aria-label="筛选模式">
             <option value="">全部模式</option>
             <option value="lesson" ${q.mode === 'lesson' ? 'selected' : ''}>引导课程</option>
             <option value="practice" ${q.mode === 'practice' ? 'selected' : ''}>自由实训</option>
           </select>
-          <select id="pfRecScenario" class="pf-select">
+          <select id="pfRecScenario" class="pf-select" aria-label="筛选科目">
             <option value="">全部科目</option>
             ${scenarioOptions}
           </select>
-          <select id="pfRecDiff" class="pf-select">
+          <select id="pfRecDiff" class="pf-select" aria-label="筛选难度">
             <option value="">全部难度</option>
-            <option value="easy" ${q.difficulty === 'easy' ? 'selected' : ''}>入门</option>
-            <option value="medium" ${q.difficulty === 'medium' ? 'selected' : ''}>标准</option>
-            <option value="hard" ${q.difficulty === 'hard' ? 'selected' : ''}>挑战</option>
+            <option value="easy" ${q.difficulty === 'easy' ? 'selected' : ''}>简单</option>
+            <option value="medium" ${q.difficulty === 'medium' ? 'selected' : ''}>中等</option>
+            <option value="hard" ${q.difficulty === 'hard' ? 'selected' : ''}>困难</option>
           </select>
-          <select id="pfRecPassed" class="pf-select">
+          <select id="pfRecPassed" class="pf-select" aria-label="筛选结果">
             <option value="">全部结果</option>
             <option value="1" ${q.passed === '1' ? 'selected' : ''}>达标</option>
             <option value="0" ${q.passed === '0' ? 'selected' : ''}>未达标</option>
           </select>
-          <select id="pfRecExp" class="pf-select">
+          <select id="pfRecExp" class="pf-select" aria-label="筛选实验模式">
             <option value="">常规+实验</option>
             <option value="0" ${q.experiment === '0' ? 'selected' : ''}>仅常规实训</option>
             <option value="1" ${q.experiment === '1' ? 'selected' : ''}>仅实验模式</option>
           </select>
-          <input id="pfRecFrom" type="date" class="pf-input" value="${escapeHtml(q.dateFrom)}" title="开始日期" />
-          <input id="pfRecTo" type="date" class="pf-input" value="${escapeHtml(q.dateTo)}" title="结束日期" />
+          <input id="pfRecFrom" type="date" class="pf-input" value="${escapeHtml(q.dateFrom)}" title="开始日期" aria-label="开始日期" />
+          <input id="pfRecTo" type="date" class="pf-input" value="${escapeHtml(q.dateTo)}" title="结束日期" aria-label="结束日期" />
           <button type="button" id="pfRecApply" class="pf-btn pf-btn-primary pf-btn-sm">查询</button>
         </div>
 
@@ -1077,7 +2058,7 @@
                 <th>训练时间</th>
                 ${isInstr ? '<th>学员</th>' : ''}
                 <th>训练任务</th>
-                <th>结果与辅助标记</th>
+                <th>结果与标记</th>
                 <th>推进剂与耗时</th>
                 <th>操作</th>
               </tr>
@@ -1096,20 +2077,49 @@
       </div>
     `;
 
+    wireRecordsSubNav(bodyEl);
+
     bodyEl.querySelector('#pfToggleMissionGrid').onclick = () => {
       store.showMissionBreakdown = !store.showMissionBreakdown;
       bodyEl.querySelector('#pfMissionGridWrap').classList.toggle('hidden', !store.showMissionBreakdown);
       bodyEl.querySelector('#pfToggleMissionGrid').textContent = store.showMissionBreakdown ? '收起分布' : '展开分布';
     };
 
+    const toggleFilterBtn = bodyEl.querySelector('#pfToggleRecFilters');
+    if (toggleFilterBtn) {
+      toggleFilterBtn.onclick = () => {
+        store.recordsFilterExpanded = !store.recordsFilterExpanded;
+        bodyEl.querySelector('#pfRecFiltersBox').classList.toggle('hidden', !store.recordsFilterExpanded);
+        toggleFilterBtn.textContent = store.recordsFilterExpanded ? '收起筛选' : '筛选与搜索';
+      };
+    }
+
+    const stuProgBtn = bodyEl.querySelector('#pfRecStudentProgress');
+    if (stuProgBtn && selectedStudentObj) stuProgBtn.onclick = () => openStudentProgressModal(selectedStudentObj);
+    const stuHistBtn = bodyEl.querySelector('#pfRecStudentHistory');
+    if (stuHistBtn && selectedStudentObj) {
+      stuHistBtn.onclick = async () => {
+        store.trainingHistoryUserId = String(selectedStudentObj.id);
+        store.recordsSubTab = 'history';
+        await fetchAndRenderRecordsTab(bodyEl);
+      };
+    }
+
     const applyFilters = async () => {
-      q.q = bodyEl.querySelector('#pfRecQ').value.trim();
+      const rawQ = bodyEl.querySelector('#pfRecQ').value.trim();
+      const selScenario = bodyEl.querySelector('#pfRecScenario').value;
+      if (rawQ && !selScenario && SUBJECT_ALIAS_TO_ID[rawQ]) {
+        q.q = '';
+        q.scenarioType = SUBJECT_ALIAS_TO_ID[rawQ];
+      } else {
+        q.q = rawQ;
+        q.scenarioType = selScenario;
+      }
       if (isInstr) {
         q.classGroup = bodyEl.querySelector('#pfRecClass').value;
         q.userId = bodyEl.querySelector('#pfRecUser').value;
       }
       q.mode = bodyEl.querySelector('#pfRecMode').value;
-      q.scenarioType = bodyEl.querySelector('#pfRecScenario').value;
       q.difficulty = bodyEl.querySelector('#pfRecDiff').value;
       q.passed = bodyEl.querySelector('#pfRecPassed').value;
       q.experiment = bodyEl.querySelector('#pfRecExp').value;
@@ -1119,11 +2129,7 @@
       await fetchAndRenderRecordsTab(bodyEl);
     };
 
-    bodyEl.querySelector('#pfRecApply').onclick = applyFilters;
-    bodyEl.querySelector('#pfRecQ').addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') applyFilters();
-    });
-    bodyEl.querySelector('#pfRecResetFilters').onclick = async () => {
+    const resetFilters = async () => {
       Object.assign(store.recordsQuery, {
         q: '',
         userId: '',
@@ -1139,6 +2145,24 @@
       });
       await fetchAndRenderRecordsTab(bodyEl);
     };
+
+    bodyEl.querySelector('#pfRecApply').onclick = applyFilters;
+    bodyEl.querySelector('#pfRecQ').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') applyFilters();
+    });
+    const resetBtn = bodyEl.querySelector('#pfRecResetFilters');
+    if (resetBtn) resetBtn.onclick = resetFilters;
+    const emptyClear = bodyEl.querySelector('#pfEmptyClearFilters');
+    if (emptyClear) emptyClear.onclick = resetFilters;
+    const emptyStart = bodyEl.querySelector('#pfEmptyStartLesson');
+    if (emptyStart) {
+      emptyStart.onclick = () => {
+        closeOverlay();
+        if (window.Train?.start) window.Train.start('lesson', 'L1', 'easy', 'guided');
+        else document.getElementById('btnModeLesson')?.click();
+      };
+    }
+
     bodyEl.querySelector('#pfRecPrev').onclick = async () => {
       if (q.page > 1) {
         q.page -= 1;
@@ -1153,7 +2177,7 @@
     };
 
     bodyEl.querySelectorAll('[data-rec-replay]').forEach((btn) => {
-      btn.onclick = () => openReplayById(Number(btn.dataset.recReplay));
+      btn.onclick = () => openReplayById(Number(btn.dataset.recReplay), { returnToRecords: true });
     });
     bodyEl.querySelectorAll('[data-rec-detail]').forEach((btn) => {
       btn.onclick = () => openRecordDetailModal(Number(btn.dataset.recDetail));
@@ -1173,6 +2197,7 @@
       const isOwner = r.userId === store.user?.id;
       const isInstr = store.user?.role === 'instructor';
       const snap = r.resultSnapshot || {};
+      const readableBurns = formatBurnsReadable(r.burns);
       const constraintsHtml = (snap.constraints || []).length
         ? (snap.constraints || [])
             .map(
@@ -1187,9 +2212,10 @@
             .join('')
         : `<tr><td colspan="4" class="pf-kpi-sub">无归档约束明细</td></tr>`;
 
+      const titleDisplay = formatRecordTitle(r);
       const modal = mountSubOverlay(`
         <div class="pf-modal-head">
-          <div class="pf-modal-title">训练记录详情 #${r.id} · ${escapeHtml(r.scenarioName)}</div>
+          <div class="pf-modal-title">复盘详情 #${r.id} · ${escapeHtml(titleDisplay)}</div>
           <button type="button" id="pfSubClose" class="pf-btn pf-btn-sm pf-btn-ghost">关闭</button>
         </div>
         <div class="pf-modal-body">
@@ -1201,8 +2227,8 @@
             </div>
             <div class="pf-kpi-card">
               <span class="pf-kpi-label">任务定义</span>
-              <strong style="font-size:15px;">${escapeHtml(r.mode === 'lesson' ? `引导第${r.lessonStage || 1}步` : r.scenarioName)}${r.bodyName ? ` / ${escapeHtml(r.bodyName)}` : ''}</strong>
-              <span class="pf-kpi-sub">${escapeHtml(DIFF_LABELS[r.difficulty] || r.difficulty)} · ${escapeHtml(r.seed)} · ${escapeHtml(CTRL_LABELS[r.controlMode] || r.controlMode)}</span>
+              <strong style="font-size:15px;">${escapeHtml(titleDisplay)}</strong>
+              <span class="pf-kpi-sub">${escapeHtml(formatRecordMeta(r))}</span>
             </div>
             <div class="pf-kpi-card">
               <span class="pf-kpi-label">归档成绩</span>
@@ -1223,18 +2249,8 @@
           }
 
           <div class="pf-card">
-            <div class="pf-card-title">归档约束判分快照</div>
-            <div class="pf-table-wrap">
-              <table class="pf-table">
-                <thead><tr><th>约束项</th><th>目标门槛</th><th>实测/预测值</th><th>状态</th></tr></thead>
-                <tbody>${constraintsHtml}</tbody>
-              </table>
-            </div>
-          </div>
-
-          <div class="pf-card">
-            <div class="pf-card-title">机动方案参数快照（Burns JSON）</div>
-            <pre style="margin:0;padding:10px;border-radius:8px;background:rgba(0,0,0,0.22);overflow:auto;font-size:12px;font-family:var(--mono);">${escapeHtml(JSON.stringify(r.burns, null, 2))}</pre>
+            <div class="pf-card-title">机动方案摘要</div>
+            <ul class="pf-burn-list">${readableBurns.map((line) => `<li>${escapeHtml(line)}</li>`).join('')}</ul>
           </div>
 
           <div class="pf-form-grid">
@@ -1250,9 +2266,27 @@
             </div>
           </div>
 
-          <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-            <button type="button" id="pfDetCopy" class="pf-btn">复制回放直达链接</button>
-            <button type="button" id="pfDetReplay" class="pf-btn pf-btn-primary">进入三维训练回放</button>
+          <div class="pf-card">
+            <div class="pf-card-title">归档约束判分快照</div>
+            <div class="pf-table-wrap">
+              <table class="pf-table">
+                <thead><tr><th>约束项</th><th>目标门槛</th><th>实测/预测值</th><th>状态</th></tr></thead>
+                <tbody>${constraintsHtml}</tbody>
+              </table>
+            </div>
+          </div>
+
+          <details class="pf-details-card">
+            <summary>查看原始机动参数（Burns JSON）</summary>
+            <pre class="pf-code-pre">${escapeHtml(JSON.stringify(r.burns, null, 2))}</pre>
+          </details>
+        </div>
+        <div class="pf-modal-foot">
+          <span class="pf-foot-note">复制链接后，仅本人与教员登录后可查看此回放</span>
+          <div class="pf-actions">
+            <button type="button" id="pfDetCopy" class="pf-btn pf-btn-sm">复制回放链接</button>
+            <button type="button" id="pfDetFork" class="pf-btn pf-btn-sm">基于此方案重练</button>
+            <button type="button" id="pfDetReplay" class="pf-btn pf-btn-sm pf-btn-primary">进入三维回放</button>
           </div>
         </div>
       `);
@@ -1261,7 +2295,12 @@
       modal.querySelector('#pfDetCopy').onclick = () => copyReplayLink(r.id);
       modal.querySelector('#pfDetReplay').onclick = () => {
         closeSubOverlay();
-        enterReplayWithRecord(r);
+        enterReplayWithRecord(r, { returnToRecords: store.modalOpen && store.modalTab === 'records' });
+      };
+      modal.querySelector('#pfDetFork').onclick = () => {
+        closeSubOverlay();
+        enterReplayWithRecord(r, { returnToRecords: false });
+        forkReplayToTraining();
       };
 
       const saveNoteBtn = modal.querySelector('#pfSaveLearnerNote');
@@ -1483,7 +2522,7 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Tab 3: Instructor Admin (Users & System Settings)
+  // Tab 3: Instructor Teaching Management & Student Progress
   // ---------------------------------------------------------------------------
   async function fetchAndRenderAdminTab(bodyEl) {
     const aq = store.adminQuery;
@@ -1493,12 +2532,14 @@
     if (aq.role) sp.set('role', aq.role);
     if (aq.status) sp.set('status', aq.status);
 
-    const [usersRes, settingsRes] = await Promise.all([
+    const [usersRes, settingsRes, statsRes] = await Promise.all([
       apiFetch(`/api/admin/users?${sp.toString()}`),
       apiFetch('/api/admin/settings'),
+      apiFetch('/api/stats/summary').catch(() => null),
     ]);
     store.adminData = usersRes;
     store.allowSelfRegister = settingsRes.allowSelfRegister;
+    store.adminStatsData = statsRes;
     renderAdminTabContent(bodyEl);
   }
 
@@ -1507,6 +2548,8 @@
     const items = store.adminData?.items || [];
     const classes = store.adminData?.classGroups || [];
     const dbInfo = store.adminData?.dbInfo || {};
+    const overall = store.adminStatsData || {};
+    const learnerCount = items.filter((u) => u.role === 'learner').length;
 
     const rowsHtml = items.length
       ? items
@@ -1520,9 +2563,7 @@
               u.status === 'active'
                 ? `<span class="pf-chip pass">启用</span>`
                 : `<span class="pf-chip disabled">已停用</span>`;
-            const pwdChip = u.mustChangePassword
-              ? `<span class="pf-chip warn">待改密</span>`
-              : '';
+            const pwdChip = u.mustChangePassword ? `<span class="pf-chip warn">待改密</span>` : '';
             const passText =
               u.passRate !== null && u.passRate !== undefined
                 ? `${u.passCount}/${u.scoredCount} (${u.passRate}%)`
@@ -1536,7 +2577,7 @@
                 </td>
                 <td>${escapeHtml(u.classGroup || '未分班')}</td>
                 <td>
-                  <div>共 ${u.recordCount} 次</div>
+                  <div>L1 记录 ${u.recordCount} 次</div>
                   <div class="pf-kpi-sub">常规达标 ${escapeHtml(passText)}</div>
                 </td>
                 <td>
@@ -1545,13 +2586,15 @@
                 </td>
                 <td>
                   <div class="pf-actions">
-                    <button type="button" class="pf-btn pf-btn-sm pf-btn-primary" data-adm-records="${u.id}">看记录</button>
+                    <button type="button" class="pf-btn pf-btn-sm pf-btn-primary" data-adm-progress="${u.id}">学习进度</button>
+                    <button type="button" class="pf-btn pf-btn-sm" data-adm-records="${u.id}">看记录</button>
                     <button type="button" class="pf-btn pf-btn-sm" data-adm-edit="${u.id}">编辑</button>
                     <button type="button" class="pf-btn pf-btn-sm" data-adm-resetpw="${u.id}">重置密码</button>
                     ${
                       isSelf
                         ? ''
-                        : `<button type="button" class="pf-btn pf-btn-sm" data-adm-toggle="${u.id}">${u.status === 'active' ? '停用' : '启用'}</button>
+                        : `<span class="pf-actions-sep" aria-hidden="true"></span>
+                           <button type="button" class="pf-btn pf-btn-sm" data-adm-toggle="${u.id}">${u.status === 'active' ? '停用' : '启用'}</button>
                            <button type="button" class="pf-btn pf-btn-sm pf-btn-danger" data-adm-del="${u.id}">删除</button>`
                     }
                   </div>
@@ -1560,43 +2603,55 @@
             `;
           })
           .join('')
-      : `<tr><td colspan="5" style="text-align:center;padding:22px;color:#8aa0b8;">暂无符合条件的账号</td></tr>`;
+      : `<tr><td colspan="5" class="pf-empty-cell">暂无符合条件的账号</td></tr>`;
 
     bodyEl.innerHTML = `
-      <div class="pf-card">
-        <div class="pf-card-head">
-          <div>
-            <div class="pf-card-title">系统注册策略与 SQLite 数据备份信息</div>
-            <div class="pf-kpi-sub">数据库路径：<code>${escapeHtml(dbInfo.dbPath || 'data/perigee.db')}</code> · 大小 ${escapeHtml(formatBytes(dbInfo.sizeBytes))} · 账号 ${dbInfo.userCount ?? 0} 个 · 记录 ${dbInfo.recordCount ?? 0} 条（整库备份可直接复制该 .db 文件）</div>
+      <div class="pf-workflow-grid">
+        <div class="pf-workflow-card">
+          <div class="pf-workflow-step">01 · 建班与导入</div>
+          <div class="pf-workflow-metric">${classes.length} 个班级 · ${learnerCount} 名学员</div>
+          <div class="pf-actions">
+            <button type="button" id="pfAdmNewUser" class="pf-btn pf-btn-sm pf-btn-primary">+ 新建账号</button>
+            <button type="button" id="pfAdmBulkUser" class="pf-btn pf-btn-sm">批量导入学员</button>
           </div>
-          <label class="pf-toggle-label">
-            <input id="pfToggleSelfReg" type="checkbox" ${store.allowSelfRegister ? 'checked' : ''} />
-            <span>允许学员前台自助注册</span>
-          </label>
+        </div>
+        <div class="pf-workflow-card">
+          <div class="pf-workflow-step">02 · 查成绩与进度</div>
+          <div class="pf-workflow-metric">L1 记录 ${overall.totalAttempts ?? dbInfo.recordCount ?? 0} 条${overall.passRate != null ? ` · 达标率 ${overall.passRate}%` : ''}</div>
+          <div class="pf-actions">
+            <button type="button" id="pfAdmGoRecords" class="pf-btn pf-btn-sm">查看全部成绩</button>
+            <button type="button" id="pfAdmGoHistory" class="pf-btn pf-btn-sm">L2/L3 与巡视历史</button>
+          </div>
+        </div>
+        <div class="pf-workflow-card">
+          <div class="pf-workflow-step">03 · 复盘与写评语</div>
+          <div class="pf-workflow-metric">支持三维回放、约束对照与逐条点评</div>
+          <div class="pf-actions">
+            <button type="button" id="pfAdmGoComment" class="pf-btn pf-btn-sm pf-btn-primary">去查阅并写评语</button>
+          </div>
         </div>
       </div>
 
       <div class="pf-card">
         <div class="pf-card-head">
-          <span class="pf-card-title">学员与教员账号管理</span>
-          <div class="pf-actions">
-            <button type="button" id="pfAdmNewUser" class="pf-btn pf-btn-sm pf-btn-primary">+ 新建账号</button>
-            <button type="button" id="pfAdmBulkUser" class="pf-btn pf-btn-sm">批量创建学员</button>
+          <div>
+            <span class="pf-card-title">学员与教员名单</span>
+            <span class="pf-kpi-sub" style="margin-left:8px;">点击「学习进度」可查看 18 科目掌握状态与 L2/L3、巡视历史</span>
           </div>
         </div>
         <div class="pf-filters">
-          <input id="pfAdmQ" class="pf-input" value="${escapeHtml(aq.q)}" placeholder="搜索账号/姓名/学号/班级" style="min-width:190px;flex:1;" />
-          <select id="pfAdmClass" class="pf-select">
+          <input id="pfAdmQ" class="pf-input" value="${escapeHtml(aq.q)}" placeholder="搜索账号/姓名/学号/班级" style="min-width:180px;flex:1;" />
+          <select id="pfAdmClass" class="pf-select" aria-label="筛选班级">
             <option value="">全部班级</option>
             <option value="__NONE__" ${aq.classGroup === '__NONE__' ? 'selected' : ''}>未分班</option>
             ${classes.map((c) => `<option value="${escapeHtml(c)}" ${aq.classGroup === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}
           </select>
-          <select id="pfAdmRole" class="pf-select">
+          <select id="pfAdmRole" class="pf-select" aria-label="筛选角色">
             <option value="">全部角色</option>
             <option value="learner" ${aq.role === 'learner' ? 'selected' : ''}>学员</option>
             <option value="instructor" ${aq.role === 'instructor' ? 'selected' : ''}>教员</option>
           </select>
-          <select id="pfAdmStatus" class="pf-select">
+          <select id="pfAdmStatus" class="pf-select" aria-label="筛选状态">
             <option value="">全部状态</option>
             <option value="active" ${aq.status === 'active' ? 'selected' : ''}>启用</option>
             <option value="disabled" ${aq.status === 'disabled' ? 'selected' : ''}>已停用</option>
@@ -1610,7 +2665,7 @@
               <tr>
                 <th>账号与身份</th>
                 <th>班级 / 分组</th>
-                <th>训练情况</th>
+                <th>L1 训练概况</th>
                 <th>最近活跃</th>
                 <th>管理操作</th>
               </tr>
@@ -1619,6 +2674,26 @@
           </table>
         </div>
       </div>
+
+      <details class="pf-details-card">
+        <summary>系统设置与数据备份（自助注册策略：${store.allowSelfRegister ? '已开启' : '已关闭'}）</summary>
+        <div class="pf-sys-settings-body">
+          <div class="pf-card-head">
+            <div>
+              <div class="pf-card-title">学员前台自助注册策略</div>
+              <div class="pf-kpi-sub">关闭后，登录窗口将隐藏注册页并提示学员联系教员统一开通账号。</div>
+            </div>
+            <label class="pf-toggle-label">
+              <input id="pfToggleSelfReg" type="checkbox" ${store.allowSelfRegister ? 'checked' : ''} />
+              <span>允许学员前台自助注册</span>
+            </label>
+          </div>
+          <div class="pf-info-box">
+            <strong>SQLite 数据存储与备份</strong><br />
+            数据库路径：<code>${escapeHtml(dbInfo.dbPath || 'data/perigee.db')}</code> · 大小 ${escapeHtml(formatBytes(dbInfo.sizeBytes))} · 账号 ${dbInfo.userCount ?? 0} 个 · L1 记录 ${dbInfo.recordCount ?? 0} 条（整库备份可直接复制该 .db 文件）
+          </div>
+        </div>
+      </details>
     `;
 
     bodyEl.querySelector('#pfToggleSelfReg').onchange = async (e) => {
@@ -1629,10 +2704,28 @@
         });
         store.allowSelfRegister = res.allowSelfRegister;
         toast(res.allowSelfRegister ? '已开启学员自助注册' : '已关闭学员自助注册');
+        const summary = e.target.closest('details')?.querySelector('summary');
+        if (summary) {
+          summary.textContent = `系统设置与数据备份（自助注册策略：${store.allowSelfRegister ? '已开启' : '已关闭'}）`;
+        }
       } catch (err) {
         e.target.checked = store.allowSelfRegister;
         toast(err.message);
       }
+    };
+
+    const switchToRecordsTab = async (subTab = 'l1', userId = '') => {
+      store.recordsSubTab = subTab;
+      store.recordsQuery.userId = userId;
+      if (userId) store.trainingHistoryUserId = String(userId);
+      store.recordsQuery.page = 1;
+      store.modalTab = 'records';
+      const tEl = document.querySelector('#pfShellTitleText');
+      if (tEl) tEl.textContent = '近地点 · 实训档案与个人中心';
+      document.querySelectorAll('[data-pf-tab]').forEach((b) => {
+        b.setAttribute('aria-selected', String(b.dataset.pfTab === 'records'));
+      });
+      await loadActiveTabData();
     };
 
     const runSearch = async () => {
@@ -1649,17 +2742,16 @@
     });
     bodyEl.querySelector('#pfAdmNewUser').onclick = () => openUserEditorModal(null);
     bodyEl.querySelector('#pfAdmBulkUser').onclick = () => openBulkUsersModal();
+    bodyEl.querySelector('#pfAdmGoRecords').onclick = () => switchToRecordsTab('l1', '');
+    bodyEl.querySelector('#pfAdmGoHistory').onclick = () => switchToRecordsTab('history', '');
+    bodyEl.querySelector('#pfAdmGoComment').onclick = () => switchToRecordsTab('l1', '');
 
+    bodyEl.querySelectorAll('[data-adm-progress]').forEach((btn) => {
+      const target = items.find((x) => x.id === Number(btn.dataset.admProgress));
+      btn.onclick = () => openStudentProgressModal(target);
+    });
     bodyEl.querySelectorAll('[data-adm-records]').forEach((btn) => {
-      btn.onclick = async () => {
-        store.recordsQuery.userId = btn.dataset.admRecords;
-        store.recordsQuery.page = 1;
-        store.modalTab = 'records';
-        document.querySelectorAll('[data-pf-tab]').forEach((b) => {
-          b.setAttribute('aria-selected', String(b.dataset.pfTab === 'records'));
-        });
-        await loadActiveTabData();
-      };
+      btn.onclick = () => switchToRecordsTab('l1', btn.dataset.admRecords);
     });
 
     bodyEl.querySelectorAll('[data-adm-edit]').forEach((btn) => {
@@ -1691,6 +2783,209 @@
       const target = items.find((x) => x.id === Number(btn.dataset.admDel));
       btn.onclick = () => openDeleteUserModal(target);
     });
+  }
+
+  async function openStudentProgressModal(user) {
+    if (!user) return;
+    let activeSubTab = 'progress';
+    let statusFilter = '';
+    let histLevelFilter = '';
+    let progressList = [];
+    let historyList = [];
+    let progressErr = '';
+    let historyErr = '';
+
+    const sub = mountSubOverlay(
+      `
+      <div class="pf-modal-head">
+        <div class="pf-modal-title">学员实训进度 · ${escapeHtml(user.displayName)} (${escapeHtml(user.username)})</div>
+        <button type="button" id="pfSubClose" class="pf-btn pf-btn-sm pf-btn-ghost">关闭</button>
+      </div>
+      <div id="pfStuProgBody" class="pf-modal-body">
+        <div class="pf-info-box">正在加载学习进度与实训历史…</div>
+      </div>
+    `,
+      { sizeClass: 'pf-modal-lg' }
+    );
+    sub.querySelector('#pfSubClose').onclick = closeSubOverlay;
+
+    const [progRes, histRes] = await Promise.allSettled([
+      apiFetch(`/api/training/progress?userId=${encodeURIComponent(String(user.id))}`),
+      apiFetch(`/api/training/history?userId=${encodeURIComponent(String(user.id))}`),
+    ]);
+    if (progRes.status === 'fulfilled') {
+      progressList = Array.isArray(progRes.value?.progress) ? progRes.value.progress : [];
+    } else {
+      progressErr = progRes.reason?.message || '无法读取学习进度';
+    }
+    if (histRes.status === 'fulfilled') {
+      historyList = Array.isArray(histRes.value?.records) ? histRes.value.records : [];
+    } else {
+      historyErr = histRes.reason?.message || '无法读取 L2/L3 与巡视历史';
+    }
+
+    const catalog = getCatalogSubjects();
+    const progressMap = new Map(progressList.map((item) => [`${item.id}::${item.level}`, item]));
+    const allSlots = [];
+    for (const subj of catalog) {
+      const levels = Array.isArray(subj.levels) && subj.levels.length ? subj.levels : ['L1'];
+      for (const lvl of levels) {
+        const hit = progressMap.get(`${subj.id}::${lvl}`);
+        allSlots.push({
+          id: subj.id,
+          name: subj.name || getSubjectName(subj.id),
+          group: subj.group || '实训科目',
+          level: lvl,
+          status: hit ? Number(hit.status) || 0 : 0,
+          updatedAt: hit?.updatedAt || null,
+        });
+      }
+    }
+    for (const item of progressList) {
+      if (!allSlots.some((s) => s.id === item.id && s.level === item.level)) {
+        allSlots.push({
+          id: item.id,
+          name: getSubjectName(item.id, item.id),
+          group: '其他科目',
+          level: item.level,
+          status: Number(item.status) || 0,
+          updatedAt: item.updatedAt || null,
+        });
+      }
+    }
+
+    const counts = { 0: 0, 1: 0, 2: 0, 3: 0 };
+    for (const slot of allSlots) counts[slot.status] = (counts[slot.status] || 0) + 1;
+
+    const statusChipHtml = (st) =>
+      st === 3
+        ? '<span class="pf-chip pass">已掌握</span>'
+        : st === 2
+          ? '<span class="pf-chip pf-chip-learned">已学会</span>'
+          : st === 1
+            ? '<span class="pf-chip warn">学习中</span>'
+            : '<span class="pf-chip disabled">未学习</span>';
+
+    function renderBody() {
+      const container = sub.querySelector('#pfStuProgBody');
+      if (!container) return;
+      const subTabsHtml = `
+        <div class="pf-subnav" role="tablist">
+          <button type="button" class="pf-subnav-btn" data-sp-tab="progress" aria-selected="${activeSubTab === 'progress'}">18 科目学习进度（${counts[3] + counts[2] + counts[1]}/${allSlots.length}）</button>
+          <button type="button" class="pf-subnav-btn" data-sp-tab="history" aria-selected="${activeSubTab === 'history'}">L2/L3 与月面巡视历史（${historyList.length}）</button>
+        </div>
+      `;
+
+      if (activeSubTab === 'progress') {
+        const shownSlots =
+          statusFilter === ''
+            ? allSlots
+            : allSlots.filter((s) => String(s.status) === String(statusFilter));
+        const rows = shownSlots.length
+          ? shownSlots
+              .map(
+                (s) => `
+              <tr>
+                <td><span class="pf-kpi-sub">${escapeHtml(s.group)}</span></td>
+                <td><strong>${escapeHtml(s.name)}</strong></td>
+                <td><span class="pf-chip">${escapeHtml(getLevelLabel(s.level))}</span></td>
+                <td>${statusChipHtml(s.status)}</td>
+                <td>${escapeHtml(formatDateTime(s.updatedAt))}</td>
+              </tr>`
+              )
+              .join('')
+          : `<tr><td colspan="5" class="pf-empty-cell">${progressErr ? escapeHtml(progressErr) : '该状态下暂无科目'}</td></tr>`;
+
+        container.innerHTML = `
+          ${subTabsHtml}
+          <div class="pf-kpi-grid">
+            <div class="pf-kpi-card"><span class="pf-kpi-label">已掌握</span><span class="pf-kpi-value">${counts[3]}</span><span class="pf-kpi-sub">独立达标且未用具体建议/答案</span></div>
+            <div class="pf-kpi-card"><span class="pf-kpi-label">已学会</span><span class="pf-kpi-value">${counts[2]}</span><span class="pf-kpi-sub">已完成引导练习</span></div>
+            <div class="pf-kpi-card"><span class="pf-kpi-label">学习中</span><span class="pf-kpi-value">${counts[1]}</span><span class="pf-kpi-sub">已开始训练</span></div>
+            <div class="pf-kpi-card"><span class="pf-kpi-label">未学习</span><span class="pf-kpi-value">${counts[0]}</span><span class="pf-kpi-sub">共 ${catalog.length} 科目 · ${allSlots.length} 个层级</span></div>
+          </div>
+          ${progressErr ? `<div class="pf-error" role="alert">${escapeHtml(progressErr)}</div>` : ''}
+          <div class="pf-card">
+            <div class="pf-card-head">
+              <span class="pf-card-title">分科目层级学习状态</span>
+              <select id="pfSpStatusFilter" class="pf-select" aria-label="按学习状态筛选">
+                <option value="">全部状态</option>
+                <option value="3" ${statusFilter === '3' ? 'selected' : ''}>仅看已掌握</option>
+                <option value="2" ${statusFilter === '2' ? 'selected' : ''}>仅看已学会</option>
+                <option value="1" ${statusFilter === '1' ? 'selected' : ''}>仅看学习中</option>
+                <option value="0" ${statusFilter === '0' ? 'selected' : ''}>仅看未学习</option>
+              </select>
+            </div>
+            <div class="pf-table-wrap">
+              <table class="pf-table">
+                <thead><tr><th>阶段分组</th><th>科目名称</th><th>层级 / 模式</th><th>学习状态</th><th>最近更新</th></tr></thead>
+                <tbody>${rows}</tbody>
+              </table>
+            </div>
+          </div>
+        `;
+        container.querySelector('#pfSpStatusFilter').onchange = (e) => {
+          statusFilter = e.target.value;
+          renderBody();
+        };
+      } else {
+        const shownHist = historyList.filter((r) => {
+          if (!histLevelFilter) return true;
+          if (histLevelFilter === 'rover') return ['practice', 'remote'].includes(r.level) || r.id === 'rover';
+          return r.level === histLevelFilter;
+        });
+        const hRows = shownHist.length
+          ? shownHist
+              .map((r) => {
+                const subj = getSubjectName(r.id, r.title);
+                const scoreStr = typeof r.score === 'number' && Number.isFinite(r.score) ? ` · ${r.score.toFixed(1)}分` : '';
+                return `
+                  <tr>
+                    <td>${escapeHtml(formatDateTime(r.updatedAt))}</td>
+                    <td><div><strong>${escapeHtml(r.title || subj)}</strong></div><div class="pf-kpi-sub">${escapeHtml(subj)} · ${escapeHtml(getLevelLabel(r.level))} · ${escapeHtml(getDiffLabel(r.difficulty))}</div></td>
+                    <td><span class="pf-chip ${r.passed ? 'pass' : 'fail'}">${r.passed ? '达标' : '未达标'}${escapeHtml(scoreStr)}</span></td>
+                    <td class="pf-wrap-cell">${escapeHtml(r.summary || '—')}</td>
+                  </tr>`;
+              })
+              .join('')
+          : `<tr><td colspan="4" class="pf-empty-cell">${historyErr ? escapeHtml(historyErr) : '暂无 L2/L3 规划或月面巡视实训历史'}</td></tr>`;
+
+        container.innerHTML = `
+          ${subTabsHtml}
+          ${historyErr ? `<div class="pf-error" role="alert">${escapeHtml(historyErr)}</div>` : ''}
+          <div class="pf-card">
+            <div class="pf-card-head">
+              <span class="pf-card-title">L2 / L3 规划与月面巡视实训历史</span>
+              <select id="pfSpHistLevel" class="pf-select" aria-label="按层级筛选">
+                <option value="">全部层级 / 模式</option>
+                <option value="L2" ${histLevelFilter === 'L2' ? 'selected' : ''}>L2 综合规划</option>
+                <option value="L3" ${histLevelFilter === 'L3' ? 'selected' : ''}>L3 自主决策</option>
+                <option value="rover" ${histLevelFilter === 'rover' ? 'selected' : ''}>月面巡视</option>
+              </select>
+            </div>
+            <div class="pf-table-wrap">
+              <table class="pf-table">
+                <thead><tr><th>结算时间</th><th>实训科目与层级</th><th>结果</th><th>任务摘要</th></tr></thead>
+                <tbody>${hRows}</tbody>
+              </table>
+            </div>
+          </div>
+        `;
+        container.querySelector('#pfSpHistLevel').onchange = (e) => {
+          histLevelFilter = e.target.value;
+          renderBody();
+        };
+      }
+
+      container.querySelectorAll('[data-sp-tab]').forEach((btn) => {
+        btn.onclick = () => {
+          activeSubTab = btn.dataset.spTab;
+          renderBody();
+        };
+      });
+    }
+
+    renderBody();
   }
 
   function openUserEditorModal(user) {
@@ -1810,20 +3105,66 @@
     };
   }
 
+  function parseBulkTextLines(rawText) {
+    const rawLines = String(rawText || '').split(/\r?\n/);
+    const existingSet = new Set(
+      (store.adminData?.items || []).map((u) => String(u.username || '').trim().toLowerCase())
+    );
+    const seenInBatch = new Set();
+    const parsed = [];
+
+    rawLines.forEach((raw, idx) => {
+      const trimmed = raw.trim();
+      if (!trimmed) return;
+      const cols = trimmed.split(/[,，\t]/).map((s) => s.trim());
+      const [username = '', displayName = '', classGroup = '', studentNo = '', password = ''] = cols;
+      const issues = [];
+      if (!username) issues.push('缺少账号');
+      else if (!/^[a-zA-Z0-9._-]{3,32}$/.test(username)) issues.push('账号需 3-32 位字母/数字/._-');
+      else {
+        const key = username.toLowerCase();
+        if (existingSet.has(key)) issues.push('账号已存在');
+        if (seenInBatch.has(key)) issues.push('与本批前文重名');
+        seenInBatch.add(key);
+      }
+      if (!displayName) issues.push('缺少姓名');
+      if (password && password.length < 6) issues.push('初始密码不足 6 位');
+      if (!password && cols.length >= 5) issues.push('缺少初始密码');
+      if (cols.length < 2) issues.push('列数不足（至少需账号、姓名）');
+
+      parsed.push({
+        line: idx + 1,
+        raw: trimmed,
+        username,
+        displayName,
+        classGroup,
+        studentNo,
+        password,
+        ok: issues.length === 0,
+        error: issues.join('；'),
+      });
+    });
+    return parsed;
+  }
+
   function openBulkUsersModal() {
     const sample = 'stu001,张航,轨道2401班,2024001,123456\nstu002,李天,轨道2401班,2024002,123456';
     const sub = mountSubOverlay(
       `
       <div class="pf-modal-head">
-        <div class="pf-modal-title">批量创建学员账号</div>
+        <div class="pf-modal-title">批量导入学员账号</div>
         <button type="button" id="pfSubClose" class="pf-btn pf-btn-sm pf-btn-ghost">关闭</button>
       </div>
       <div class="pf-modal-body">
-        <div class="pf-info-box">每行一名学员，支持英文逗号、中文逗号或制表符分隔，格式：<code>账号,姓名,班级,学号,初始密码</code>（初始密码至少 6 位，首次登录将强制改密）。</div>
+        <div class="pf-info-box">每行一名学员，支持英文逗号、中文逗号或制表符分隔，格式：<code>账号,姓名,班级,学号,初始密码</code>（初始密码至少 6 位，首次登录强制改密）。建议先点「预检名单」排查重名与格式问题。</div>
         <textarea id="pfBulkText" class="pf-textarea" style="min-height:150px;font-family:var(--mono);" placeholder="${escapeHtml(sample)}"></textarea>
-        <div id="pfBulkErr" class="pf-error hidden"></div>
+        <div id="pfBulkNotice" class="pf-info-box hidden"></div>
+        <div id="pfBulkErr" class="pf-error hidden" role="alert" aria-live="assertive"></div>
         <div id="pfBulkResult" class="hidden"></div>
-        <div style="display:flex;justify-content:flex-end;gap:8px;">
+      </div>
+      <div class="pf-modal-foot">
+        <button type="button" id="pfBulkPrecheck" class="pf-btn">预检名单</button>
+        <div class="pf-actions">
           <button type="button" id="pfBulkCancel" class="pf-btn pf-btn-ghost">关闭</button>
           <button type="button" id="pfBulkSubmit" class="pf-btn pf-btn-primary">开始批量导入</button>
         </div>
@@ -1832,20 +3173,85 @@
       { sizeClass: 'pf-modal-md' }
     );
 
+    const textArea = sub.querySelector('#pfBulkText');
+    const noticeBox = sub.querySelector('#pfBulkNotice');
+    const errBox = sub.querySelector('#pfBulkErr');
+    const resBox = sub.querySelector('#pfBulkResult');
+
     sub.querySelector('#pfSubClose').onclick = closeSubOverlay;
     sub.querySelector('#pfBulkCancel').onclick = closeSubOverlay;
+
+    function runPrecheck() {
+      clearFormError(errBox);
+      noticeBox.classList.add('hidden');
+      const parsed = parseBulkTextLines(textArea.value);
+      if (!parsed.length) {
+        resBox.classList.add('hidden');
+        return showFormError(errBox, '请先粘贴或输入至少一行学员名单', textArea);
+      }
+      const okCount = parsed.filter((r) => r.ok).length;
+      const badCount = parsed.length - okCount;
+      const rows = parsed
+        .map(
+          (r) => `
+          <tr>
+            <td>第 ${r.line} 行</td>
+            <td>${escapeHtml(r.username || '—')}</td>
+            <td>${escapeHtml(r.displayName || '—')}</td>
+            <td>${escapeHtml(r.classGroup || '—')}</td>
+            <td>${r.ok ? '<span class="pf-chip pass">预检通过</span>' : `<span class="pf-chip fail">${escapeHtml(r.error)}</span>`}</td>
+          </tr>`
+        )
+        .join('');
+      resBox.innerHTML = `
+        <div class="pf-info-box pf-between-row" style="margin-bottom:8px;">
+          <span>预检完成：共 ${parsed.length} 行，通过 <strong>${okCount}</strong> 行，待修正 <strong>${badCount}</strong> 行。</span>
+          ${badCount > 0 && okCount > 0 ? `<button type="button" id="pfBulkKeepValid" class="pf-btn pf-btn-sm">仅保留通过行</button>` : ''}
+        </div>
+        <div class="pf-table-wrap"><table class="pf-table"><thead><tr><th>行号</th><th>账号</th><th>姓名</th><th>班级</th><th>预检结果</th></tr></thead><tbody>${rows}</tbody></table></div>
+      `;
+      resBox.classList.remove('hidden');
+      const keepValid = resBox.querySelector('#pfBulkKeepValid');
+      if (keepValid) {
+        keepValid.onclick = () => {
+          textArea.value = parsed.filter((r) => r.ok).map((r) => r.raw).join('\n');
+          runPrecheck();
+          textArea.focus();
+        };
+      }
+    }
+
+    sub.querySelector('#pfBulkPrecheck').onclick = runPrecheck;
+
     sub.querySelector('#pfBulkSubmit').onclick = async () => {
-      const errBox = sub.querySelector('#pfBulkErr');
-      const resBox = sub.querySelector('#pfBulkResult');
-      errBox.classList.add('hidden');
-      resBox.classList.add('hidden');
-      const text = sub.querySelector('#pfBulkText').value;
+      clearFormError(errBox);
+      noticeBox.classList.add('hidden');
+      const rawText = textArea.value;
+      const rawLines = rawText.split(/\r?\n/);
+      const nonEmptyLines = rawLines
+        .map((raw, idx) => ({ line: idx + 1, raw: raw.trim() }))
+        .filter((x) => x.raw);
+      if (!nonEmptyLines.length) return showFormError(errBox, '请先输入要导入的学员名单', textArea);
+
+      const submitBtn = sub.querySelector('#pfBulkSubmit');
+      submitBtn.disabled = true;
+      submitBtn.textContent = '导入中…';
       try {
-        const res = await apiFetch('/api/admin/users/bulk', {
-          method: 'POST',
-          body: { text },
+        const res = await apiFetch('/api/admin/users/bulk', { method: 'POST', body: { text: rawText } });
+        const results = res.results || [];
+        const failedRawLines = [];
+        results.forEach((r, idx) => {
+          if (r.ok) return;
+          const byExactLine = rawLines[(Number(r.line) || 0) - 1]?.trim();
+          const byOrder = nonEmptyLines[idx]?.raw;
+          const picked =
+            byExactLine && (!r.username || byExactLine.includes(r.username))
+              ? byExactLine
+              : byOrder || byExactLine || '';
+          if (picked) failedRawLines.push(picked);
         });
-        const rows = (res.results || [])
+
+        const rows = results
           .map(
             (r) => `
           <tr>
@@ -1857,16 +3263,31 @@
           )
           .join('');
         resBox.innerHTML = `
-          <div class="pf-info-box" style="margin-bottom:8px;">导入完成：成功 ${res.createdCount} 人，失败 ${res.failedCount} 人。</div>
+          <div class="pf-info-box pf-between-row" style="margin-bottom:8px;">
+            <span>导入完成：成功 <strong>${res.createdCount}</strong> 人，失败 <strong>${res.failedCount}</strong> 人。</span>
+            ${failedRawLines.length ? `<button type="button" id="pfBulkEditFailed" class="pf-btn pf-btn-sm pf-btn-primary">仅编辑失败行并重试（${failedRawLines.length} 行）</button>` : ''}
+          </div>
           <div class="pf-table-wrap"><table class="pf-table"><thead><tr><th>行号</th><th>账号</th><th>姓名</th><th>结果</th></tr></thead><tbody>${rows}</tbody></table></div>
         `;
         resBox.classList.remove('hidden');
+
+        const editFailedBtn = resBox.querySelector('#pfBulkEditFailed');
+        if (editFailedBtn) {
+          editFailedBtn.onclick = () => {
+            textArea.value = failedRawLines.join('\n');
+            noticeBox.textContent = `已剔除 ${res.createdCount} 条已成功行，仅保留 ${failedRawLines.length} 条失败行。修正后点击「开始批量导入」即可重试，不会重复提交成功行。`;
+            noticeBox.classList.remove('hidden');
+            textArea.focus();
+          };
+        }
         if (res.createdCount > 0) {
           await fetchAndRenderAdminTab(document.getElementById('pfModalBody'));
         }
       } catch (err) {
-        errBox.textContent = err.message;
-        errBox.classList.remove('hidden');
+        showFormError(errBox, err.message);
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = '开始批量导入';
       }
     };
   }
@@ -1995,32 +3416,89 @@
   async function handleSimulationFinished(payload) {
     if (!payload || payload.replayMode) return;
     const fp = computeRunFingerprint(payload);
-    if (fp === store.lastArchivedFingerprint) {
-      return;
-    }
+    if (fp === store.lastArchivedFingerprint) return;
 
     const recordPayload = buildRecordPayloadFromEvent(payload);
 
     if (!store.authenticated || !store.user || store.user.mustChangePassword) {
       store.pendingGuestClaim = recordPayload;
+      store.saveState = {
+        status: 'guest',
+        fp,
+        payload: recordPayload,
+        error: '',
+        recordId: null,
+        dismissed: false,
+      };
+      renderGuestClaimBanner();
       return;
     }
 
+    store.savingInFlight = true;
+    store.saveState = {
+      status: 'saving',
+      fp,
+      payload: recordPayload,
+      error: '',
+      recordId: null,
+      dismissed: false,
+    };
+    renderGuestClaimBanner();
+
     try {
-      await apiFetch('/api/records', { method: 'POST', body: recordPayload });
+      const res = await submitRecordIdempotent(recordPayload);
       store.lastArchivedFingerprint = fp;
       store.pendingGuestClaim = null;
+      store.saveState = {
+        status: 'saved',
+        fp,
+        payload: recordPayload,
+        error: '',
+        recordId: res?.record?.id || null,
+        dismissed: false,
+      };
       toast('已自动保存本次训练记录');
     } catch (err) {
       if (err.code === 'UNAUTHORIZED') {
         store.authenticated = false;
         store.user = null;
         store.pendingGuestClaim = recordPayload;
+        store.saveState = {
+          status: 'expired',
+          fp,
+          payload: recordPayload,
+          error: '登录已过期，重新登录后可直接保存（自动去重）',
+          recordId: null,
+          dismissed: false,
+        };
         renderHeaderControls();
       } else {
+        store.saveState = {
+          status: 'failed',
+          fp,
+          payload: recordPayload,
+          error: err.message || '网络异常，请重试保存',
+          recordId: null,
+          dismissed: false,
+        };
         toast(`训练记录保存失败：${err.message}`);
       }
+    } finally {
+      store.savingInFlight = false;
+      renderGuestClaimBanner();
     }
+  }
+
+  function observeDebriefPanel() {
+    const debrief = document.getElementById('debriefPanel');
+    if (!debrief || debriefObserver) return;
+    debriefObserver = new MutationObserver(() => {
+      const notice = getActiveSaveNotice();
+      if (notice && !debrief.classList.contains('hidden') && !debrief.querySelector('#pfDebriefSaveBar')) {
+        renderDebriefSaveBar(notice);
+      }
+    });
+    debriefObserver.observe(debrief, { attributes: true, attributeFilter: ['class'], childList: true });
   }
 
   async function initPlatform() {
@@ -2033,6 +3511,7 @@
       store.usedPrincipleGuide = false;
       store.lastArchivedFingerprint = null;
       store.pendingGuestClaim = null;
+      store.saveState = null;
       renderGuestClaimBanner();
     });
 
@@ -2042,16 +3521,8 @@
     });
 
     bridge.on('simulationFinished', handleSimulationFinished);
-
-    window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') {
-        if (document.getElementById('platformSubOverlay')) {
-          closeSubOverlay();
-        } else if (document.getElementById('platformOverlay') && !store.user?.mustChangePassword) {
-          closeOverlay();
-        }
-      }
-    });
+    observeDebriefPanel();
+    window.addEventListener('keydown', handleDialogKeydown, true);
 
     try {
       const me = await apiFetch('/api/auth/me');
@@ -2078,6 +3549,11 @@
     }
 
     if (replayId) {
+      try {
+        window.Train?.hideHome?.();
+      } catch {
+        // ignore
+      }
       await openReplayById(replayId);
     }
   }

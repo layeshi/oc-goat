@@ -1,3 +1,4 @@
+import { trainingSync } from './training-sync.mjs';
 import { createAgentService } from './agent-service.mjs';
 import * as kernel from './agent-kernel.mjs';
 import {
@@ -45,7 +46,7 @@ function sendError(res, statusCode, code, message, extra = {}) {
   });
 }
 
-async function readJsonBody(req) {
+async function readJsonBody(req, limit = MAX_BODY_BYTES) {
   return new Promise((resolve, reject) => {
     const chunks = [];
     let total = 0;
@@ -54,13 +55,13 @@ async function readJsonBody(req) {
     req.on('data', (chunk) => {
       if (settled) return;
       total += chunk.length;
-      if (total > MAX_BODY_BYTES) {
+      if (total > limit) {
         settled = true;
         const err = new Error('请求体过大');
         err.statusCode = 413;
         err.code = 'PAYLOAD_TOO_LARGE';
         reject(err);
-        req.destroy();
+        req.resume();
         return;
       }
       chunks.push(chunk);
@@ -307,6 +308,7 @@ export function createApiHandler({ db, dbPath, rateLimiter }) {
     return true;
   }
 
+  const saves = trainingSync(db);
   const agents = createAgentService(db, kernel);
   async function handleApi(req, res, urlObj) {
     const method = (req.method || 'GET').toUpperCase();
@@ -316,6 +318,10 @@ export function createApiHandler({ db, dbPath, rateLimiter }) {
     try {
       if (pathname.startsWith('/api/agent/') || pathname.startsWith('/api/admin/agents/')) {
         return await agents(req, res, urlObj, session, readJsonBody, sendJson);
+      }
+      if (pathname.startsWith('/api/training/')) {
+        if (!requireAuth(req, res, session)) return;
+        return await saves(req,res,urlObj,session.user,readJsonBody,sendJson,sendError);
       }
       // 1. Health
       if (method === 'GET' && pathname === '/api/health') {
@@ -520,6 +526,15 @@ export function createApiHandler({ db, dbPath, rateLimiter }) {
         if (!requireAuth(req, res, session)) return;
         const body = await readJsonBody(req);
 
+        if (body.ownerId != null && body.ownerId !== session.user.id)
+          return sendError(res,409,'ACCOUNT_CHANGED','账号已切换，请回原账号继续保存');
+        const clientId=body.clientId;
+        if (clientId != null && (typeof clientId!=='string' || !/^[a-zA-Z0-9:_-]{1,120}$/.test(clientId)))
+          return sendError(res,400,'BAD_REQUEST','保存编号无效');
+        if (clientId) {
+          const previous=db.prepare('SELECT * FROM training_records WHERE user_id=? AND client_id=?').get(session.user.id,clientId);
+          if(previous) return sendJson(res,200,{record:serializeRecordDetail(previous)});
+        }
         const mode = body.mode;
         if (mode !== 'lesson' && mode !== 'practice') {
           return sendError(res, 400, 'BAD_REQUEST', '训练模式无效');
@@ -584,8 +599,8 @@ export function createApiHandler({ db, dbPath, rateLimiter }) {
               total_fuel_used, fuel_budget, total_dv_ms, sim_end_time, planning_duration_sec,
               used_reference_answer, used_principle_guide, is_experiment,
               diagnosis_title, diagnosis_summary, result_snapshot_json, kernel_version,
-              learner_note, created_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+              learner_note, created_at, client_id
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
           )
           .run(
             session.user.id,
@@ -616,7 +631,8 @@ export function createApiHandler({ db, dbPath, rateLimiter }) {
             snapshotJson,
             kernelVersion,
             learnerNote,
-            now
+            now,
+            clientId ?? null
           );
 
         db.prepare(`UPDATE users SET last_training_at = ?, updated_at = ? WHERE id = ?`).run(

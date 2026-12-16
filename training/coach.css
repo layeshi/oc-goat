@@ -1,0 +1,777 @@
+/* 近地点 · 分步教学引导与交互提示样式 (training/coach.css) */
+
+.tc-root {
+  --tc-bg: linear-gradient(180deg, rgba(11, 25, 42, 0.96), rgba(8, 18, 31, 0.98));
+  --tc-surface: rgba(15, 34, 56, 0.88);
+  --tc-surface-2: rgba(10, 22, 38, 0.92);
+  --tc-border: rgba(86, 229, 210, 0.34);
+  --tc-border-soft: rgba(120, 168, 210, 0.24);
+  --tc-text: #eaf5ff;
+  --tc-muted: #a6c3dd;
+  --tc-accent: #56e5d2;
+  --tc-accent-bg: rgba(86, 229, 210, 0.14);
+  --tc-accent-ink: #042423;
+  --tc-blue: #66c4ff;
+  --tc-gold: #ffd082;
+  --tc-gold-bg: rgba(255, 194, 120, 0.14);
+  --tc-gold-border: rgba(255, 194, 120, 0.42);
+  --tc-ok: #5be8be;
+  --tc-ok-bg: rgba(16, 185, 129, 0.18);
+  --tc-shadow: 0 8px 24px rgba(2, 8, 18, 0.42);
+  --tc-mono: "SF Mono", Menlo, Consolas, ui-monospace, monospace;
+
+  position: relative;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0 0 10px 0;
+  box-sizing: border-box;
+  font: 13px/1.55 "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  color: var(--tc-text);
+  z-index: 6;
+}
+
+.tc-root *,
+.tc-root *::before,
+.tc-root *::after {
+  box-sizing: border-box;
+}
+
+.tc-root[hidden] {
+  display: none !important;
+}
+
+/* 首页、沉浸视图与只读回放不展示，零遮挡 */
+body[data-train-home="1"] .tc-root,
+body[data-train-home="1"] .tc-target-tag,
+body[data-train-view="cinema"] .tc-root,
+body[data-train-view="cinema"] .tc-target-tag,
+body.cinema .tc-root,
+body.cinema .tc-target-tag,
+body[data-replay="true"] .tc-root,
+body[data-replay="true"] .tc-target-tag {
+  display: none !important;
+}
+
+/* 浅色主题 */
+:root[data-theme="light"] .tc-root {
+  --tc-bg: linear-gradient(180deg, #f8fbff, #eef5fc);
+  --tc-surface: #ffffff;
+  --tc-surface-2: #f1f6fc;
+  --tc-border: rgba(10, 138, 127, 0.36);
+  --tc-border-soft: #c9d8e8;
+  --tc-text: #0f2034;
+  --tc-muted: #455e78;
+  --tc-accent: #077b71;
+  --tc-accent-bg: rgba(10, 138, 127, 0.11);
+  --tc-accent-ink: #ffffff;
+  --tc-blue: #0d68b8;
+  --tc-gold: #8d5104;
+  --tc-gold-bg: #fff6e5;
+  --tc-gold-border: #e0b872;
+  --tc-ok: #087a5b;
+  --tc-ok-bg: #e3f7f0;
+  --tc-shadow: 0 4px 16px rgba(15, 32, 52, 0.1);
+}
+
+/* 原生 dialog (#orbitLab / #ce3) top layer 保持深蓝高对比 */
+#orbitLab .tc-root,
+#ce3 .tc-root {
+  --tc-bg: linear-gradient(180deg, #0d1d31, #091524);
+  --tc-surface: #11243b;
+  --tc-surface-2: #0b192a;
+  --tc-border: rgba(90, 234, 209, 0.38);
+  --tc-border-soft: rgba(128, 174, 214, 0.26);
+  --tc-text: #e6f3ff;
+  --tc-muted: #a6c3dc;
+  --tc-accent: #5aead1;
+  --tc-accent-bg: rgba(90, 234, 209, 0.14);
+  --tc-accent-ink: #042322;
+  --tc-blue: #70cbff;
+  --tc-gold: #ffd082;
+  --tc-gold-bg: rgba(255, 198, 118, 0.14);
+  --tc-gold-border: rgba(255, 198, 118, 0.42);
+  --tc-ok: #65ecc5;
+  --tc-ok-bg: rgba(16, 185, 129, 0.18);
+  --tc-shadow: 0 8px 22px rgba(0, 6, 16, 0.45);
+}
+
+#ce3 .panel > .tc-root {
+  order: -3;
+  flex: none;
+  margin: 0;
+  padding: 10px 14px;
+  border-bottom: 1px solid #2b3843;
+  background: #0d1825;
+}
+
+#orbitLab .ol-cols > section:first-child > .tc-root {
+  margin-bottom: 12px;
+}
+
+#consoleBay > .tc-root {
+  margin-bottom: 10px;
+}
+
+/* 紧凑收起条 */
+.tc-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 7px 10px;
+  border-radius: 9px;
+  background: var(--tc-bg);
+  border: 1px solid var(--tc-border);
+  box-shadow: var(--tc-shadow);
+}
+
+.tc-bar-info {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  flex: 1 1 130px;
+}
+
+.tc-dot-live {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex: none;
+  background: var(--tc-accent);
+  box-shadow: 0 0 8px var(--tc-accent);
+}
+
+.tc-bar-title {
+  font-weight: 650;
+  font-size: 12.5px;
+  color: var(--tc-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tc-bar-meta {
+  font: 600 11px/1.2 var(--tc-mono);
+  color: var(--tc-accent);
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: var(--tc-accent-bg);
+  flex: none;
+}
+
+.tc-bar-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+/* 主教学卡片 */
+.tc-card {
+  border-radius: 11px;
+  background: var(--tc-bg);
+  border: 1px solid var(--tc-border);
+  box-shadow: var(--tc-shadow);
+  overflow: hidden;
+}
+
+.tc-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 11px 7px;
+  border-bottom: 1px solid var(--tc-border-soft);
+  background: var(--tc-surface-2);
+}
+
+.tc-head-left {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  flex: 1;
+}
+
+.tc-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font: 700 10.5px/1.3 var(--tc-mono);
+  color: var(--tc-accent);
+  background: var(--tc-accent-bg);
+  border: 1px solid var(--tc-border);
+  flex: none;
+}
+
+.tc-badge[data-tone="remote"] {
+  color: var(--tc-gold);
+  background: var(--tc-gold-bg);
+  border-color: var(--tc-gold-border);
+}
+
+.tc-subject {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--tc-text);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tc-head-right {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+
+/* 步骤指示器 */
+.tc-stepper {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 11px 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.tc-stepper::-webkit-scrollbar {
+  display: none;
+}
+
+.tc-step-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 999px;
+  border: 1px solid var(--tc-border-soft);
+  background: var(--tc-surface);
+  color: var(--tc-muted);
+  font: 600 11px/1 var(--tc-mono);
+  cursor: pointer;
+  flex: none;
+}
+
+.tc-step-pill:hover {
+  border-color: var(--tc-accent);
+  color: var(--tc-text);
+}
+
+.tc-step-pill[data-state="active"],
+.tc-step-pill[data-state="done"][data-active="true"] {
+  background: var(--tc-accent);
+  border-color: var(--tc-accent);
+  color: var(--tc-accent-ink);
+  font-weight: 700;
+}
+
+.tc-step-pill[data-state="done"] {
+  background: var(--tc-ok-bg);
+  border-color: var(--tc-ok);
+  color: var(--tc-ok);
+}
+
+.tc-step-count {
+  margin-left: auto;
+  font: 600 11px/1 var(--tc-mono);
+  color: var(--tc-muted);
+  flex: none;
+  white-space: nowrap;
+}
+
+/* 内容主体 */
+.tc-body {
+  padding: 6px 11px 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tc-step-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tc-step-title {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.38;
+  color: var(--tc-text);
+}
+
+.tc-goal-chip {
+  flex: none;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 650;
+  background: var(--tc-surface);
+  border: 1px solid var(--tc-border-soft);
+  color: var(--tc-muted);
+  white-space: nowrap;
+}
+
+.tc-goal-chip[data-done="true"] {
+  background: var(--tc-ok-bg);
+  border-color: var(--tc-ok);
+  color: var(--tc-ok);
+}
+
+.tc-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.tc-row {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  gap: 6px;
+  align-items: start;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.tc-row-tag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1px 0;
+  margin-top: 2px;
+  border-radius: 4px;
+  font-size: 10.5px;
+  font-weight: 700;
+  background: var(--tc-accent-bg);
+  color: var(--tc-accent);
+}
+
+.tc-row[data-kind="observe"] .tc-row-tag {
+  background: rgba(102, 196, 255, 0.14);
+  color: var(--tc-blue);
+}
+
+.tc-row[data-kind="why"] .tc-row-tag {
+  background: var(--tc-gold-bg);
+  color: var(--tc-gold);
+}
+
+.tc-row-text {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--tc-text);
+}
+
+.tc-row[data-kind="why"] .tc-row-text {
+  color: var(--tc-muted);
+}
+
+.tc-live {
+  padding: 5px 8px;
+  border-radius: 7px;
+  background: var(--tc-surface);
+  border: 1px solid var(--tc-border-soft);
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--tc-muted);
+  overflow-wrap: anywhere;
+}
+
+.tc-live[data-tone="ok"] {
+  border-color: var(--tc-ok);
+  color: var(--tc-ok);
+  background: var(--tc-ok-bg);
+}
+
+.tc-live[data-tone="warn"] {
+  border-color: var(--tc-gold-border);
+  color: var(--tc-gold);
+  background: var(--tc-gold-bg);
+}
+
+.tc-hint-box {
+  padding: 8px 9px;
+  border-radius: 8px;
+  background: var(--tc-gold-bg);
+  border: 1px solid var(--tc-gold-border);
+  color: var(--tc-text);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.tc-hint-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 4px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--tc-gold);
+}
+
+.tc-hint-note {
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--tc-muted);
+}
+
+/* 按需术语 */
+.tc-terms-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding-top: 2px;
+}
+
+.tc-terms-label {
+  font-size: 11px;
+  color: var(--tc-muted);
+}
+
+.tc-term-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--tc-border-soft);
+  background: var(--tc-surface);
+  color: var(--tc-blue);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tc-term-chip:hover,
+.tc-term-chip[aria-expanded="true"] {
+  border-color: var(--tc-accent);
+  background: var(--tc-accent-bg);
+  color: var(--tc-accent);
+}
+
+.tc-term-card {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--tc-surface);
+  border: 1px solid var(--tc-border);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.tc-term-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.tc-term-card-head strong {
+  color: var(--tc-accent);
+  font-size: 12.5px;
+}
+
+.tc-term-card p {
+  margin: 0;
+  color: var(--tc-text);
+}
+
+.tc-term-tip {
+  margin-top: 4px !important;
+  color: var(--tc-muted) !important;
+  font-size: 11.5px;
+}
+
+.tc-ind-list {
+  margin: 0;
+  padding: 0 0 0 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--tc-text);
+}
+
+.tc-ind-list li {
+  list-style: disc;
+}
+
+/* 按钮体系 */
+.tc-root button.tc-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 30px;
+  padding: 4px 10px;
+  border-radius: 7px;
+  border: 1px solid var(--tc-border-soft);
+  background: var(--tc-surface);
+  color: var(--tc-text);
+  font: 600 12px/1.25 "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.tc-root button.tc-btn:hover:not(:disabled) {
+  border-color: var(--tc-accent);
+  background: var(--tc-accent-bg);
+  color: var(--tc-text);
+}
+
+.tc-root button.tc-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.tc-root button.tc-btn:focus-visible,
+.tc-root button.tc-step-pill:focus-visible,
+.tc-root button.tc-term-chip:focus-visible {
+  outline: 2px solid var(--tc-accent);
+  outline-offset: 2px;
+}
+
+.tc-root button.tc-btn-primary {
+  background: var(--tc-accent);
+  border-color: var(--tc-accent);
+  color: var(--tc-accent-ink);
+  font-weight: 700;
+}
+
+.tc-root button.tc-btn-primary:hover:not(:disabled) {
+  filter: brightness(1.06);
+  background: var(--tc-accent);
+  color: var(--tc-accent-ink);
+}
+
+.tc-root button.tc-btn-hint {
+  border-color: var(--tc-gold-border);
+  background: var(--tc-gold-bg);
+  color: var(--tc-gold);
+}
+
+.tc-root button.tc-btn-hint:hover:not(:disabled) {
+  border-color: var(--tc-gold);
+  background: var(--tc-gold-bg);
+  color: var(--tc-text);
+}
+
+.tc-root button.tc-btn-ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--tc-muted);
+  padding: 4px 7px;
+}
+
+.tc-root button.tc-btn-ghost:hover:not(:disabled) {
+  background: var(--tc-surface);
+  border-color: var(--tc-border-soft);
+  color: var(--tc-text);
+}
+
+.tc-root button.tc-btn-sm {
+  min-height: 26px;
+  padding: 3px 8px;
+  font-size: 11.5px;
+}
+
+.tc-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 7px 11px 9px;
+  border-top: 1px solid var(--tc-border-soft);
+  background: var(--tc-surface-2);
+}
+
+.tc-foot-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+/* 真实控件高亮（不阻挡点击与焦点） */
+.tc-target-focus {
+  outline: 2px solid #56e5d2 !important;
+  outline-offset: 2px !important;
+  box-shadow: 0 0 0 4px rgba(86, 229, 210, 0.22), 0 0 16px rgba(86, 229, 210, 0.34) !important;
+  scroll-margin: 18px;
+  animation: tcPulseRing 1.9s ease-in-out infinite;
+}
+
+:root[data-theme="light"] .tc-target-focus {
+  outline-color: #077b71 !important;
+  box-shadow: 0 0 0 4px rgba(10, 138, 127, 0.2), 0 0 14px rgba(10, 138, 127, 0.28) !important;
+}
+
+#orbitLab .tc-target-focus,
+#ce3 .tc-target-focus {
+  outline-color: #5aead1 !important;
+  box-shadow: 0 0 0 4px rgba(90, 234, 209, 0.22), 0 0 16px rgba(90, 234, 209, 0.34) !important;
+}
+
+@keyframes tcPulseRing {
+  0%, 100% {
+    outline-offset: 2px;
+  }
+  50% {
+    outline-offset: 4px;
+  }
+}
+
+/* 悬浮指向标签：pointer-events: none 绝不挡点击 */
+.tc-target-tag {
+  position: fixed;
+  z-index: 9990;
+  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+  max-width: min(260px, calc(100vw - 24px));
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(6, 22, 34, 0.94);
+  border: 1px solid #56e5d2;
+  color: #a6fff4;
+  font: 650 11.5px/1.35 "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.38);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+:root[data-theme="light"] body > .tc-target-tag {
+  background: #075f57;
+  border-color: #077b71;
+  color: #ffffff;
+}
+
+.tc-target-tag[hidden] {
+  display: none !important;
+}
+
+/* 手机 360+ 适配 */
+@media (max-width: 620px) {
+  .tc-root {
+    font-size: 12.5px;
+  }
+
+  .tc-head,
+  .tc-stepper,
+  .tc-body,
+  .tc-foot {
+    padding-left: 9px;
+    padding-right: 9px;
+  }
+
+  .tc-row {
+    grid-template-columns: 34px minmax(0, 1fr);
+    font-size: 12px;
+  }
+
+  .tc-root button.tc-btn {
+    min-height: 34px;
+    padding: 5px 9px;
+  }
+
+  .tc-root button.tc-btn-sm {
+    min-height: 30px;
+    padding: 4px 8px;
+  }
+
+  #ce3 .panel > .tc-root {
+    padding: 8px 10px;
+  }
+}
+
+@media (max-width: 380px) {
+  .tc-foot,
+  .tc-foot-group {
+    gap: 4px;
+  }
+
+  .tc-root button.tc-btn {
+    padding: 5px 7px;
+    font-size: 11.5px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tc-target-focus {
+    animation: none !important;
+  }
+}
+
+/* Keep task guidance clear of the viewport, input and navigation. */
+body > header > nav[aria-label="训练模式"] {position:static; transform:none; margin-right:auto; gap:12px}
+body > header .headerLeft {flex-shrink:0}
+body > header .utilities {min-width:0}
+body .tc-target-tag {display:none !important}
+:root[data-theme=light] #controlPanel #btnQuickSim {background:#086d65;color:white}
+:root[data-theme=light] #controlPanel[data-sim=running] #btnQuickSim{background:#925909}
+#trainHomeRoot h1 {text-wrap:balance}
+@media(min-width:901px) and (max-width:1460px) {
+  body > header .brand span, body > header #trainSaveMsg {display:none}
+  body > header {padding-inline:12px;gap:8px}
+  body > header nav button {white-space:nowrap;padding-inline:6px!important}
+}
+@media(max-width:900px) {
+  body > header[data-more-open=true] > nav[aria-label="训练模式"]{position:absolute}
+  body:not(.cinema) #viewport3d #teachingHintBox {
+    position:absolute;bottom:5px;left:6px;right:6px;max-width:none;width:auto;top:auto;
+    max-height:70px;overflow:auto;font-size:12px;line-height:1.38;z-index:3
+  }
+  body:not(.cinema) #viewport3d .viewbar:has(#teachingHintBox){position:static}
+  body:not(.cinema) #viewport3d .stageTopLeft{position:static;max-width:100%}
+  body:not(.cinema) #viewport3d .viewbar{padding:7px}
+  body:not(.cinema) .stage:has(#teachingHintBox:not([data-empty=true])) #legendBar{display:none}
+  body #controlPanel .consoleDeck {min-height:0; height:auto}
+  body #controlPanel .consoleBay {min-height:0}
+  body #controlPanel footer.ignitionDock {position:sticky;bottom:0;z-index:4}
+  body:not(.cinema) #controlPanel:has(.lessonInlineGoal) #trainCoachHost {order:4}
+  body:not(.cinema) #controlPanel:has(.lessonInlineGoal) .consoleTopBar:has(.consoleStationLabel:not([hidden])){display:none}
+  body:not(.cinema) #controlPanel:has(.lessonInlineGoal) #mobilePredStrip{display:none}
+  body:not(.cinema) main:has(.lessonInlineGoal) .stage #inspectorBar {flex-wrap:nowrap;overflow:auto;min-height:35px;gap:5px}
+  body:not(.cinema) main:has(.lessonInlineGoal) #inspectorBar button{padding-inline:7px;flex-shrink:0}
+  body:not(.cinema) main:has(.lessonInlineGoal) #viewport3d {height:clamp(164px,25dvh,228px)!important}
+  body:not(.cinema) main:has(.lessonInlineGoal) .transport {padding:3px 8px}
+  body:not(.cinema) main:has(.lessonInlineGoal) .trial50Row {margin:4px 0}
+  body:not(.cinema) main:has(.lessonInlineGoal) .lessonInlineGoal{margin-bottom:3px;padding:5px 8px}
+  #trainHomeRoot h1 {font-size:22px}
+}
+@media(max-width:900px) {
+  #controlPanel #consoleBay:has(.lessonInlineGoal) {display:flex;flex-direction:column}
+  body main #inspectorBar .inspectorTabs {flex-wrap:nowrap;overflow-x:auto}
+  body main #inspectorBar .inspectorTabs button{white-space:nowrap;flex:none}
+  body:not(.cinema) #viewport3d:has(#teachingHintBox:not([data-empty=true])) #scale{position:absolute;bottom:76px;right:10px}
+  body:not(.cinema) #viewport3d .viewbar:has(#teachingHintBox) #simStateBadge{max-width:90px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  body:not(.cinema) #controlPanel:has(.lessonInlineGoal) #consoleBay{padding-top:2px}
+  body:not(.cinema) main:has(.lessonInlineGoal) #missionConstraintsCard[data-collapsed=true] .mcGoal{display:none}
+  body:not(.cinema) main:has(.lessonInlineGoal) #stageMissionBar{padding-block:2px}
+  body:not(.cinema) main:has(.lessonInlineGoal) #missionConstraintsCard{padding-block:4px;margin-block:3px}
+  body:not(.cinema) main:has(.lessonInlineGoal) .transport .controls {margin:0}
+  body #controlPanel footer.ignitionDock{bottom:auto;position:relative}
+  body:not(.cinema) #controlPanel:has(.lessonInlineGoal) #trainCoachHost {margin-top:7px}
+  body:not(.cinema) #controlPanel:has(.lessonInlineGoal) .consoleDeck {display:flex;flex-direction:column}
+  body:not(.cinema) #controlPanel:has(.lessonInlineGoal) footer.ignitionDock{order:2}
+  body:not(.cinema) #controlPanel:has(.lessonInlineGoal) #consoleBay{display:contents}
+  body:not(.cinema) #controlPanel:has(.lessonInlineGoal) #activeBurnEditor{padding:0 10px}
+}

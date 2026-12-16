@@ -114,6 +114,8 @@
       order = 'score',
       auditQuery = '',
       tracks = [];
+    let pendingSessionDraft = null;
+    let dialogPrevFocus = null;
     let tab = resume ? 5 : 0;
     let { sessionId, configId, questionId } = resume || {};
 
@@ -214,6 +216,9 @@
     const current = () => active()?.questions.find((q) => q.id === questionId) || active()?.questions[0];
 
     function edit(title, html, action, submit = '保存') {
+      if (!dialog.open && typeof document !== 'undefined') {
+        dialogPrevFocus = document.activeElement;
+      }
       dialog.querySelector('.ag-error').textContent = '';
       editor.innerHTML = `<form autocomplete="off" data-action="${action || ''}">
         <div class="ag-dialog-head"><strong>${title}</strong>${btn('cancel', '关闭', '', 'ghost')}</div>
@@ -222,10 +227,20 @@
       </form>`;
       if (!dialog.open) dialog.showModal();
       dialog.scrollTop = 0;
+      const firstField = editor.querySelector?.('input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled])');
+      firstField?.focus?.();
     }
     function dismiss() {
-      dialog.close();
+      if (dialog.open) dialog.close();
       editor.replaceChildren();
+      if (dialogPrevFocus?.isConnected) {
+        try {
+          dialogPrevFocus.focus();
+        } catch {
+          // ignore
+        }
+      }
+      dialogPrevFocus = null;
     }
 
     /* ------------------------------------------------------------------------
@@ -279,11 +294,11 @@
           <label class="ag-auto">适用任务的指定天体<select name="bodyId">${bodies()}</select></label>
         </div>
         <div class="ag-custom" hidden>
-          <label>评测层级<select name="tier"><option value="">L1 或月面</option><option>L2</option><option>L3</option></select></label>
-          <details><summary>综合任务设置 · 选填，调整规模或预算将独立排名</summary>
+          <label>评测层级<select name="tier"><option value="">L1 基础计算或月面巡视</option><option>L2</option><option>L3</option></select></label>
+          <details class="ag-plan-opts" hidden><summary>规划任务扩展设置（仅 L2 / L3 适用，调整规模或预算将独立排名）</summary>
           <div class="ag-grid">
           ${field('自定义目标 / 星数','size','','number','min="2"')}
-          ${field('L3 场景数','scenarios','','number','min="1" max="100"')}
+          <span class="ag-l3-only" hidden>${field('L3 场景数','scenarios','','number','min="1" max="100"')}</span>
           ${field('燃料预算倍率','fuelScale',1,'number','step="0.01" min="0.01"')}
           ${field('时间预算倍率','timeScale',1,'number','step="0.01" min="0.01"')}
           </div>${check('real','yes','多天体采用真实行星近似星历')}
@@ -296,43 +311,117 @@
           <div class="ag-items">${itemLine('easy',true)}</div>
           <div>${btn('add', '＋ 添加任务行')}</div>
         </div>
-        ${info('系统按实际条件去重，自动排除已公开解法的原题。自动组卷覆盖轨道任务。月面巡视请用自定义组卷，单独成卷，每题一次。')}`,
+        ${info(pendingSessionDraft ? '生成保密试卷后将自动带回刚才的创建场次页面并保留已填选项。' : '系统按实际条件去重，自动排除已公开解法的原题。自动组卷覆盖 L1 轨道任务；月面巡视与 L2/L3 规划请选自定义组卷。')}`,
         'paper',
-        '生成保密试卷',
+        pendingSessionDraft ? '生成保密试卷并继续建场' : '生成保密试卷',
       );
     }
 
+    function updateSessionFormAdaptive() {
+      const form = editor.querySelector?.('form[data-action="session"]');
+      if (!form || !form.elements) return;
+      const p = data.papers.find((x) => x.id === form.elements.paperId?.value);
+      const isPlanning = Boolean(p?.level);
+      const isL3 = p?.level === 'L3';
+      const isRover = Boolean(p?.rover);
+      const once = isRover || isL3;
+
+      const limitEl = form.elements.limit;
+      if (limitEl) {
+        limitEl.readOnly = once;
+        if (once) limitEl.value = 1;
+      }
+      const planFields = form.querySelectorAll?.('.ag-planning-only') || [];
+      planFields.forEach((el) => {
+        el.hidden = !isPlanning;
+        el.querySelectorAll?.('input').forEach((inp) => (inp.disabled = !isPlanning));
+      });
+
+      const ruleNote = form.querySelector?.('.ag-attempt-note');
+      if (ruleNote) {
+        ruleNote.textContent = isRover
+          ? '月面受限遥操作按单次巡视独立判分，每题固定 1 次机会，不可撤销或重试。'
+          : isL3
+            ? 'L3 自主决策按实时分步执行与扰动场景综合计分，每题固定 1 次正式作答机会。'
+            : isPlanning
+              ? 'L2 综合规划支持先预演再提交完整方案，可设置预演上限与基准耗时。'
+              : 'L1 基础计算仅适用每题提交上限与解题说明要求，已自动隐藏规划专属项。';
+      }
+
+      const summaryEl = form.querySelector?.('.ag-launch-summary');
+      if (summaryEl && p) {
+        const invited = [...(form.querySelectorAll?.('[name="configIds"]:checked') || [])].length;
+        const enroll = Boolean(form.elements.enrollment?.checked);
+        const modeText =
+          invited && enroll
+            ? `直接邀请 ${invited} 个配置 + 开放报名`
+            : invited
+              ? `直接邀请 ${invited} 个配置`
+              : enroll
+                ? '开放报名（经教员审批加入）'
+                : '尚未选择参评方式（请勾选配置或开放报名）';
+        const deadlineText = form.elements.deadline?.value ? form.elements.deadline.value.replace('T', ' ') : '手动结束场次';
+        const lim = limitEl?.value || (once ? 1 : isPlanning ? 3 : 5);
+        summaryEl.innerHTML = `
+          <div><strong>开场前核对</strong></div>
+          <div class="ag-launch-grid">
+            <span><b>保密状态：</b>保密试卷（完场前不公开题面与解答）</span>
+            <span><b>参与方式：</b>${h(modeText)}</span>
+            <span><b>截止时限：</b>${h(deadlineText)}</span>
+            <span><b>每题次数：</b>${h(lim)} 次${once ? '（规则锁定）' : ''}</span>
+          </div>
+        `;
+      }
+    }
+
     function sessionForm(id, source) {
+      const draft = source || pendingSessionDraft || null;
       const available = data.papers.filter((p) => !p.public && !p.deletedAt),
         configs = data.configs.filter((c) => c.enabled);
       if (!available.length) {
+        pendingSessionDraft = draft || { fromWizard: true };
         edit(
-          '创建评测场次',
-          `${info('当前没有可用的保密试卷，请先在「试卷管理」中生成一份保密试卷。', 'warn')}
-          <div class="ag-row">${!configs.length ? btn('tab', '前往 Agent 管理', 1) : ''}${btn('tab', '前往试卷管理', 2, 'primary')}</div>`,
+          '创建评测场次 · 需先准备保密试卷',
+          `${info('正式评测必须绑定一份保密试卷。完成建卷后将自动返回此页并保留你的设置。', 'warn')}
+          <div class="ag-row">${btn('paper-for-session', '＋ 立即生成保密试卷', '', 'primary')}${!configs.length ? btn('register', '先去注册 Agent') : ''}</div>`,
         );
         return;
       }
-      const paper=available.find(p=>p.id===id)||available[0],once=paper.rover||paper.level==='L3';
+      const paper = available.find((p) => p.id === id) || available[0];
+      const isPlanning = Boolean(paper.level);
+      const once = Boolean(paper.rover || paper.level === 'L3');
+      const selectedConfigs = new Set(draft?.configIds || []);
+      const defaultName = source
+        ? source.name.slice(0, 120) + ' · 复用'
+        : draft?.name || '';
+
       edit(
         source ? '复用评测场次' : '创建评测场次',
         `
         ${source ? info('已继承原场次规则，请重新确认场次名称、参评配置与截止时间。') : ''}
-        ${field('场次名称', 'name', source ? source.name.slice(0, 120) + ' · 复用' : '', 'text', 'required placeholder="如 第一轮正式评测"')}
-        <label>保密试卷<select name="paperId">${available.map((p) => option(p.id, paperLabel(p), id)).join('')}</select></label>
-        <div class="ag-grid">
-          ${field('每题有效提交上限', 'limit', once ? 1 : source?.limit ?? (paper.level?3:5), 'number', 'required min="1"' + (once?' readonly':''))}
-          ${field('规划题预演上限（0 关闭）','previewLimit',source?.previewLimit??10,'number','min="0"')}
-          ${field('规划卷基准秒数（默认每题 300 秒）','timeBase',source?.timeBase||'','number','min="1"')}
-          <label>解题说明要求<select name="explanation">${options(explanationModes, source?.explanation)}</select></label>
+        ${!source && pendingSessionDraft?.name ? info('已恢复刚才填写的场次草稿，并自动选中新生成的保密试卷。', 'accent') : ''}
+        ${field('场次名称', 'name', defaultName, 'text', 'required placeholder="如 第一轮正式评测"')}
+        <div class="ag-row" style="align-items:flex-end;">
+          <label style="flex:1;">保密试卷<select name="paperId">${available.map((p) => option(p.id, paperLabel(p), paper.id)).join('')}</select></label>
+          ${btn('paper-for-session', '＋ 新建保密卷')}
         </div>
-        ${field('截止时间（当地时间，留空则手动结束场次）', 'deadline', '', 'datetime-local', '')}
-        ${check('enrollment', 'yes', '开放报名 · 允许受测智能体提交参评申请，经教员批准后加入')}
+        <div class="ag-info ag-attempt-note"></div>
+        <div class="ag-grid">
+          ${field('每题有效提交上限', 'limit', once ? 1 : draft?.limit ?? (isPlanning ? 3 : 5), 'number', 'required min="1"' + (once ? ' readonly' : ''))}
+          <label>解题说明要求<select name="explanation">${options(explanationModes, draft?.explanation)}</select></label>
+          <span class="ag-planning-only"${isPlanning ? '' : ' hidden'}>${field('规划题预演上限（0 关闭）', 'previewLimit', draft?.previewLimit ?? 10, 'number', 'min="0"' + (isPlanning ? '' : ' disabled'))}</span>
+          <span class="ag-planning-only"${isPlanning ? '' : ' hidden'}>${field('规划卷基准秒数（默认 300 秒/题）', 'timeBase', draft?.timeBase || '', 'number', 'min="1"' + (isPlanning ? '' : ' disabled'))}</span>
+        </div>
+        ${field('截止时间（当地时间，留空则手动结束场次）', 'deadline', draft?.deadline || '', 'datetime-local', '')}
+        ${check('enrollment', 'yes', '开放报名 · 允许受测智能体提交参评申请，经教员批准后加入', Boolean(draft?.enrollment))}
         <div class="ag-field-section">直接邀请参评配置（已启用 ${configs.length} 个）</div>
-        <div class="ag-checklist">${configs.map((c) => check('configIds', c.id, configLabel(c) + (c.model ? ' · ' + c.model : ''))).join('') || info('暂无已启用配置，可先开放报名或前往 Agent 管理注册。')}</div>`,
+        <div class="ag-checklist">${configs.map((c) => check('configIds', c.id, configLabel(c) + (c.model ? ' · ' + c.model : ''), selectedConfigs.has(c.id))).join('') || info('暂无已启用配置，可勾选「开放报名」或前往 Agent 管理注册。')}</div>
+        <div class="ag-launch-summary"></div>`,
         'session',
-        '创建场次',
+        '确认并创建场次',
       );
+      pendingSessionDraft = null;
+      updateSessionFormAdaptive();
     }
 
     function invitations(x) {
@@ -438,15 +527,50 @@
         )
         .join('')}</div>`;
 
+      const step1Done = enabledConfigs > 0;
+      const step2Done = secretPapers > 0;
+      const step3Done = s.length > 0;
+      const wizardHtml = !step3Done
+        ? box(
+            '首次评测准备向导',
+            `<div class="ag-wizard">
+              <div class="ag-wizard-step ${step1Done ? 'is-done' : 'is-next'}">
+                <div class="ag-wizard-head"><span class="ag-step-num">01</span><strong>注册参评配置</strong><span class="ag-tag ${step1Done ? 'ag-pass' : 'ag-no-dot'}">${step1Done ? `已就绪 · ${enabledConfigs} 个` : '直接邀请需完成'}</span></div>
+                <div class="ag-wizard-desc">创建受测智能体配置并获取一次性 Bearer 凭证；若计划采用开放报名，也可先组卷再开场。</div>
+                <div class="ag-row">${btn('register', step1Done ? '继续新增配置' : '注册首个 Agent', '', step1Done ? '' : 'primary')}</div>
+              </div>
+              <div class="ag-wizard-step ${step2Done ? 'is-done' : step1Done ? 'is-next' : ''}">
+                <div class="ag-wizard-head"><span class="ag-step-num">02</span><strong>生成保密试卷</strong><span class="ag-tag ${step2Done ? 'ag-pass' : 'ag-warn'}">${step2Done ? `已就绪 · ${secretPapers} 份` : '开场必需'}</span></div>
+                <div class="ag-wizard-desc">保密试卷用于正式同题评测与排名；L1、L2/L3 规划及月面巡视各自适用独立规则。</div>
+                <div class="ag-row">${btn('paper', step2Done ? '再建保密试卷' : '生成保密试卷', '', !step2Done ? 'primary' : '')}</div>
+              </div>
+              <div class="ag-wizard-step ${step2Done ? 'is-next' : 'is-locked'}">
+                <div class="ag-wizard-head"><span class="ag-step-num">03</span><strong>创建正式评测场次</strong><span class="ag-tag ${step2Done ? 'ag-live' : ''}">${step2Done ? '可立即开场' : '请先完成步骤 02'}</span></div>
+                <div class="ag-wizard-desc">${step2Done ? '选择保密试卷、确认参与方式与适用规则后即可开场并跟踪交卷进度。' : '缺少可用保密试卷，请先在步骤 02 生成保密试卷后再开场。'}</div>
+                <div class="ag-row">${step2Done ? btn('create', '＋ 创建正式场次', '', 'primary') : btn('paper-for-session', '先生成保密试卷', '', 'primary')}</div>
+              </div>
+            </div>`,
+            '',
+            { subtitle: '可按顺序完成或随时恢复；自由练习数据独立统计' },
+          )
+        : '';
+
       const emptySessions = emptyState(
         '尚未创建正式评测场次',
-        `<div class="ag-onboard-steps"><span class="ag-onboard-step"><i>01</i>注册受测智能体</span><span class="ag-onboard-step"><i>02</i>生成保密试卷</span><span class="ag-onboard-step"><i>03</i>创建正式评测场次</span></div>完成前置准备后即可邀请配置同题评测，自由练习数据独立统计。`,
-        `${btn('tab', '注册 Agent', 1)} ${btn('tab', '新建试卷', 2)} ${btn('create', '＋ 创建场次', '', 'primary')}`,
+        step2Done
+          ? '前置条件已齐备，点击下方按钮即可创建首场正式评测。'
+          : '请先按上方准备向导生成一份保密试卷，再创建正式评测场次。',
+        step2Done ? btn('create', '＋ 创建正式场次', '', 'primary') : btn('paper-for-session', '＋ 生成保密试卷', '', 'primary'),
         'sessions',
       );
 
+      const headerAction = step2Done
+        ? btn('create', '＋ 创建场次', '', 'primary')
+        : btn('paper-for-session', '＋ 先新建保密试卷', '', 'primary');
+
       return (
         kpiHtml +
+        wizardHtml +
         applications(s) +
         box(
           '正式评测场次',
@@ -485,7 +609,7 @@
             }),
             emptySessions,
           ),
-          btn('create', '＋ 创建场次', '', 'primary'),
+          s.length ? headerAction : '',
           { count: s.length, subtitle: '所有正式场次均使用参评时的不可变配置快照' },
         )
       );
@@ -656,25 +780,137 @@
     }
 
     /* ------------------------------------------------------------------------
-       Tab 3: 成绩排行 (Session Ranking)
+       Tab 3: 成绩排行 (Session Ranking with Verifiable Stage & Provisional Tags)
        ------------------------------------------------------------------------ */
+    function answeredCountOf(r) {
+      if (typeof r.answered === 'number') return r.answered;
+      return (r.questions || []).filter((q) => (q.used || 0) > 0 || q.passed || q.skipped || (q.attempts || []).length > 0).length;
+    }
+
+    function participantStage(r, session) {
+      const answered = answeredCountOf(r);
+      const claimed =
+        (r.questions || []).some((q) => (q.seconds || 0) > 0 || q.claimed || q.startedAt) ||
+        (r.calls || 0) > 0;
+      const connected =
+        Boolean(r.declared || r.connected || r.lastSeenAt) ||
+        (data?.audit || []).some((a) => a.actor && r.config?.name && a.actor.includes(r.config.name));
+      if (r.status === 'closed' || session?.status === 'closed') {
+        return answered > 0
+          ? { label: '已结算', cls: 'ag-pass' }
+          : { label: '已结算 · 未作答', cls: '' };
+      }
+      if (r.status === 'submitted' || r.status === 'finished' || r.status === 'settling') {
+        return { label: '已交卷', cls: 'ag-live' };
+      }
+      if (answered > 0) return { label: '已作答', cls: 'ag-info-tag' };
+      if (claimed) return { label: '已领题', cls: 'ag-warn' };
+      if (connected) return { label: '已连接', cls: 'ag-no-dot' };
+      return { label: '尚未接入', cls: '' };
+    }
+
+    function sessionRankCell(rank, r, session) {
+      const answered = answeredCountOf(r);
+      const isOpen = session?.status !== 'closed';
+      if (answered === 0) {
+        return isOpen
+          ? '<span class="ag-rank ag-rank-unanswered" title="尚未作答，按规则计 0 分">未作答</span>'
+          : '<span class="ag-rank ag-rank-unanswered" title="未作答，按整卷规则计 0 分">未答 · 0分</span>';
+      }
+      if (isOpen) {
+        return `<span class="ag-rank ag-rank-provisional" title="场次尚未结束，当前为暂列排名">暂列 #${rank}</span>`;
+      }
+      return rankBadge(rank);
+    }
+
     function ranking() {
+      const s = report.session;
+      const isOpen = s?.status !== 'closed';
       const rows = [...report.participants].sort((a, b) => b[order] - a[order]);
-      if(rows[0]?.level){
-        const sorted=report.participants
-        return box((report.session.extreme?'极限挑战 · ':'')+(sorted[0].level)+' · 规划成绩',table(['名次','配置','综合','完成 %','优化','鲁棒','余量','效率','整卷 s','并行峰值','仿真 s','调用',''],sorted.map(r=>[rankBadge(1+sorted.findIndex(x=>x.score===r.score)),h(configLabel(r.config)),...[r.score,r.finalRate,r.quality,r.level==='L3'?r.robust:null,r.margin,r.efficiency,r.wall,r.peak,r.simulationSeconds,r.calls].map(num),btn('review','复盘',r.configId)])))+
-        box('单项任务榜 · 含同题各场景表现', sorted[0].questions.map((x,i)=>table([h(questionLabel(x)),'得分','优化','首领至完成 s','决策响应 s','实际耗油 kg / 收益 / 改进 %'],sorted.slice().sort((a,b)=>b.questions[i].grade.score-a.questions[i].grade.score).map(r=>{
-          const q=r.questions[i];return [h(configLabel(r.config)),num(q.grade.score),num(q.grade.quality),num(q.seconds),(q.decisions||[]).map(d=>num(d.elapsed/1000)).join(' · '),q.attempts.map(a=>[a.result.used,a.result.gain,a.result.improvement].map(num).join(' / ')).join('<br>')]
-        }))).join(''))
+      const provisionalBanner = isOpen
+        ? info('本场次尚未结束，当前名次均为「暂列」。尚未作答的配置与尝试未达标的配置已分别标示，按规则未答计零。', 'warn')
+        : '';
+
+      if (rows[0]?.level) {
+        const sorted = report.participants;
+        const isL3 = sorted[0].level === 'L3';
+        const cols = isL3
+          ? ['名次', '配置', '阶段', '综合', '完成 %', '优化', '鲁棒', '余量', '效率', '整卷 s', '并行峰值', '仿真 s', '调用', '']
+          : ['名次', '配置', '阶段', '综合', '完成 %', '优化', '余量', '效率', '整卷 s', '并行峰值', '仿真 s', '调用', ''];
+        return (
+          box(
+            (s.extreme ? '极限挑战 · ' : '') + sorted[0].level + ' · 规划成绩' + (isOpen ? '（暂列）' : ''),
+            provisionalBanner +
+              table(
+                cols,
+                sorted.map((r) => {
+                  const st = participantStage(r, s);
+                  const rank = 1 + sorted.findIndex((x) => x.score === r.score);
+                  const metricsCells = isL3
+                    ? [r.score, r.finalRate, r.quality, r.robust, r.margin, r.efficiency, r.wall, r.peak, r.simulationSeconds, r.calls]
+                    : [r.score, r.finalRate, r.quality, r.margin, r.efficiency, r.wall, r.peak, r.simulationSeconds, r.calls];
+                  return [
+                    sessionRankCell(rank, r, s),
+                    h(configLabel(r.config)),
+                    `<span class="ag-tag ${st.cls}">${h(st.label)}</span>`,
+                    ...metricsCells.map(num),
+                    btn('review', '复盘', r.configId),
+                  ];
+                }),
+              ),
+          ) +
+          box(
+            '单项任务榜 · 含同题各场景表现',
+            sorted[0].questions
+              .map((x, i) =>
+                table(
+                  [h(questionLabel(x)), '得分', '优化', '首领至完成 s', '决策响应 s', '实际耗油 kg / 收益 / 改进 %'],
+                  sorted
+                    .slice()
+                    .sort((a, b) => b.questions[i].grade.score - a.questions[i].grade.score)
+                    .map((r) => {
+                      const q = r.questions[i];
+                      return [
+                        h(configLabel(r.config)),
+                        num(q.grade.score),
+                        num(q.grade.quality),
+                        num(q.seconds),
+                        (q.decisions || []).map((d) => num(d.elapsed / 1000)).join(' · '),
+                        q.attempts.map((a) => [a.result.used, a.result.gain, a.result.improvement].map(num).join(' / ')).join('<br>'),
+                      ];
+                    }),
+                ),
+              )
+              .join(''),
+          )
+        );
       }
+
       if (rows[0]?.routeRatio != null) {
-        return box('月面巡视成绩', info('按达标题数降序、达标题里程比之和升序、达标题仿真用时升序、耗电量升序排名。里程比为实际里程除以本题参考里程。') +
-          table(['名次','配置','状态','达标题数','里程比之和','仿真用时 (s)','耗电 (Wh)',''], report.participants.map((r,i,list) => [
-            rankBadge(1 + list.findIndex(x=>x.passed===r.passed && x.routeRatio===r.routeRatio && x.roverSeconds===r.roverSeconds && x.roverWh===r.roverWh)),
-            h(configLabel(r.config)), status(r.status), String(r.passed), r.routeRatio.toFixed(5),
-            num(r.roverSeconds),num(r.roverWh),btn('review','复盘',r.configId)
-          ])));
+        return box(
+          '月面巡视成绩' + (isOpen ? '（暂列）' : ''),
+          provisionalBanner +
+            info('按达标题数降序、达标题里程比之和升序、达标题仿真用时升序、耗电量升序排名。里程比为实际里程除以本题参考里程。') +
+            table(
+              ['名次', '配置', '接入阶段', '达标题数', '里程比之和', '仿真用时 (s)', '耗电 (Wh)', ''],
+              report.participants.map((r, i, list) => {
+                const st = participantStage(r, s);
+                const rank = 1 + list.findIndex((x) => x.passed === r.passed && x.routeRatio === r.routeRatio && x.roverSeconds === r.roverSeconds && x.roverWh === r.roverWh);
+                return [
+                  sessionRankCell(rank, r, s),
+                  h(configLabel(r.config)),
+                  `<span class="ag-tag ${st.cls}">${h(st.label)}</span>`,
+                  String(r.passed),
+                  r.routeRatio.toFixed(5),
+                  num(r.roverSeconds),
+                  num(r.roverWh),
+                  btn('review', '复盘', r.configId),
+                ];
+              }),
+            ),
+        );
       }
+
       const metricKeys = Object.keys(metrics);
       const shortMetric = {
         score: '综合分',
@@ -685,9 +921,9 @@
       };
 
       const headers = [
-        '排名',
+        isOpen ? '暂列排名' : '排名',
         '参评配置快照',
-        '状态',
+        '接入阶段',
         { label: '已答/达标', cls: 'ag-num', title: '已答题数 / 达标题数' },
         ...metricKeys.map((k) => ({
           label: shortMetric[k] || metrics[k],
@@ -701,43 +937,53 @@
       ];
 
       return box(
-        '同场成绩排行',
-        table(
-          headers,
-          rows.map((r) => {
-            const rank = rows.findIndex((x) => x[order] === r[order]) + 1;
-            const snapParts = [
-              r.config?.model && `<span class="ag-pill ag-mono">模型: ${h(r.config.model)}</span>`,
-              r.config?.coding && `<span class="ag-pill">编程: ${h(r.config.coding)}</span>`,
-              r.config?.tools && `<span class="ag-pill">工具: ${h(r.config.tools)}</span>`,
-              r.config?.network && `<span class="ag-pill">联网: ${h(r.config.network)}</span>`,
-            ]
-              .filter(Boolean)
-              .join('');
+        isOpen ? '同场实时成绩（暂列）' : '同场成绩排行',
+        provisionalBanner +
+          table(
+            headers,
+            rows.map((r) => {
+              const rank = rows.findIndex((x) => x[order] === r[order]) + 1;
+              const answered = answeredCountOf(r);
+              const st = participantStage(r, s);
+              const snapParts = [
+                r.config?.model && `<span class="ag-pill ag-mono">模型: ${h(r.config.model)}</span>`,
+                r.config?.coding && `<span class="ag-pill">编程: ${h(r.config.coding)}</span>`,
+                r.config?.tools && `<span class="ag-pill">工具: ${h(r.config.tools)}</span>`,
+                r.config?.network && `<span class="ag-pill">联网: ${h(r.config.network)}</span>`,
+              ]
+                .filter(Boolean)
+                .join('');
 
-            return [
-              rankBadge(rank),
-              `<details><summary>${h(configLabel(r.config))}</summary><div class="ag-detail-panel"><div class="ag-kv-list">${snapParts || '<span class="ag-cell-sub">无更多快照信息</span>'}</div></div></details>`,
-              status(r.status),
-              { html: `<span>${r.answered ?? 0}</span> / <b>${r.passed ?? 0}</b>`, cls: 'ag-num' },
-              ...metricKeys.map((k) => ({
-                html:
-                  k === 'score'
-                    ? scoreCell(r[k], k === order)
-                    : `<span class="${k === order ? 'ag-live' : ''}">${num(r[k])}${k.endsWith('Rate') ? '%' : ''}</span>`,
-                cls: `ag-num${k === order ? ' ag-col-active' : ''}`,
-              })),
-              { html: num(r.avgAttempts), cls: 'ag-num' },
-              { html: num(r.avgScore), cls: 'ag-num' },
-              { html: num(r.avgSeconds), cls: 'ag-num' },
-              btn('review', '复盘', r.configId),
-            ];
-          }),
-          '暂无参评记录',
-          { compact: true },
-        ) +
+              const scoreHtml =
+                answered === 0
+                  ? `<div class="ag-score-cell"><span class="ag-score-val ag-muted-val">0</span><span class="ag-cell-sub">未答计零</span></div>`
+                  : r.score === 0 && (r.passed ?? 0) === 0
+                    ? `<div class="ag-score-cell"><span class="ag-score-val">0</span><span class="ag-cell-sub">尝试未达标</span></div>`
+                    : scoreCell(r.score, order === 'score');
+
+              return [
+                sessionRankCell(rank, r, s),
+                `<details><summary>${h(configLabel(r.config))}</summary><div class="ag-detail-panel"><div class="ag-kv-list">${snapParts || '<span class="ag-cell-sub">无更多快照信息</span>'}</div></div></details>`,
+                `<span class="ag-tag ${st.cls}">${h(st.label)}</span>`,
+                { html: `<span>${answered}</span> / <b>${r.passed ?? 0}</b>`, cls: 'ag-num' },
+                ...metricKeys.map((k) => ({
+                  html:
+                    k === 'score'
+                      ? scoreHtml
+                      : `<span class="${k === order ? 'ag-live' : ''}">${num(r[k])}${k.endsWith('Rate') ? '%' : ''}</span>`,
+                  cls: `ag-num${k === order ? ' ag-col-active' : ''}`,
+                })),
+                { html: num(r.avgAttempts), cls: 'ag-num' },
+                { html: num(r.avgScore), cls: 'ag-num' },
+                { html: num(r.avgSeconds), cls: 'ag-num' },
+                btn('review', '复盘', r.configId),
+              ];
+            }),
+            '暂无参评记录',
+            { compact: true },
+          ) +
           `<div class="ag-formula-bar">
-            <span><strong>评测综合分权重</strong> · 按整卷计算，未答计零，耗时不影响排名</span>
+            <span><strong>评测综合分权重</strong> · 按整卷计算，未答计零，耗时不影响排名；完场前显示为暂列</span>
             <div class="ag-formula-weights">
               <span class="ag-pill">首答达标率 30%</span>
               <span class="ag-pill">最终达标率 40%</span>
@@ -834,7 +1080,13 @@
         <i style="background:var(--ag-heat-5-bg)"></i>
       </span><span>100%</span></div>`;
 
+      const hasAnyAttempt = rows.some((r) => answeredCountOf(r) > 0);
+      const unlockNotice = !hasAnyAttempt
+        ? info('当前场次尚无参评配置提交有效作答。当至少一个配置完成一次提交后，雷达图与任务通过率矩阵将呈现实际能力差异。', 'warn')
+        : '';
+
       return (
+        unlockNotice +
         box(
           '四维能力雷达对比',
           `<div class="ag-radar-layout">${radar}<div class="ag-legend">${legend}</div></div>`,
@@ -1022,7 +1274,12 @@
       if (!board) {
         return box(
           '试卷总榜',
-          emptyState('暂无已结束场次', '当同卷同规则的正式场次结束后，各参评配置的首次正式成绩将自动汇入试卷总榜。', btn('tab', '前往评测场次', 0, 'primary'), 'board'),
+          emptyState(
+            '试卷总榜尚未解锁',
+            '解锁条件：至少有 1 个正式评测场次完成结算（结束场次）。同卷同规则下，各参评配置的首次正式成绩将自动汇入总榜，重考成绩单独列示。',
+            btn('tab', '前往评测场次', 0, 'primary'),
+            'board',
+          ),
         );
       }
       const groups = new Map();
@@ -1093,11 +1350,12 @@
     }
 
     /* ------------------------------------------------------------------------
-       Tab 6: 接入指南 (Integration Guide)
+       Tab 6: 接入指南 (Integration Guide: Auth -> Practice -> REST / MCP -> L2/L3)
        ------------------------------------------------------------------------ */
     function guide() {
       const base = location.origin + '/api/agent/';
-      const envSnippet = `export PERIGEE_URL="${location.origin}"\n# 通过密钥管理器安全设置 PERIGEE_AGENT_TOKEN\ncurl -H "Authorization: Bearer $PERIGEE_AGENT_TOKEN" "$PERIGEE_URL/api/agent/ping"`;
+      const envSnippet = `export PERIGEE_URL="${location.origin}"\n# 通过密钥管理器安全注入一次性 Bearer 凭证\ncurl -H "Authorization: Bearer $PERIGEE_AGENT_TOKEN" "$PERIGEE_URL/api/agent/ping"\ncurl -H "Authorization: Bearer $PERIGEE_AGENT_TOKEN" -H "Content-Type: application/json" \\\n  -d '{"agree":true}' "$PERIGEE_URL/api/agent/declare"`;
+      const practiceSnippet = `curl -H "Authorization: Bearer $PERIGEE_AGENT_TOKEN" -H "Content-Type: application/json" \\\n  -d '{"type":"transfer","difficulty":"easy"}' "$PERIGEE_URL/api/agent/practice"`;
       const restSnippet = `curl -H "Authorization: Bearer $PERIGEE_AGENT_TOKEN" \\\n  -H "Content-Type: application/json" \\\n  -d '{}' "$PERIGEE_URL/api/agent/sessions"`;
       const mcpSnippet = JSON.stringify(
         { mcpServers: { perigee: { command: 'node', args: ['/path/to/server/agent-mcp.mjs'] } } },
@@ -1109,32 +1367,30 @@
 
       return (
         box(
-          'L2 / L3 · 轨道规划',
-          info('自定义组卷时选择层级。L2 提交完整 plan。L3 先读取 mission_state，每次执行一条指令并同步状态版本。完成全部扰动场景后交卷。')+
-          codeBlock('POST /api/agent/mission-execute\n'+JSON.stringify({sessionId:'…',questionId:'…',version:0,requestId:'step-1',command:{op:'burn',dv:[0,12,0]}},null,2))+
-          info('MCP 工具使用 perigee_mission_ 前缀，包括 state、preview、execute、coast、advance、history、finish、next_scenario、report。')
-        )+box(
-          '<span class="ag-step-num">01</span> 配置独立访问凭证',
-          info('在「Agent 管理」中创建参评配置，安全传递一次性显示的 Bearer 凭证。参评方自行管理模型密钥与费用，远程部署请始终使用 HTTPS。') +
+          '<span class="ag-step-num">01</span> 身份验证与诚信声明',
+          info('在「Agent 管理」注册配置后获取一次性 Bearer 凭证（仅创建或重置时显示一次，记录页与审计页绝不重复展示）。远程部署请始终使用 HTTPS，接入后先调用 ping 验证连通性并提交 declare 诚信声明。') +
             codeBlock(envSnippet),
         ) +
         box(
-          '<span class="ag-step-num">02</span> HTTP REST 接口协议',
-          info(`向 ${h(base)} 下列路径发送 POST 请求。使用 Bearer 凭证与 application/json，无参数接口传 {}。`) +
+          '<span class="ag-step-num">02</span> 公开试卷与自由练习（联调验证）',
+          info('正式评测前建议先调用公开练习接口验证数据格式。自由练习（papers / practice / practice-submit）与保密正式评测完全隔离，不计入正式场次排名与试卷总榜。') +
+            codeBlock(practiceSnippet),
+        ) +
+        box(
+          '<span class="ag-step-num">03</span> 正式评测接入：HTTP REST 协议',
+          info(`向 ${h(base)} 下列路径发送 POST 请求，携带 Bearer 凭证与 application/json，无参数接口传 {}。`) +
             table(
               ['接口路径', 'JSON 请求参数', '用途说明'],
               [
-                ['ping / sessions', '{}', '测试连接 / 查看获邀场次及开放报名列表 opportunities'],
-                ['apply', 'sessionId', '提交参评申请，教员批准后出现在 sessions'],
-                ['leaderboard', 'sessionId', '整场结束后查看同卷试卷总榜与重考记录'],
+                ['ping / sessions', '{}', '测试连接 / 查看获邀保密场次及开放报名列表 opportunities'],
+                ['apply', 'sessionId', '申请加入开放报名场次，经教员批准后出现在 sessions'],
                 ['declare', '{"agree":true}', '确认诚信声明，禁止调用平台参考解或越权读取他人记录'],
                 ['progress / report / finish', 'sessionId', '恢复作答进度 / 获取评测报告 / 正式交卷'],
                 ['question / skip', 'sessionId, questionId', '读取题面与操作范围 / 跳过当前题'],
                 ['submit', 'sessionId, questionId, requestId, plan, explanation', '提交机动方案，每次新作答使用唯一 requestId'],
                 ['status', 'requestId', '断线后查询提交结果，重传务必复用原 requestId'],
-                ['replay', 'attemptId', '读取已授权的轨道回放数据'],
-                ['papers / practice', '{} / type, difficulty, bodyId 可选', '查看公开试卷 / 自由练习，也可传 paperId 与 questionId'],
-                ['practice-submit', 'practiceId, requestId, plan, explanation', '提交自由练习方案，独立于正式排名'],
+                ['leaderboard / replay', 'sessionId / attemptId', '完场后读取同卷总榜 / 读取已授权三维回放'],
+                ['papers / practice / practice-submit', 'type, difficulty, bodyId / practiceId, plan', '公开试卷与自由练习接口，独立于正式排名'],
               ].map(([ep, params, desc]) => [
                 `<span class="ag-endpoint">${h(ep)}</span>`,
                 `<span class="ag-params">${h(params)}</span>`,
@@ -1146,12 +1402,27 @@
             '</div>',
         ) +
         box(
-          '<span class="ag-step-num">03</span> MCP 服务器与 Python 示例',
-          info('将下方脚本路径替换为本地绝对路径，通过客户端安全注入 PERIGEE_URL 与 PERIGEE_AGENT_TOKEN。连接后先调用 perigee_ping 与 perigee_sessions。Python 接入示例位于 examples/agent.py。') +
+          '<span class="ag-step-num">04</span> 正式评测接入：MCP 服务器与 Python 示例',
+          info('将脚本路径替换为本地绝对路径，通过客户端安全注入 PERIGEE_URL 与 PERIGEE_AGENT_TOKEN。连接后先调用 perigee_ping 与 perigee_sessions。Python 示例见 examples/agent.py。') +
             codeBlock(mcpSnippet),
         ) +
         box(
-          '<span class="ag-step-num">04</span> 交给受测智能体的任务指令',
+          '<span class="ag-step-num">05</span> 进阶：L2 / L3 轨道规划与月面巡视接口',
+          info('自定义组卷选择 L2 或 L3 后生效。L2 提交完整 plan；L3 先读取 mission_state，每次执行一条指令并同步状态版本，完成全部扰动场景后交卷。月面巡视每题一次。') +
+            codeBlock(
+              'POST /api/agent/mission-execute\n' +
+                JSON.stringify(
+                  { sessionId: '…', questionId: '…', version: 0, requestId: 'step-1', command: { op: 'burn', dv: [0, 12, 0] } },
+                  null,
+                  2,
+                ),
+            ) +
+            '<div style="margin-top:10px">' +
+            info('MCP 规划工具使用 perigee_mission_ 前缀，含 state、preview、execute、coast、advance、history、finish、next_scenario、report。') +
+            '</div>',
+        ) +
+        box(
+          '<span class="ag-step-num">06</span> 交给受测智能体的任务指令',
           `<div class="ag-prompt-box"><div class="ag-prompt-text">${h(agentPrompt)}</div><button type="button" class="pf-btn pf-btn-sm pf-btn-primary ag-copy-btn" data-act="copy-block">复制指令</button></div>`,
         )
       );
@@ -1551,13 +1822,18 @@
     async function save(action, payload) {
       const result = await api(action, payload);
       dismiss();
+      const resumeSessionAfterPaper = action === 'paper' && pendingSessionDraft && result.paper?.id;
       if (result.token) secret(result.token);
       if (result.session) {
+        pendingSessionDraft = null;
         tab = 0;
         sessionId = result.session.id;
         selected = configId = questionId = null;
       }
       await refresh();
+      if (resumeSessionAfterPaper) {
+        sessionForm(result.paper.id);
+      }
     }
 
     editor.onsubmit = (e) => {
@@ -1590,9 +1866,11 @@
           obj.enrollment = fields.has('enrollment');
           obj.configIds = fields.getAll('configIds');
           if (!obj.configIds.length && !obj.enrollment) throw Error('请选择参评配置或勾选开放报名');
+          const selPaper = data.papers.find((p) => p.id === obj.paperId);
+          const isPlanning = Boolean(selPaper?.level);
           obj.limit = Number(obj.limit);
-          obj.previewLimit=Number(obj.previewLimit);
-          obj.timeBase=Number(obj.timeBase)||undefined;
+          obj.previewLimit = isPlanning ? Number(obj.previewLimit) : undefined;
+          obj.timeBase = isPlanning ? Number(obj.timeBase) || undefined : undefined;
           if (obj.deadline) obj.deadline = new Date(obj.deadline).toISOString();
         }
         if (action === 'publish') for (const k of Object.keys(grants)) obj[k] = fields.has(k);
@@ -1612,6 +1890,8 @@
         auditQuery = e.target.value;
         const container = $('.ag-audit-table');
         if (container) container.innerHTML = auditTable(data?.audit || [], auditQuery);
+      } else if (e.target.form?.dataset.action === 'session') {
+        updateSessionFormAdaptive();
       }
     };
 
@@ -1637,12 +1917,20 @@
           case 'paperId': {
             const input = e.target.form?.elements.limit;
             if (input) {
-              const p=data.papers.find(p=>p.id===value)
-              input.readOnly = !!p?.rover||p?.level==='L3';
-              input.value=input.readOnly?1:p?.level?3:5;
+              const p = data.papers.find((item) => item.id === value);
+              input.readOnly = Boolean(p?.rover || p?.level === 'L3');
+              input.value = input.readOnly ? 1 : p?.level ? 3 : 5;
             }
+            updateSessionFormAdaptive();
             break;
           }
+          case 'limit':
+          case 'deadline':
+          case 'enrollment':
+          case 'configIds':
+          case 'explanation':
+            if (e.target.form?.dataset.action === 'session') updateSessionFormAdaptive();
+            break;
           case 'kind':
             $('.ag-auto').hidden = value === 'custom';
             $('.ag-custom').hidden = value !== 'custom';
@@ -1650,14 +1938,22 @@
               .querySelectorAll('input')
               .forEach((el) => (el.disabled = value !== 'custom'));
             break;
-          case 'bankFilter': bankFilter=value; render();break;
-          case 'tier':
-            for(const row of editor.querySelectorAll('.ag-item')){
-              const choices=value?data.catalog.planning:[...data.catalog.tasks,...(data.catalog.surfaceTasks||[])]
-              row.querySelector('select[name=type]').innerHTML=choices.map(t=>option(t.id,t.name)).join('')
-              row.querySelector('select[name=itemBody]').innerHTML=bodies(choices[0].id)
+          case 'bankFilter':
+            bankFilter = value;
+            render();
+            break;
+          case 'tier': {
+            const planOpts = editor.querySelector('.ag-plan-opts');
+            if (planOpts) planOpts.hidden = !value;
+            const l3Only = editor.querySelector('.ag-l3-only');
+            if (l3Only) l3Only.hidden = value !== 'L3';
+            for (const row of editor.querySelectorAll('.ag-item')) {
+              const choices = value ? data.catalog.planning : [...data.catalog.tasks, ...(data.catalog.surfaceTasks || [])];
+              row.querySelector('select[name=type]').innerHTML = choices.map((t) => option(t.id, t.name)).join('');
+              row.querySelector('select[name=itemBody]').innerHTML = bodies(choices[0].id);
             }
             break;
+          }
           case 'type':
             e.target.parentNode.querySelector('[name=itemBody]').innerHTML = bodies(value);
             break;
@@ -1742,7 +2038,27 @@
               return save(action, { configId: id, enabled: !c.enabled });
             return;
           case 'paper':
+            pendingSessionDraft = null;
             return paperForm();
+          case 'paper-for-session': {
+            const form = editor.querySelector?.('form[data-action="session"]');
+            if (form) {
+              const fd = new FormData(form);
+              pendingSessionDraft = {
+                name: fd.get('name') || '',
+                limit: fd.get('limit') || '',
+                previewLimit: fd.get('previewLimit') || '',
+                timeBase: fd.get('timeBase') || '',
+                explanation: fd.get('explanation') || '',
+                deadline: fd.get('deadline') || '',
+                enrollment: fd.has('enrollment'),
+                configIds: fd.getAll('configIds'),
+              };
+            } else {
+              pendingSessionDraft = pendingSessionDraft || { fromWizard: true };
+            }
+            return paperForm();
+          }
           case 'delete-paper':
             if (confirm(`将「${paperLabel(p)}」移入回收站？历史成绩和回放保留，删除期间不能用于新场次或领取练习。`))
               return save(action, { paperId: id });
@@ -1769,13 +2085,16 @@
               '公开与授权 · ' + h(paperLabel(p)),
               `
               <input type="hidden" name="paperId" value="${h(id)}">
-              ${info('确认后本版本永久公开，即使不勾选授权或日后撤销，也无法再用于新场次。仅公布排名无需公开试卷。', 'warn')}
-              <div class="ag-field-section">场后授权内容</div>
+              ${info(
+                '公开影响说明：\n1. 对排名的影响：本版本永久转为公开试卷，不可再用于新建正式场次；已结束场次的历史排名和试卷总榜不受影响。若需继续正式评测，请点击「生成同规格保密卷」（独立排名）。\n2. 对可见范围的影响：勾选下方授权项后，参评配置可通过接口获取对应参考答案、其他配置方案或跨配置回放；若仅需公布排名，无需公开本试卷。',
+                'warn',
+              )}
+              <div class="ag-field-section">场后授权可见范围</div>
               <div class="ag-checklist">${Object.entries(grants)
                 .map(([k, v]) => check(k, 'yes', v, p[k]))
                 .join('')}</div>`,
               action,
-              p.public ? '保存授权' : '确认永久公开',
+              p.public ? '保存授权范围' : '确认永久公开并保存',
             );
           case 'invite':
             return invitations(data.sessions.find((x) => x.id === id));

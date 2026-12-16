@@ -96,6 +96,11 @@ export function createDatabase(dbPath, { adminPassword } = {}) {
     CREATE INDEX IF NOT EXISTS idx_records_created ON training_records(created_at DESC);
   `);
 
+  if (!db.prepare("PRAGMA table_info(training_records)").all().some(c=>c.name==='client_id')) {
+    db.exec('ALTER TABLE training_records ADD COLUMN client_id TEXT');
+  }
+  db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_record_request ON training_records(user_id,client_id)');
+
   const now = new Date().toISOString();
   db.prepare(
     `INSERT OR IGNORE INTO settings (key, value, updated_at) VALUES ('allow_self_register', 'true', ?)`
