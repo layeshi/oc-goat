@@ -207,11 +207,11 @@
       '<linearGradient id="thPgOrb" x1="10.59" y1="35.4" x2="40.61" y2="10.2" gradientUnits="userSpaceOnUse">' +
       '<stop offset="0%" stop-color="#7efce8"/><stop offset="50%" stop-color="#48c4f4"/><stop offset="100%" stop-color="#356dd9" stop-opacity=".82"/></linearGradient>' +
       '<linearGradient id="thPgBurn" x1="10.59" y1="35.4" x2="10.55" y2="16.48" gradientUnits="userSpaceOnUse">' +
-      '<stop offset="0%" stop-color="#fff5cc"/><stop offset="40%" stop-color="#ffc366"/><stop offset="100%" stop-color="#56e5d2" stop-opacity="0"/></linearGradient>' +
+      '<stop offset="0%" stop-color="#fff5cc"/><stop offset="40%" stop-color="#ffc366"/><stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/></linearGradient>' +
       '<radialGradient id="thPgPl" cx="28%" cy="72%" r="76%">' +
       '<stop offset="0%" stop-color="#7bf5ea"/><stop offset="40%" stop-color="#228db5"/><stop offset="100%" stop-color="#071222"/></radialGradient>' +
       '</defs>' +
-      '<circle cx="17" cy="30" r="7.5" stroke="#56e5d2" stroke-opacity=".55" stroke-width="1.5"/>' +
+      '<circle cx="17" cy="30" r="7.5" stroke="#38bdf8" stroke-opacity=".55" stroke-width="1.5"/>' +
       '<ellipse cx="25" cy="23" rx="18" ry="13.5" transform="rotate(-38 25 23)" stroke="url(#thPgOrb)" stroke-width="2.6"/>' +
       '<path d="M14.5 38.2C9.5 36.2 7.2 31.2 7.8 25.2C8.3 20.4 10.6 16.5 12.2 14.8" stroke="url(#thPgBurn)" stroke-width="2.4" stroke-linecap="round"/>' +
       '<circle cx="17" cy="30" r="4.8" fill="url(#thPgPl)"/>' +
@@ -259,92 +259,6 @@
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
       '<path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>'
   };
-
-  const ORBITAL_SVG =
-    '<svg class="th-orbital-svg" viewBox="0 0 560 400" fill="none" role="img" aria-label="地球轨道与双脉冲转移卫星动态示意图">' +
-    '<defs>' +
-    '<radialGradient id="thAtmo" cx="50%" cy="50%" r="50%">' +
-    '<stop offset="68%" stop-color="#56e5d2" stop-opacity="0"/>' +
-    '<stop offset="86%" stop-color="#48c4f4" stop-opacity=".28"/>' +
-    '<stop offset="100%" stop-color="#56e5d2" stop-opacity="0"/>' +
-    '</radialGradient>' +
-    '<radialGradient id="thEarthSphere" cx="34%" cy="32%" r="72%">' +
-    '<stop offset="0%" stop-color="#58d5e8"/>' +
-    '<stop offset="32%" stop-color="#1d6fa8"/>' +
-    '<stop offset="72%" stop-color="#0d2f58"/>' +
-    '<stop offset="100%" stop-color="#071326"/>' +
-    '</radialGradient>' +
-    '<radialGradient id="thTerminator" cx="76%" cy="74%" r="64%">' +
-    '<stop offset="0%" stop-color="#040b18" stop-opacity=".78"/>' +
-    '<stop offset="62%" stop-color="#040b18" stop-opacity=".24"/>' +
-    '<stop offset="100%" stop-color="#040b18" stop-opacity="0"/>' +
-    '</radialGradient>' +
-    '<linearGradient id="thTransStroke" x1="150" y1="265" x2="452" y2="136" gradientUnits="userSpaceOnUse">' +
-    '<stop offset="0%" stop-color="#ffc278"/>' +
-    '<stop offset="48%" stop-color="#56e5d2"/>' +
-    '<stop offset="100%" stop-color="#66c4ff"/>' +
-    '</linearGradient>' +
-    '<radialGradient id="thBurnGlow" cx="50%" cy="50%" r="50%">' +
-    '<stop offset="0%" stop-color="#fff6d6" stop-opacity="1"/>' +
-    '<stop offset="45%" stop-color="#ffb84d" stop-opacity=".62"/>' +
-    '<stop offset="100%" stop-color="#ff8a1f" stop-opacity="0"/>' +
-    '</radialGradient>' +
-    '<clipPath id="thEarthClip"><circle cx="248" cy="212" r="88"/></clipPath>' +
-    '</defs>' +
-    '<g class="th-anim-twinkle" fill="#b8e2ff">' +
-    '<circle cx="48" cy="54" r="1.2"/><circle cx="114" cy="36" r="1"/><circle cx="204" cy="48" r="1.4"/>' +
-    '<circle cx="342" cy="34" r="1.1"/><circle cx="468" cy="64" r="1.5"/><circle cx="518" cy="118" r="1.1"/>' +
-    '<circle cx="64" cy="318" r="1.3"/><circle cx="496" cy="336" r="1.2"/><circle cx="412" cy="362" r="1"/>' +
-    '</g>' +
-    '<g class="th-anim-twinkle-2" fill="#7ff5e6">' +
-    '<circle cx="88" cy="112" r="1.1"/><circle cx="288" cy="66" r=".9"/><circle cx="426" cy="96" r="1.3"/>' +
-    '<circle cx="524" cy="238" r="1.1"/><circle cx="136" cy="356" r="1.2"/><circle cx="332" cy="342" r=".9"/>' +
-    '</g>' +
-    '<ellipse cx="280" cy="206" rx="236" ry="126" transform="rotate(-14 280 206)" stroke="var(--th-orb-grid)" stroke-width="1" stroke-dasharray="3 6"/>' +
-    '<ellipse cx="272" cy="206" rx="198" ry="104" transform="rotate(-14 272 206)" stroke="var(--th-orb-target)" stroke-width="1.6" stroke-dasharray="7 6"/>' +
-    '<ellipse cx="248" cy="212" rx="126" ry="66" transform="rotate(-14 248 212)" stroke="var(--th-orb-ring)" stroke-width="1.7"/>' +
-    '<path id="thTransferPath" d="M 126 242 A 164 84 -14 1 1 446 164 A 164 84 -14 1 1 126 242 Z" stroke="url(#thTransStroke)" stroke-width="2.4" stroke-dasharray="9 5" class="th-anim-dash"/>' +
-    '<circle cx="248" cy="212" r="110" fill="url(#thAtmo)"/>' +
-    '<circle cx="248" cy="212" r="88" fill="url(#thEarthSphere)"/>' +
-    '<g clip-path="url(#thEarthClip)">' +
-    '<g class="th-anim-earth" opacity=".52">' +
-    '<path d="M168 176c16-12 34-16 48-8 10 6 12 18 24 18 14 0 24-12 38-8 10 3 16 14 12 24-5 12-22 14-28 24-7 11-2 24-14 28-14 4-24-10-38-12-16-2-28 8-40-2-10-8-14-24-6-38 4-8 2-18 4-26z" fill="#46c9b8"/>' +
-    '<path d="M272 152c14-6 32-2 42 10 9 11 10 26 2 38-7 10-20 12-28 22-8 10-6 26-18 30-10 4-22-4-22-16 0-12 10-20 10-32 0-12-10-22-4-34 4-8 10-14 18-18z" fill="#3bb6a8"/>' +
-    '<path d="M232 176c16-12 34-16 48-8 10 6 12 18 24 18 14 0 24-12 38-8 10 3 16 14 12 24-5 12-22 14-28 24-7 11-2 24-14 28-14 4-24-10-38-12-16-2-28 8-40-2-10-8-14-24-6-38 4-8 2-18 4-26z" fill="#46c9b8"/>' +
-    '</g>' +
-    '<g stroke="#9ce8ff" stroke-opacity=".22" stroke-width="1">' +
-    '<ellipse cx="248" cy="212" rx="88" ry="30" transform="rotate(-14 248 212)"/>' +
-    '<ellipse cx="248" cy="212" rx="88" ry="58" transform="rotate(-14 248 212)"/>' +
-    '<ellipse cx="248" cy="212" rx="44" ry="88" transform="rotate(-14 248 212)"/>' +
-    '<line x1="160" y1="234" x2="336" y2="190"/>' +
-    '</g>' +
-    '<circle cx="248" cy="212" r="88" fill="url(#thTerminator)"/>' +
-    '<path d="M180 156 A88 88 0 0 1 286 132" stroke="#b8fff6" stroke-opacity=".58" stroke-width="2.2" stroke-linecap="round"/>' +
-    '</g>' +
-    '<circle cx="248" cy="212" r="88.5" stroke="#7fece0" stroke-opacity=".35" stroke-width="1.2"/>' +
-    '<g>' +
-    '<circle cx="126" cy="242" r="17" fill="url(#thBurnGlow)"/>' +
-    '<circle cx="126" cy="242" r="10" stroke="#ffc278" stroke-width="1.5" class="th-anim-pulse"/>' +
-    '<circle cx="126" cy="242" r="4.5" fill="#fff5d6" stroke="#ff9f38" stroke-width="1.6"/>' +
-    '<path d="M126 242 L114 214" stroke="#ffc278" stroke-width="1.8" stroke-linecap="round"/>' +
-    '<polygon points="111,209 119,215 112,219" fill="#ffc278"/>' +
-    '</g>' +
-    '<g>' +
-    '<circle cx="446" cy="164" r="11" stroke="#56e5d2" stroke-width="1.4" stroke-opacity=".75" class="th-anim-pulse"/>' +
-    '<circle cx="446" cy="164" r="4.2" fill="#56e5d2" stroke="#071326" stroke-width="1.4"/>' +
-    '</g>' +
-    '<g>' +
-    '<path d="M-16 -3.5 H-5 V3.5 H-16 Z M5 -3.5 H16 V3.5 H5 Z" fill="#3fa9f5" stroke="#c8f2ff" stroke-width=".8"/>' +
-    '<rect x="-4.8" y="-4.8" width="9.6" height="9.6" rx="2" fill="#ffd98a" stroke="#fff6db" stroke-width=".9"/>' +
-    '<circle cx="0" cy="-8" r="2.2" fill="#56e5d2"/>' +
-    '<path d="M-9 0 L-18 0" stroke="#ffb84d" stroke-width="2" stroke-linecap="round" opacity=".8"/>' +
-    '<animateMotion dur="18s" repeatCount="indefinite" rotate="auto"><mpath href="#thTransferPath"/></animateMotion>' +
-    '</g>' +
-    '<g>' +
-    '<circle cx="0" cy="0" r="3.4" fill="#66c4ff" stroke="#ffffff" stroke-width="1"/>' +
-    '<animateMotion dur="28s" repeatCount="indefinite" path="M 74 254 A 198 104 -14 1 1 470 158 A 198 104 -14 1 1 74 254 Z"/>' +
-    '</g>' +
-    '</svg>';
 
   const state = {
     mounted: false,
@@ -1532,10 +1446,8 @@
         );
       }
 
-      // Hero Right: Dynamic Orbital Earth Visual
       const heroRight = el('div', { className: 'th-hero-right' }, [
         el('div', { className: 'th-orbital-stage' }, [
-          staticSvg(ORBITAL_SVG),
           el('div', { className: 'th-orb-hud th-orb-hud-tl' }, [
             el('span', { className: 'th-orb-dot is-blue', 'aria-hidden': 'true' }),
             el('span', { text: 'LEO ' }),
@@ -1544,10 +1456,6 @@
           el('div', { className: 'th-orb-hud th-orb-hud-tr' }, [
             el('span', { className: 'th-orb-dot', 'aria-hidden': 'true' }),
             el('strong', { text: metrics.totalSubjects + ' 科目 · ' + metrics.totalItems + ' 项' })
-          ]),
-          el('div', { className: 'th-orb-hud th-orb-hud-bl' }, [
-            el('span', { className: 'th-orb-dot is-gold', 'aria-hidden': 'true' }),
-            el('span', { text: '近地点 B1 加速抬高远地点' })
           ]),
           el('div', { className: 'th-orb-hud th-orb-hud-br' }, [
             el('span', { text: '三维轨道动力学引擎' })

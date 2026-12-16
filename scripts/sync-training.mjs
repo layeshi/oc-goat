@@ -12,7 +12,11 @@ for (const [tag, files, anchor] of [
   const section = [
     a,
     ...files.map((name) => {
-      const src = readFileSync(new URL('../training/' + name, import.meta.url), 'utf8');
+      let src = readFileSync(new URL('../training/' + name, import.meta.url), 'utf8');
+      if (name === 'home.css') {
+        const orbit = readFileSync(new URL('../training/login-orbit-hd.webp', import.meta.url), 'base64');
+        src = src.replace('url("login-orbit-hd.webp")', () => 'url("data:image/webp;base64,' + orbit + '")');
+      }
       if (src.toLowerCase().includes('</' + tag)) throw Error('内嵌内容包含结束标签 ' + name);
       return '<' + tag + ' data-training="' + name + '">\n' + src + '\n</' + tag + '>';
     }),
