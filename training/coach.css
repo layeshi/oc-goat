@@ -1,24 +1,33 @@
 /* 近地点 · 分步教学引导与交互提示样式 (training/coach.css) */
 
-.tc-root {
-  --tc-bg: linear-gradient(180deg, rgba(11, 25, 42, 0.96), rgba(8, 18, 31, 0.98));
-  --tc-surface: rgba(15, 34, 56, 0.88);
-  --tc-surface-2: rgba(10, 22, 38, 0.92);
-  --tc-border: rgba(86, 229, 210, 0.34);
-  --tc-border-soft: rgba(120, 168, 210, 0.24);
-  --tc-text: #eaf5ff;
-  --tc-muted: #a6c3dd;
-  --tc-accent: #56e5d2;
-  --tc-accent-bg: rgba(86, 229, 210, 0.14);
-  --tc-accent-ink: #042423;
-  --tc-blue: #66c4ff;
-  --tc-gold: #ffd082;
-  --tc-gold-bg: rgba(255, 194, 120, 0.14);
-  --tc-gold-border: rgba(255, 194, 120, 0.42);
-  --tc-ok: #5be8be;
-  --tc-ok-bg: rgba(16, 185, 129, 0.18);
-  --tc-shadow: 0 8px 24px rgba(2, 8, 18, 0.42);
-  --tc-mono: "SF Mono", Menlo, Consolas, ui-monospace, monospace;
+.tc-root,
+#orbitLab .tc-root,
+#ce3 .tc-root {
+  --tc-bg: #141418;
+  --tc-surface: #18181d;
+  --tc-surface-2: #0e0e11;
+  --tc-border: rgba(255, 255, 255, 0.10);
+  --tc-border-soft: rgba(255, 255, 255, 0.08);
+  --tc-text: #fafafa;
+  --tc-muted: #a1a1aa;
+  --tc-accent-ink: #09090b;
+  --tc-shadow: none;
+  --tc-primary-bg: #fafafa;
+  --tc-primary-bg-hover: #e4e4e7;
+  --tc-primary-ink: #09090b;
+  --tc-accent: #38bdf8;
+  --tc-accent-bg: rgba(56, 189, 248, 0.12);
+  --tc-accent-border: rgba(56, 189, 248, 0.30);
+  --tc-blue: #60a5fa;
+  --tc-blue-bg: rgba(96, 165, 250, 0.12);
+  --tc-blue-border: rgba(96, 165, 250, 0.30);
+  --tc-gold: #f59e0b;
+  --tc-gold-bg: rgba(245, 158, 11, 0.12);
+  --tc-gold-border: rgba(245, 158, 11, 0.32);
+  --tc-ok: #22c55e;
+  --tc-ok-bg: rgba(34, 197, 94, 0.12);
+  --tc-ok-border: rgba(34, 197, 94, 0.30);
+  --tc-mono: "JetBrains Mono", "SF Mono", Menlo, Consolas, ui-monospace, monospace;
 
   position: relative;
   display: block;
@@ -27,7 +36,7 @@
   max-width: 100%;
   margin: 0 0 10px 0;
   box-sizing: border-box;
-  font: 13px/1.55 "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  font: 13px/1.55 "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
   color: var(--tc-text);
   z-index: 6;
 }
@@ -55,46 +64,33 @@ body[data-replay="true"] .tc-target-tag {
 }
 
 /* 浅色主题 */
-:root[data-theme="light"] .tc-root {
-  --tc-bg: linear-gradient(180deg, #f8fbff, #eef5fc);
-  --tc-surface: #ffffff;
-  --tc-surface-2: #f1f6fc;
-  --tc-border: rgba(10, 138, 127, 0.36);
-  --tc-border-soft: #c9d8e8;
-  --tc-text: #0f2034;
-  --tc-muted: #455e78;
-  --tc-accent: #077b71;
-  --tc-accent-bg: rgba(10, 138, 127, 0.11);
+:root[data-theme="light"] .tc-root,
+:root[data-theme="light"] #orbitLab .tc-root,
+:root[data-theme="light"] #ce3 .tc-root {
+  --tc-bg: #ffffff;
+  --tc-surface: #f4f4f5;
+  --tc-surface-2: #ffffff;
+  --tc-border: rgba(9, 9, 11, 0.10);
+  --tc-border-soft: rgba(9, 9, 11, 0.08);
+  --tc-text: #09090b;
+  --tc-muted: #52525b;
   --tc-accent-ink: #ffffff;
-  --tc-blue: #0d68b8;
-  --tc-gold: #8d5104;
-  --tc-gold-bg: #fff6e5;
-  --tc-gold-border: #e0b872;
-  --tc-ok: #087a5b;
-  --tc-ok-bg: #e3f7f0;
-  --tc-shadow: 0 4px 16px rgba(15, 32, 52, 0.1);
-}
-
-/* 原生 dialog (#orbitLab / #ce3) top layer 保持深蓝高对比 */
-#orbitLab .tc-root,
-#ce3 .tc-root {
-  --tc-bg: linear-gradient(180deg, #0d1d31, #091524);
-  --tc-surface: #11243b;
-  --tc-surface-2: #0b192a;
-  --tc-border: rgba(90, 234, 209, 0.38);
-  --tc-border-soft: rgba(128, 174, 214, 0.26);
-  --tc-text: #e6f3ff;
-  --tc-muted: #a6c3dc;
-  --tc-accent: #5aead1;
-  --tc-accent-bg: rgba(90, 234, 209, 0.14);
-  --tc-accent-ink: #042322;
-  --tc-blue: #70cbff;
-  --tc-gold: #ffd082;
-  --tc-gold-bg: rgba(255, 198, 118, 0.14);
-  --tc-gold-border: rgba(255, 198, 118, 0.42);
-  --tc-ok: #65ecc5;
-  --tc-ok-bg: rgba(16, 185, 129, 0.18);
-  --tc-shadow: 0 8px 22px rgba(0, 6, 16, 0.45);
+  --tc-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  --tc-primary-bg: #18181b;
+  --tc-primary-bg-hover: #27272a;
+  --tc-primary-ink: #ffffff;
+  --tc-accent: #0284c7;
+  --tc-accent-bg: rgba(2, 132, 199, 0.09);
+  --tc-accent-border: rgba(2, 132, 199, 0.28);
+  --tc-blue: #2563eb;
+  --tc-blue-bg: rgba(37, 99, 235, 0.09);
+  --tc-blue-border: rgba(37, 99, 235, 0.28);
+  --tc-gold: #b45309;
+  --tc-gold-bg: rgba(217, 119, 6, 0.10);
+  --tc-gold-border: rgba(180, 83, 9, 0.28);
+  --tc-ok: #15803d;
+  --tc-ok-bg: rgba(22, 163, 74, 0.10);
+  --tc-ok-border: rgba(21, 128, 61, 0.28);
 }
 
 #ce3 .panel > .tc-root {
@@ -102,8 +98,8 @@ body[data-replay="true"] .tc-target-tag {
   flex: none;
   margin: 0;
   padding: 10px 14px;
-  border-bottom: 1px solid #2b3843;
-  background: #0d1825;
+  border-bottom: 1px solid var(--tc-border);
+  background: var(--tc-bg);
 }
 
 #orbitLab .ol-col-right > .tc-root {
@@ -125,6 +121,7 @@ body[data-replay="true"] .tc-target-tag {
   border-radius: 9px;
   background: var(--tc-bg);
   border: 1px solid var(--tc-border);
+  border-left: 2px solid var(--tc-accent);
   box-shadow: var(--tc-shadow);
 }
 
@@ -143,7 +140,6 @@ body[data-replay="true"] .tc-target-tag {
   border-radius: 50%;
   flex: none;
   background: var(--tc-accent);
-  box-shadow: 0 0 8px var(--tc-accent);
 }
 
 .tc-bar-title {
@@ -179,8 +175,17 @@ body[data-replay="true"] .tc-target-tag {
   border-radius: 11px;
   background: var(--tc-bg);
   border: 1px solid var(--tc-border);
+  border-left: 2px solid var(--tc-accent);
   box-shadow: var(--tc-shadow);
   overflow: hidden;
+}
+
+.tc-card:has(.tc-goal-chip[data-done="true"], .tc-live[data-tone="ok"]) {
+  border-left-color: var(--tc-ok);
+}
+
+.tc-card:has(.tc-hint-box, .tc-live[data-tone="warn"]) {
+  border-left-color: var(--tc-gold);
 }
 
 .tc-head {
@@ -249,7 +254,7 @@ body[data-replay="true"] .tc-target-tag {
   display: none;
 }
 
-.tc-step-pill {
+:is(#orbitLab, #ce3, body) .tc-root button.tc-step-pill {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -265,22 +270,22 @@ body[data-replay="true"] .tc-target-tag {
   flex: none;
 }
 
-.tc-step-pill:hover {
+:is(#orbitLab, #ce3, body) .tc-root button.tc-step-pill:hover {
   border-color: var(--tc-accent);
   color: var(--tc-text);
 }
 
-.tc-step-pill[data-state="active"],
-.tc-step-pill[data-state="done"][data-active="true"] {
+:is(#orbitLab, #ce3, body) .tc-root button.tc-step-pill[data-state="active"],
+:is(#orbitLab, #ce3, body) .tc-root button.tc-step-pill[data-state="done"][data-active="true"] {
   background: var(--tc-accent);
   border-color: var(--tc-accent);
   color: var(--tc-accent-ink);
   font-weight: 700;
 }
 
-.tc-step-pill[data-state="done"] {
+:is(#orbitLab, #ce3, body) .tc-root button.tc-step-pill[data-state="done"] {
   background: var(--tc-ok-bg);
-  border-color: var(--tc-ok);
+  border-color: var(--tc-ok-border);
   color: var(--tc-ok);
 }
 
@@ -329,7 +334,7 @@ body[data-replay="true"] .tc-target-tag {
 
 .tc-goal-chip[data-done="true"] {
   background: var(--tc-ok-bg);
-  border-color: var(--tc-ok);
+  border-color: var(--tc-ok-border);
   color: var(--tc-ok);
 }
 
@@ -362,7 +367,7 @@ body[data-replay="true"] .tc-target-tag {
 }
 
 .tc-row[data-kind="observe"] .tc-row-tag {
-  background: rgba(102, 196, 255, 0.14);
+  background: var(--tc-blue-bg);
   color: var(--tc-blue);
 }
 
@@ -394,7 +399,7 @@ body[data-replay="true"] .tc-target-tag {
 }
 
 .tc-live[data-tone="ok"] {
-  border-color: var(--tc-ok);
+  border-color: var(--tc-ok-border);
   color: var(--tc-ok);
   background: var(--tc-ok-bg);
 }
@@ -446,7 +451,7 @@ body[data-replay="true"] .tc-target-tag {
   color: var(--tc-muted);
 }
 
-.tc-term-chip {
+:is(#orbitLab, #ce3, body) .tc-root button.tc-term-chip {
   display: inline-flex;
   align-items: center;
   padding: 2px 7px;
@@ -459,8 +464,8 @@ body[data-replay="true"] .tc-target-tag {
   cursor: pointer;
 }
 
-.tc-term-chip:hover,
-.tc-term-chip[aria-expanded="true"] {
+:is(#orbitLab, #ce3, body) .tc-root button.tc-term-chip:hover,
+:is(#orbitLab, #ce3, body) .tc-root button.tc-term-chip[aria-expanded="true"] {
   border-color: var(--tc-accent);
   background: var(--tc-accent-bg);
   color: var(--tc-accent);
@@ -515,7 +520,7 @@ body[data-replay="true"] .tc-target-tag {
 }
 
 /* 按钮体系 */
-.tc-root button.tc-btn {
+:is(#orbitLab, #ce3, body) .tc-root button.tc-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -526,69 +531,73 @@ body[data-replay="true"] .tc-target-tag {
   border: 1px solid var(--tc-border-soft);
   background: var(--tc-surface);
   color: var(--tc-text);
-  font: 600 12px/1.25 "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  font: 600 12px/1.25 "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
   white-space: nowrap;
   cursor: pointer;
   transition: background 0.15s, border-color 0.15s, color 0.15s;
 }
 
-.tc-root button.tc-btn:hover:not(:disabled) {
+:is(#orbitLab, #ce3, body) .tc-root button.tc-btn:hover:not(:disabled) {
   border-color: var(--tc-accent);
   background: var(--tc-accent-bg);
   color: var(--tc-text);
 }
 
-.tc-root button.tc-btn:disabled {
+:is(#orbitLab, #ce3, body) .tc-root button.tc-btn:disabled {
   opacity: 0.42;
   cursor: not-allowed;
 }
 
-.tc-root button.tc-btn:focus-visible,
-.tc-root button.tc-step-pill:focus-visible,
-.tc-root button.tc-term-chip:focus-visible {
+:is(#orbitLab, #ce3, body) .tc-root button.tc-btn:focus-visible,
+:is(#orbitLab, #ce3, body) .tc-root button.tc-step-pill:focus-visible,
+:is(#orbitLab, #ce3, body) .tc-root button.tc-term-chip:focus-visible {
   outline: 2px solid var(--tc-accent);
   outline-offset: 2px;
 }
 
-.tc-root button.tc-btn-primary {
-  background: var(--tc-accent);
-  border-color: var(--tc-accent);
-  color: var(--tc-accent-ink);
+:is(#orbitLab, #ce3, body) .tc-root button.tc-btn-primary {
+  background: var(--tc-primary-bg);
+  border-color: var(--tc-primary-bg);
+  color: var(--tc-primary-ink);
   font-weight: 700;
 }
 
-.tc-root button.tc-btn-primary:hover:not(:disabled) {
-  filter: brightness(1.06);
-  background: var(--tc-accent);
-  color: var(--tc-accent-ink);
+:is(#orbitLab, #ce3, body) .tc-root button.tc-btn-primary:hover:not(:disabled) {
+  border-color: transparent;
+  background: var(--tc-primary-bg-hover);
+  color: var(--tc-primary-ink);
 }
 
-.tc-root button.tc-btn-hint {
-  border-color: var(--tc-gold-border);
+:is(#orbitLab, #ce3, body) .tc-root button.tc-btn-hint {
+  border: 1px solid var(--tc-gold-border);
   background: var(--tc-gold-bg);
   color: var(--tc-gold);
 }
 
-.tc-root button.tc-btn-hint:hover:not(:disabled) {
+:is(#orbitLab, #ce3, body) .tc-root button.tc-btn-hint:hover:not(:disabled) {
   border-color: var(--tc-gold);
-  background: var(--tc-gold-bg);
-  color: var(--tc-text);
+  background: rgba(245, 158, 11, 0.20);
+  color: var(--tc-gold);
 }
 
-.tc-root button.tc-btn-ghost {
+:root[data-theme="light"] :is(#orbitLab, #ce3, body) .tc-root button.tc-btn-hint:hover:not(:disabled) {
+  background: rgba(217, 119, 6, 0.16);
+}
+
+:is(#orbitLab, #ce3, body) .tc-root button.tc-btn-ghost {
   background: transparent;
   border-color: transparent;
   color: var(--tc-muted);
   padding: 4px 7px;
 }
 
-.tc-root button.tc-btn-ghost:hover:not(:disabled) {
+:is(#orbitLab, #ce3, body) .tc-root button.tc-btn-ghost:hover:not(:disabled) {
   background: var(--tc-surface);
   border-color: var(--tc-border-soft);
   color: var(--tc-text);
 }
 
-.tc-root button.tc-btn-sm {
+:is(#orbitLab, #ce3, body) .tc-root button.tc-btn-sm {
   min-height: 26px;
   padding: 3px 8px;
   font-size: 11.5px;
@@ -613,32 +622,17 @@ body[data-replay="true"] .tc-target-tag {
 }
 
 /* 真实控件高亮（不阻挡点击与焦点） */
-.tc-target-focus {
-  outline: 2px solid #56e5d2 !important;
+.tc-target-focus,
+.tc-highlight {
+  outline: 2px solid #38bdf8 !important;
   outline-offset: 2px !important;
-  box-shadow: 0 0 0 4px rgba(86, 229, 210, 0.22), 0 0 16px rgba(86, 229, 210, 0.34) !important;
+  box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.12) !important;
   scroll-margin: 18px;
-  animation: tcPulseRing 1.9s ease-in-out infinite;
 }
 
-:root[data-theme="light"] .tc-target-focus {
-  outline-color: #077b71 !important;
-  box-shadow: 0 0 0 4px rgba(10, 138, 127, 0.2), 0 0 14px rgba(10, 138, 127, 0.28) !important;
-}
-
-#orbitLab .tc-target-focus,
-#ce3 .tc-target-focus {
-  outline-color: #5aead1 !important;
-  box-shadow: 0 0 0 4px rgba(90, 234, 209, 0.22), 0 0 16px rgba(90, 234, 209, 0.34) !important;
-}
-
-@keyframes tcPulseRing {
-  0%, 100% {
-    outline-offset: 2px;
-  }
-  50% {
-    outline-offset: 4px;
-  }
+:root[data-theme="light"] :is(.tc-target-focus, .tc-highlight) {
+  outline-color: #0284c7 !important;
+  box-shadow: 0 0 0 4px rgba(2, 132, 199, 0.09) !important;
 }
 
 /* 悬浮指向标签：pointer-events: none 绝不挡点击 */
@@ -651,19 +645,19 @@ body[data-replay="true"] .tc-target-tag {
   max-width: min(260px, calc(100vw - 24px));
   padding: 3px 9px;
   border-radius: 999px;
-  background: rgba(6, 22, 34, 0.94);
-  border: 1px solid #56e5d2;
-  color: #a6fff4;
-  font: 650 11.5px/1.35 "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.38);
+  background: #141418;
+  border: 1px solid #38bdf8;
+  color: #fafafa;
+  font: 650 11.5px/1.35 "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-:root[data-theme="light"] body > .tc-target-tag {
-  background: #075f57;
-  border-color: #077b71;
+:root[data-theme="light"] .tc-target-tag {
+  background: #0284c7;
+  border-color: #0284c7;
   color: #ffffff;
 }
 
@@ -690,12 +684,12 @@ body[data-replay="true"] .tc-target-tag {
     font-size: 12px;
   }
 
-  .tc-root button.tc-btn {
+  :is(#orbitLab, #ce3, body) .tc-root button.tc-btn {
     min-height: 34px;
     padding: 5px 9px;
   }
 
-  .tc-root button.tc-btn-sm {
+  :is(#orbitLab, #ce3, body) .tc-root button.tc-btn-sm {
     min-height: 30px;
     padding: 4px 8px;
   }
@@ -711,7 +705,7 @@ body[data-replay="true"] .tc-target-tag {
     gap: 4px;
   }
 
-  .tc-root button.tc-btn {
+  :is(#orbitLab, #ce3, body) .tc-root button.tc-btn {
     padding: 5px 7px;
     font-size: 11.5px;
   }
@@ -728,8 +722,8 @@ body > header > nav[aria-label="训练模式"] {position:static; transform:none;
 body > header .headerLeft {flex-shrink:0}
 body > header .utilities {min-width:0}
 body .tc-target-tag {display:none !important}
-:root[data-theme=light] #controlPanel #btnQuickSim {background:#086d65;color:white}
-:root[data-theme=light] #controlPanel[data-sim=running] #btnQuickSim{background:#925909}
+:root[data-theme=light] #controlPanel #btnQuickSim {background:#2563eb;color:white}
+:root[data-theme=light] #controlPanel[data-sim=running] #btnQuickSim{background:#b45309}
 #trainHomeRoot h1 {text-wrap:balance}
 @media(min-width:901px) and (max-width:1460px) {
   body > header .brand span, body > header #trainSaveMsg {display:none}

@@ -1,27 +1,39 @@
 <dialog id="orbitLab">
 <style>
 #orbitLab{
-  --ol-bg:#07111e;
-  --ol-panel:#0d1929;
-  --ol-surface:#112237;
-  --ol-surface-2:#162b44;
-  --ol-stage:#050c17;
-  --ol-edge:#24374b;
-  --ol-edge-strong:#35506d;
-  --ol-text:#e3f0fb;
-  --ol-muted:#97b1c8;
-  --ol-accent:#56e5d2;
-  --ol-accent-bg:#56e5d2;
-  --ol-accent-fg:#042122;
-  --ol-accent-soft:rgba(86,229,210,.14);
-  --ol-blue:#66c4ff;
-  --ol-amber:#ffc472;
-  --ol-amber-soft:rgba(255,196,114,.14);
-  --ol-danger:#ff7a8a;
-  --ol-danger-soft:rgba(255,122,138,.14);
-  --ol-ok:#46e0a8;
-  --ol-ok-soft:rgba(70,224,168,.14);
-  --ol-violet:#bd98ff;
+  --ol-bg: #09090b;
+  --ol-surface: #141418;
+  --ol-surface-2: #18181d;
+  --ol-edge: rgba(255, 255, 255, 0.13);
+  --ol-edge-strong: rgba(255, 255, 255, 0.22);
+  --ol-panel: #0e0e11;
+  --ol-hover: #202026;
+  --ol-topbar: rgba(9, 9, 11, 0.84);
+  --ol-text: #fafafa;
+  --ol-muted: #a1a1aa;
+  --ol-pill: #27272a;
+  --ol-shadow: none;
+  --ol-go-hover: #3b82f6;
+  --ol-stage: #050608;
+  --ol-go: #2563eb;
+  --ol-accent: #38bdf8;
+  --ol-accent-soft: rgba(56, 189, 248, 0.12);
+  --ol-accent-border: rgba(56, 189, 248, 0.30);
+  --ol-blue: #60a5fa;
+  --ol-blue-soft: rgba(96, 165, 250, 0.12);
+  --ol-blue-border: rgba(96, 165, 250, 0.30);
+  --ol-amber: #f59e0b;
+  --ol-amber-soft: rgba(245, 158, 11, 0.12);
+  --ol-amber-border: rgba(245, 158, 11, 0.32);
+  --ol-ok: #22c55e;
+  --ol-ok-soft: rgba(34, 197, 94, 0.12);
+  --ol-ok-border: rgba(34, 197, 94, 0.30);
+  --ol-danger: #ef4444;
+  --ol-danger-soft: rgba(239, 68, 68, 0.12);
+  --ol-danger-border: rgba(239, 68, 68, 0.32);
+  --ol-violet: #a78bfa;
+  --ol-violet-soft: rgba(167, 139, 250, 0.12);
+  --ol-mono: "JetBrains Mono", "SF Mono", Menlo, Consolas, ui-monospace, monospace;
   background:var(--ol-bg);
   color:var(--ol-text);
   width:100vw;
@@ -32,32 +44,41 @@
   border:none;
   padding:0;
   overflow:hidden;
-  font:14px/1.5 "PingFang SC","Microsoft Yahei",system-ui,sans-serif;
+  font:14px/1.5 "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
   font-variant-numeric:tabular-nums;
   color-scheme:dark;
 }
 :root[data-theme=light] #orbitLab{
-  --ol-bg:#edf2f8;
-  --ol-panel:#f7faff;
-  --ol-surface:#ffffff;
-  --ol-surface-2:#eef4fb;
-  --ol-stage:#e5edf6;
-  --ol-edge:#cad7e6;
-  --ol-edge-strong:#a9bdd4;
-  --ol-text:#0f1d2e;
-  --ol-muted:#4a6179;
-  --ol-accent:#0a7e73;
-  --ol-accent-bg:#0a7e73;
-  --ol-accent-fg:#ffffff;
-  --ol-accent-soft:rgba(10,126,115,.11);
-  --ol-blue:#1268b8;
-  --ol-amber:#a35b04;
-  --ol-amber-soft:rgba(180,105,8,.11);
-  --ol-danger:#c22748;
-  --ol-danger-soft:rgba(194,39,72,.10);
-  --ol-ok:#0b7c54;
-  --ol-ok-soft:rgba(11,124,84,.11);
-  --ol-violet:#6742ce;
+  --ol-bg: #f7f7f8;
+  --ol-surface: #ffffff;
+  --ol-surface-2: #f4f4f5;
+  --ol-edge: rgba(9, 9, 11, 0.14);
+  --ol-edge-strong: rgba(9, 9, 11, 0.24);
+  --ol-panel: #ffffff;
+  --ol-hover: #eaeaed;
+  --ol-topbar: rgba(255, 255, 255, 0.86);
+  --ol-text: #09090b;
+  --ol-muted: #52525b;
+  --ol-pill: #ffffff;
+  --ol-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  --ol-go-hover: #1d4ed8;
+  --ol-accent: #0284c7;
+  --ol-accent-soft: rgba(2, 132, 199, 0.09);
+  --ol-accent-border: rgba(2, 132, 199, 0.28);
+  --ol-blue: #2563eb;
+  --ol-blue-soft: rgba(37, 99, 235, 0.09);
+  --ol-blue-border: rgba(37, 99, 235, 0.28);
+  --ol-amber: #b45309;
+  --ol-amber-soft: rgba(217, 119, 6, 0.10);
+  --ol-amber-border: rgba(180, 83, 9, 0.28);
+  --ol-ok: #15803d;
+  --ol-ok-soft: rgba(22, 163, 74, 0.10);
+  --ol-ok-border: rgba(21, 128, 61, 0.28);
+  --ol-danger: #dc2626;
+  --ol-danger-soft: rgba(220, 38, 38, 0.09);
+  --ol-danger-border: rgba(220, 38, 38, 0.28);
+  --ol-violet: #6d28d9;
+  --ol-violet-soft: rgba(109, 40, 217, 0.09);
   color-scheme:light;
 }
 #orbitLab .ol-shell,
@@ -69,13 +90,13 @@
 #orbitLab .ol-shell .ol-head-mid,
 #orbitLab .ol-shell .ol-head-right,
 #orbitLab .ol-shell .ol-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
-#orbitLab .ol-shell .ol-head{height:auto;min-height:0;justify-content:space-between;padding:8px 14px;background:var(--ol-panel);border-bottom:1px solid var(--ol-edge);flex:none;gap:8px 12px}
+#orbitLab .ol-shell .ol-head{height:auto;min-height:52px;justify-content:space-between;padding:8px 14px;background:var(--ol-topbar);backdrop-filter:blur(12px);border-bottom:1px solid var(--ol-edge);flex:none;gap:8px 12px}
 #orbitLab .ol-shell .ol-brand{display:flex;align-items:center;gap:7px;min-width:0}
 #orbitLab .ol-shell .ol-brand b{font-size:15px;font-weight:700;letter-spacing:.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #orbitLab .ol-shell .ol-pill{display:inline-flex;align-items:center;padding:2px 7px;border-radius:999px;font-size:11.5px;font-weight:700;background:var(--ol-accent-soft);color:var(--ol-accent);border:1px solid var(--ol-accent);white-space:nowrap}
 #orbitLab .ol-shell .ol-seg{display:inline-flex;align-items:center;padding:2px;border-radius:8px;background:var(--ol-surface-2);border:1px solid var(--ol-edge);gap:2px}
 #orbitLab .ol-shell .ol-seg button{border:none;background:transparent;padding:4px 9px;font-size:12px;border-radius:6px;color:var(--ol-muted);min-height:28px}
-#orbitLab .ol-shell .ol-seg button[aria-pressed=true]{background:var(--ol-accent-bg);color:var(--ol-accent-fg);font-weight:650}
+#orbitLab .ol-shell .ol-seg button[aria-pressed=true]:not(:disabled),#orbitLab .ol-shell .ol-seg button[aria-pressed=true]:disabled{background:var(--ol-pill);color:var(--ol-text);box-shadow:var(--ol-shadow);font-weight:650}
 #orbitLab .ol-shell .ol-save-status{font-size:11.5px;color:var(--ol-muted);max-width:160px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 #orbitLab .ol-shell button,
@@ -84,7 +105,7 @@
 #orbitLab .ol-shell textarea{
   border-radius:7px;
   background:var(--ol-surface);
-  border:1px solid var(--ol-edge-strong);
+  border:1px solid var(--ol-edge);
   color:var(--ol-text);
   font:inherit;
   font-size:13px;
@@ -95,27 +116,27 @@
   line-height:1.35;
 }
 #orbitLab .ol-shell button{display:inline-flex;align-items:center;justify-content:center;gap:5px;cursor:pointer;white-space:nowrap;transition:background .14s,border-color .14s,color .14s,opacity .14s;min-height:32px}
-#orbitLab .ol-shell button:hover:not(:disabled){background:var(--ol-surface-2);border-color:var(--ol-accent)}
+#orbitLab .ol-shell button:hover:not(:disabled){background:var(--ol-hover);border-color:var(--ol-edge-strong)}
 #orbitLab .ol-shell button:focus-visible,
 #orbitLab .ol-shell select:focus-visible,
 #orbitLab .ol-shell input:focus-visible,
 #orbitLab .ol-shell textarea:focus-visible{outline:2px solid var(--ol-accent);outline-offset:2px}
 #orbitLab .ol-shell button:disabled{opacity:.42;cursor:not-allowed}
-#orbitLab .ol-shell button.go{background:var(--ol-accent-bg);color:var(--ol-accent-fg);border-color:var(--ol-accent-bg);font-weight:700}
-#orbitLab .ol-shell button.go:hover:not(:disabled){filter:brightness(1.06);background:var(--ol-accent-bg);border-color:var(--ol-accent-bg)}
+#orbitLab .ol-shell button.go, #orbitLab .ol-shell #ol-step{background:var(--ol-go);color:#ffffff;border-color:var(--ol-go);font-weight:700}
+#orbitLab .ol-shell button.go:hover:not(:disabled), #orbitLab .ol-shell #ol-step:hover:not(:disabled){background:var(--ol-go-hover);border-color:var(--ol-go-hover)}
 #orbitLab .ol-shell button.ol-btn-ghost{background:transparent;border-color:var(--ol-edge)}
 #orbitLab .ol-shell button.ol-btn-danger{border-color:var(--ol-danger);color:var(--ol-danger);background:var(--ol-danger-soft)}
 #orbitLab .ol-shell button.ol-btn-danger:hover:not(:disabled){background:var(--ol-danger);color:#fff;border-color:var(--ol-danger)}
 #orbitLab .ol-shell button.ol-btn-xs{padding:3px 7px;font-size:12px;min-height:26px;border-radius:6px}
 #orbitLab .ol-shell input[type=number]{width:78px}
-#orbitLab .ol-shell input[type=range]{width:100%;accent-color:var(--ol-accent);cursor:pointer}
+#orbitLab .ol-shell input[type=range]{margin-inline:0;width:100%;accent-color:var(--ol-accent);cursor:pointer}
 #orbitLab .ol-shell input[type=checkbox]{accent-color:var(--ol-accent);width:15px;height:15px;vertical-align:middle}
 
 #orbitLab .ol-shell .ol-cols{display:grid;grid-template-columns:minmax(236px,21%) minmax(390px,1fr) minmax(320px,30%);flex:1;min-height:0;min-width:0;overflow:hidden}
 #orbitLab .ol-shell section{min-width:0;min-height:0;overflow-y:auto;overflow-x:hidden;padding:12px;border-right:1px solid var(--ol-edge);scrollbar-width:thin}
 #orbitLab .ol-shell section:last-child{border-right:none}
 #orbitLab .ol-shell .ol-col-left{background:var(--ol-panel);display:flex;flex-direction:column;gap:10px}
-#orbitLab .ol-shell .ol-main{background:var(--ol-stage);display:flex;flex-direction:column;gap:8px}
+#orbitLab .ol-shell .ol-main{background:var(--ol-bg);display:flex;flex-direction:column;gap:8px}
 #orbitLab .ol-shell .ol-col-right{background:var(--ol-panel);display:flex;flex-direction:column;gap:10px}
 
 #orbitLab .ol-shell h3,
@@ -126,7 +147,7 @@
 #orbitLab .ol-shell textarea{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.6 ui-monospace,"SF Mono",Menlo,Consolas,monospace;width:100%;margin:5px 0;color:var(--ol-text);tab-size:2;background:var(--ol-surface);border:1px solid var(--ol-edge);border-radius:7px;padding:8px}
 #orbitLab .ol-shell label,
 #orbitLab .ol-shell small{font-size:12px;color:var(--ol-muted);display:block}
-#orbitLab .ol-shell .ol-card-panel{background:var(--ol-surface);border:1px solid var(--ol-edge);border-radius:10px;padding:10px 11px}
+#orbitLab .ol-shell .ol-card-panel{box-shadow:var(--ol-shadow);background:var(--ol-surface);border:1px solid var(--ol-edge);border-radius:10px;padding:10px 11px}
 #orbitLab .ol-shell .ol-task-title{font-size:15px;font-weight:700;margin-bottom:4px;color:var(--ol-text)}
 #orbitLab .ol-shell .ol-targets{margin-top:8px;display:flex;flex-direction:column;gap:5px;max-height:190px;overflow-y:auto}
 #orbitLab .ol-shell .ol-target-row{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:5px 8px;border-radius:7px;background:var(--ol-surface-2);border:1px solid var(--ol-edge);font-size:12px}
@@ -134,26 +155,27 @@
 #orbitLab .ol-shell .ol-target-row.is-changed{border-color:var(--ol-amber);background:var(--ol-amber-soft)}
 #orbitLab .ol-shell .ol-state-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:6px}
 #orbitLab .ol-shell .ol-stat-cell{background:var(--ol-surface-2);border:1px solid var(--ol-edge);border-radius:7px;padding:6px 8px;min-width:0}
-#orbitLab .ol-shell .ol-stat-cell span{display:block;font-size:11px;color:var(--ol-muted)}
-#orbitLab .ol-shell .ol-stat-cell strong{display:block;font:600 13px/1.35 ui-monospace,monospace;color:var(--ol-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#orbitLab .ol-shell .ol-stat-cell span{text-transform:uppercase;letter-spacing:.055em;display:block;font-size:11px;color:var(--ol-muted)}
+#orbitLab .ol-shell .ol-stat-cell strong{font-variant-numeric:tabular-nums;display:block;font:600 13px/1.35 var(--ol-mono);color:var(--ol-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #orbitLab .ol-shell .ol-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:6px}
 #orbitLab .ol-shell .ol-tip{color:var(--ol-amber);margin-top:6px}
 #orbitLab .ol-shell .ol-scope-note{margin-bottom:7px;padding:4px 8px;border-radius:6px;background:var(--ol-surface-2);color:var(--ol-muted)}
 
 
-#orbitLab .ol-shell .ol-stage{height:clamp(220px,42vh,540px);position:relative;border-radius:10px;overflow:hidden;border:1px solid var(--ol-edge);background:#060f1c;flex:none}
+#orbitLab .ol-shell .ol-stage{height:clamp(220px,42vh,540px);position:relative;border-radius:10px;overflow:hidden;border:1px solid var(--ol-edge);background:var(--ol-stage);flex:none}
 #orbitLab .ol-shell canvas{width:100%;height:100%;display:block;position:static;touch-action:none;cursor:grab}
 #orbitLab .ol-shell canvas:active{cursor:grabbing}
 #orbitLab .ol-shell .ol-stage-overlay{position:absolute;top:8px;left:8px;right:8px;display:flex;align-items:center;justify-content:space-between;pointer-events:none;gap:8px}
-#orbitLab .ol-shell .ol-chip{pointer-events:auto;padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:600;background:rgba(7,17,30,.82);color:#d7edf9;border:1px solid rgba(86,229,210,.38);backdrop-filter:blur(6px)}
-#orbitLab .ol-shell .ol-chip.is-warn{border-color:rgba(255,196,114,.75);color:#ffe4b8}
-#orbitLab .ol-shell .ol-chip-btn{pointer-events:auto;background:rgba(7,17,30,.88);color:#e6f6ff;border:1px solid rgba(86,229,210,.55);font-size:12px;padding:4px 10px;min-height:28px}
+#orbitLab .ol-shell .ol-chip{pointer-events:auto;padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:600;background:rgba(9,9,11,0.80);color:#fafafa;border:1px solid rgba(255,255,255,0.12);backdrop-filter:blur(6px)}
+#orbitLab .ol-shell .ol-chip.is-warn{border-color:rgba(245,158,11,.32);color:#f59e0b}
+#orbitLab .ol-shell .ol-chip-btn:hover:not(:disabled){background:#202026;border-color:#38bdf8}
+#orbitLab .ol-shell .ol-chip-btn{backdrop-filter:blur(12px);pointer-events:auto;background:rgba(9,9,11,0.80);color:#fafafa;border:1px solid rgba(255,255,255,0.12);font-size:12px;padding:4px 10px;min-height:28px}
 #orbitLab .ol-shell .ol-stage-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12px}
 #orbitLab .ol-shell .ol-legend{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-weight:600}
 #orbitLab .ol-shell .ol-leg-actual{color:var(--ol-accent)}
 #orbitLab .ol-shell .ol-leg-pred{color:var(--ol-amber)}
 #orbitLab .ol-shell .ol-leg-extra{color:var(--ol-violet)}
-#orbitLab .ol-shell #ol-epoch{font:12px/1.3 ui-monospace,monospace;white-space:nowrap}
+#orbitLab .ol-shell #ol-epoch{font:12px/1.3 var(--ol-mono);white-space:nowrap}
 
 #orbitLab .ol-shell .ol-feedback-area{display:flex;flex-direction:column;gap:8px;min-width:0}
 #orbitLab .ol-shell .ol-alert{padding:9px 11px;border-radius:9px;border:1px solid var(--ol-amber);background:var(--ol-amber-soft);color:var(--ol-text);font-size:12.5px;line-height:1.55}
@@ -166,7 +188,7 @@
 #orbitLab .ol-shell .ol-diff-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:6px}
 #orbitLab .ol-shell .ol-diff-cell{background:var(--ol-surface);border:1px solid var(--ol-edge);border-radius:6px;padding:5px 7px}
 #orbitLab .ol-shell .ol-diff-cell span{display:block;font-size:11px;color:var(--ol-muted)}
-#orbitLab .ol-shell .ol-diff-cell code{font:12px/1.4 ui-monospace,monospace;word-break:break-all;color:var(--ol-text)}
+#orbitLab .ol-shell .ol-diff-cell code{font:12px/1.4 var(--ol-mono);word-break:break-all;color:var(--ol-text)}
 #orbitLab .ol-shell .ol-diff-next{margin-top:6px;padding-top:6px;border-top:1px dashed var(--ol-edge);font-size:12px;color:var(--ol-muted)}
 
 #orbitLab .ol-shell .ol-report-box:empty{display:none}
@@ -175,7 +197,7 @@
 #orbitLab .ol-shell .ol-badge-pass{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700;background:var(--ol-ok-soft);color:var(--ol-ok);border:1px solid var(--ol-ok)}
 #orbitLab .ol-shell .ol-badge-fail{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700;background:var(--ol-danger-soft);color:var(--ol-danger);border:1px solid var(--ol-danger)}
 #orbitLab .ol-shell .ol-score-strip{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;font-size:13px}
-#orbitLab .ol-shell .ol-score-strip strong{font:700 18px/1.2 ui-monospace,monospace;color:var(--ol-accent)}
+#orbitLab .ol-shell .ol-score-strip strong{font:700 18px/1.2 var(--ol-mono);color:var(--ol-accent)}
 #orbitLab .ol-shell .ol-checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
 #orbitLab .ol-shell .ol-check-item{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:5px 8px;border-radius:7px;font-size:12px;background:var(--ol-surface);border:1px solid var(--ol-edge)}
 #orbitLab .ol-shell .ol-check-item.is-pass{border-color:var(--ol-ok)}
@@ -219,7 +241,7 @@
 #orbitLab .ol-shell .ol-step-card.is-next{border-color:var(--ol-accent)}
 #orbitLab .ol-shell .ol-step-head{display:flex;align-items:center;justify-content:space-between;gap:6px}
 #orbitLab .ol-shell .ol-step-title{display:flex;align-items:center;gap:6px;min-width:0;flex:1}
-#orbitLab .ol-shell .ol-step-num{display:inline-flex;align-items:center;justify-content:center;width:21px;height:21px;border-radius:6px;background:var(--ol-accent-soft);color:var(--ol-accent);font:700 11.5px/1 ui-monospace,monospace;flex:none}
+#orbitLab .ol-shell .ol-step-num{display:inline-flex;align-items:center;justify-content:center;width:21px;height:21px;border-radius:6px;background:var(--ol-accent-soft);color:var(--ol-accent);font:700 11.5px/1 var(--ol-mono);flex:none}
 #orbitLab .ol-shell .ol-step-summary{font-size:12px;color:var(--ol-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #orbitLab .ol-shell .ol-step-tools{display:flex;align-items:center;gap:3px;flex:none}
 #orbitLab .ol-shell .ol-step-body{display:flex;flex-direction:column;gap:6px}
@@ -248,7 +270,7 @@ body[data-train-view=cinema] #orbitLab .ol-shell .ol-stage,
 body[data-train-view=cinema] #orbitLab .ol-shell #ol-cinema-exit,
 #orbitLab[data-view=cinema] .ol-shell #ol-cinema-exit{display:inline-flex!important}
 
-#orbitLab .ol-shell .ol-modal-backdrop{position:absolute;inset:0;z-index:40;background:rgba(4,10,18,.68);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:16px}
+#orbitLab .ol-shell .ol-modal-backdrop{position:absolute;inset:0;z-index:40;background:rgba(9,9,11,.68);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:16px}
 #orbitLab .ol-shell .ol-modal{width:min(440px,100%);background:var(--ol-panel);border:1px solid var(--ol-edge-strong);border-radius:12px;padding:16px;box-shadow:0 20px 50px rgba(0,0,0,.45)}
 #orbitLab .ol-shell .ol-modal h4{margin:0 0 8px;font-size:15.5px;font-weight:700;color:var(--ol-text)}
 #orbitLab .ol-shell .ol-modal p{margin:0 0 10px;font-size:13px;line-height:1.6;color:var(--ol-muted);white-space:pre-wrap}
@@ -298,8 +320,8 @@ body[data-train-view=cinema] #orbitLab .ol-shell #ol-cinema-exit,
 #orbitLab #ol-auto{width:15px;height:15px;min-height:0;accent-color:var(--ol-accent)}
 #orbitLab .ol-shell .ol-control-row input{width:108px;text-align:right;font-variant-numeric:tabular-nums}
 #orbitLab .ol-shell .ol-control-row label{flex:1;color:var(--ol-text);font-size:13px}
-#orbitLab .ol-shell .ol-step-body input[type=range]{width:100%;padding:0;accent-color:var(--ol-accent);min-height:20px;cursor:pointer}
-#orbitLab .ol-shell .ol-step-card.active{border-color:var(--ol-blue);scroll-margin-top:132px}
+#orbitLab .ol-shell .ol-step-body input[type=range]{margin-inline:0;width:100%;padding:0;accent-color:var(--ol-accent);min-height:20px;cursor:pointer}
+#orbitLab .ol-shell .ol-step-card.active{border-color:var(--ol-blue);box-shadow:inset 2px 0 var(--ol-blue);scroll-margin-top:132px}
 #orbitLab .ol-shell .ol-fold{display:flex;align-items:center;text-align:left;justify-content:flex-start;gap:8px;width:100%;background:transparent;padding:4px;border:none;min-width:0}
 #orbitLab .ol-shell .ol-fold b{white-space:nowrap}
 #orbitLab .ol-shell .ol-step-title select{flex:none;width:auto;max-width:135px;padding-inline:5px}
@@ -313,7 +335,7 @@ body[data-train-view=cinema] #orbitLab .ol-shell #ol-cinema-exit,
  #orbitLab .ol-shell #ol-cols{grid-template-columns:1fr;grid-template-rows:48% 52%}
  #orbitLab .ol-shell #ol-cols>section{overflow-y:auto;padding:6px;gap:4px}
  #orbitLab .ol-shell .ol-main .ol-stage{min-height:96px}
- #orbitLab .ol-shell .ol-head{padding:5px;gap:4px}
+ #orbitLab .ol-shell .ol-head{min-height:0;padding:5px;gap:4px}
  #orbitLab .ol-shell .ol-head button{font-size:12px;padding:4px 7px;min-height:29px}
  #orbitLab .ol-shell .ol-head-left,#orbitLab .ol-shell .ol-head-right{width:100%;justify-content:space-between;gap:3px}
  #orbitLab .ol-mission{padding:4px 7px;font-size:12px;line-height:1.4}
@@ -337,22 +359,22 @@ body[data-train-view=cinema] #orbitLab .ol-shell #ol-cinema-exit,
  #orbitLab .ol-mission{font-size:12px;line-height:1.35;padding:3px}
  #orbitLab .ol-shell .ol-main .ol-stage{min-height:115px}
 }
-#orbitLab .ol-shell #ol-camera{display:flex;pointer-events:auto;gap:2px;background:#081525ed;border:1px solid #384859;border-radius:9px;padding:3px;order:1;margin-left:auto}
+#orbitLab .ol-shell #ol-camera{display:flex;pointer-events:auto;gap:2px;background:rgba(9,9,11,0.80);border:1px solid rgba(255,255,255,0.12);border-radius:9px;padding:3px;order:1;margin-left:auto}
 #orbitLab .ol-shell #ol-camera button,#orbitLab .ol-shell .ol-transport button{font-size:13px;line-height:1.4;padding:5px 10px;background:transparent;border:0;border-radius:6px;min-height:30px;white-space:nowrap;color:var(--ol-muted)}
-#orbitLab .ol-shell #ol-camera button{color:#c2d1e3}
-#orbitLab .ol-shell #ol-camera button:hover{background:#26354b}
-#orbitLab .ol-shell #ol-camera button[aria-pressed=true]{color:#62ead6;background:#163639}
-#orbitLab .ol-shell #ol-camera #ol-slow{border-left:1px solid #384859}
+#orbitLab .ol-shell #ol-camera button{color:#fafafa}
+#orbitLab .ol-shell #ol-camera button:hover{background:#202026}
+#orbitLab .ol-shell #ol-camera button[aria-pressed=true]{color:#38bdf8;background:rgba(56,189,248,.12)}
+#orbitLab .ol-shell #ol-camera #ol-slow{border-left:1px solid rgba(255,255,255,0.12)}
 #orbitLab .ol-shell #ol-camera #ol-slow:disabled{opacity:.45}
 #orbitLab .ol-shell .ol-playback{background:var(--ol-panel);border:1px solid var(--ol-edge);border-radius:9px;padding:6px 12px;flex:none}
 #orbitLab .ol-track,#orbitLab .ol-transport,#orbitLab .ol-keys,#orbitLab #ol-speeds{display:flex;align-items:center;gap:4px}
-#orbitLab .ol-track{gap:10px;color:var(--ol-muted);font:12px ui-monospace,monospace}
+#orbitLab .ol-track{gap:10px;color:var(--ol-muted);font:12px var(--ol-mono)}
 #orbitLab .ol-rail{flex:1;position:relative;min-width:0}
 #orbitLab .ol-rail #ol-slider{width:100%;display:block;min-height:22px;margin:0;padding:0;accent-color:var(--ol-accent)}
 #orbitLab #ol-ticks{position:absolute;inset:0 8px;pointer-events:none}
-#orbitLab #ol-ticks i{position:absolute;height:6px;width:2px;background:#fb923c}
+#orbitLab #ol-ticks i{position:absolute;height:6px;width:2px;background:#f59e0b}
 #orbitLab .ol-transport{justify-content:space-between;flex-wrap:wrap}
-#orbitLab #ol-speeds{font:12px ui-monospace,monospace;color:var(--ol-muted)}
+#orbitLab #ol-speeds{font:12px var(--ol-mono);color:var(--ol-muted)}
 #orbitLab .ol-shell .ol-transport button:hover{background:var(--ol-surface-2)}
 #orbitLab .ol-shell .ol-transport button[aria-pressed=true],#orbitLab .ol-shell #ol-ref[aria-pressed=true],#orbitLab .ol-shell #ol-play{background:var(--ol-accent-soft);color:var(--ol-accent)}
 #orbitLab .ol-shell #ol-play{width:36px;height:36px;border-radius:50%;border:1px solid var(--ol-accent);padding:0}
@@ -380,11 +402,11 @@ body[data-train-view=cinema] #orbitLab .ol-shell #ol-cinema-exit,
  #orbitLab .ol-shell #ol-camera button{padding-inline:5px}
 }
 #orbitLab[data-finale] .ol-stage-overlay{visibility:hidden}
-#orbitLab #ol-finale{--tone:#5ef2cc;position:absolute;inset:0;pointer-events:none;color:#fff;background:linear-gradient(#030b1dc9,transparent 18%,transparent 60%,#020918ed);text-shadow:0 1px 4px #000}
-#orbitLab #ol-finale[data-tone=failure]{--tone:#ffba78}
+#orbitLab #ol-finale{--tone:#22c55e;position:absolute;inset:0;pointer-events:none;color:#fff;background:linear-gradient(rgba(9,9,11,.80),transparent 18%,transparent 60%,rgba(9,9,11,.94));text-shadow:0 1px 4px #000}
+#orbitLab #ol-finale[data-tone=failure]{--tone:#ef4444}
 #orbitLab #ol-finale:after{content:"";position:absolute;inset:auto 0 0;height:3px;background:var(--tone);transform-origin:left;transform:scaleX(var(--progress))}
 #orbitLab .ol-film-top{display:flex;justify-content:space-between;align-items:center;margin:12px 16px;font-size:12px;letter-spacing:.15em;color:var(--tone)}
-#orbitLab #ol-skip{pointer-events:auto;border:1px solid #bceaff60;color:white;background:#071626c9;font-size:12px}
+#orbitLab #ol-skip{pointer-events:auto;border:1px solid rgba(255,255,255,.12);color:white;background:rgba(9,9,11,.80);font-size:12px}
 #orbitLab .ol-film-caption{position:absolute;left:4%;right:4%;bottom:6%;font-size:13px;line-height:1.55}
 #orbitLab .ol-film-result{display:none}
 #orbitLab #ol-finale[data-result=true] .ol-film-result{display:grid;animation:olReveal .35s ease-out}
