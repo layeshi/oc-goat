@@ -668,11 +668,11 @@
         }))).join(''))
       }
       if (rows[0]?.routeRatio != null) {
-        return box('月面巡视成绩', info('按达标题数降序、达标题里程比之和升序、达标题仿真用时升序排名。里程比为实际里程除以本题参考里程。') +
-          table(['名次','配置','状态','达标题数','里程比之和','仿真用时 (s)',''], report.participants.map((r,i,list) => [
-            rankBadge(1 + list.findIndex(x=>x.passed===r.passed && x.routeRatio===r.routeRatio && x.roverSeconds===r.roverSeconds)),
+        return box('月面巡视成绩', info('按达标题数降序、达标题里程比之和升序、达标题仿真用时升序、耗电量升序排名。里程比为实际里程除以本题参考里程。') +
+          table(['名次','配置','状态','达标题数','里程比之和','仿真用时 (s)','耗电 (Wh)',''], report.participants.map((r,i,list) => [
+            rankBadge(1 + list.findIndex(x=>x.passed===r.passed && x.routeRatio===r.routeRatio && x.roverSeconds===r.roverSeconds && x.roverWh===r.roverWh)),
             h(configLabel(r.config)), status(r.status), String(r.passed), r.routeRatio.toFixed(5),
-            num(r.roverSeconds),btn('review','复盘',r.configId)
+            num(r.roverSeconds),num(r.roverWh),btn('review','复盘',r.configId)
           ])));
       }
       const metricKeys = Object.keys(metrics);

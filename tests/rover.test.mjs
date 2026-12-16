@@ -102,3 +102,58 @@ test('old records retain their original speed and turn timing only on replay', (
   assert.ok(Math.abs(p.time - 20) < 1e-8);
   assert.ok(p.h > 210);
 });
+test('time interpolation uses the short heading arc without moving event boundaries',()=>{
+  const a={...Y.initial(q),h:359}, b={...a,time:2,h:1,x:4,el:10,spin:[1,2,3,4,5,6],done:'终点'};
+  const v=Y.sample(a,b,1);
+  assert.equal(v.h,0);
+  assert.equal(v.el,5);
+  assert.equal(v.x,2);
+  assert.equal(v.spin[2],1.5);
+  assert.equal(v.done,'');
+  assert.equal(Y.sample(a,b,2),b);
+});
+test('UTC, sun, waiting and energy limits are deterministic',()=>{
+  const p=Y.initial(q);
+  assert.ok(Math.abs(Y.solar(q).alt-31.6)<.1);
+  assert.throws(()=>Y.solar({...q,utc:Date.UTC(2037,0,1)}));
+  const wait=[{op:'wait',seconds:1800}];
+  const full=Y.step(q,p,wait);
+  assert.equal(full.wh,q.power.capacity);
+  assert.ok(full.energy>0);
+  const dead=Y.step({...q,power:{...q.power,wing:0}}, {...p,wh:.1},wait);
+  assert.equal(dead.done,'电量耗尽');
+  assert.ok(dead.time<30);
+  const timeout=Y.step({...q,budget:25},p,wait);
+  assert.equal(timeout.time,25);
+  assert.equal(timeout.done,'任务超时');
+  assert.throws(()=>Y.validate([{op:'wait',seconds:-1}]));
+  assert.throws(()=>Y.validate([{op:'photo',ev:7}]));
+});
+test('same parking spot can fail a manual exposure then pass automatic exposure',()=>{
+  const p=play(q,q.reference.slice(0,-1).map(a=>[a]));
+  for(const [ev,reason] of [[-6,'欠曝'],[6,'过曝']]){
+    const miss=Y.step(q,p,[{op:'photo',ev}]);
+    assert.equal(miss.image.reason,reason);
+    assert.equal(miss.passed,false);
+    assert.ok(Y.step(q,miss,[{op:'photo'}]).passed);
+  }
+});
+test('a night shot fails and a versionless recording retains geometric scoring',()=>{
+  const p=play(q,q.reference.slice(0,-1).map(a=>[a]));
+  const night={...q,utc:q.utc+14*86400000};
+  assert.ok(Y.solar(night).alt<0);
+  assert.equal(Y.step(night,p,[{op:'photo'}]).image.reason,'欠曝');
+  const legacy={...q,utc:undefined,stations:undefined};
+  assert.ok(play(legacy,q.reference.map(a=>[a])).passed);
+});
+test('hard route can charge first and keeps each completed station during replay',()=>{
+  const item=generate(2,'hard'),goal=item.scenario;
+  assert.equal(goal.reference[0].op,'wait');
+  const plan=goal.reference.map(a=>[a]);
+  const track=replay(item,plan);
+  const photos=track.points.filter(p=>p.op==='photo');
+  assert.equal(photos.length,2);
+  assert.equal(photos[0].completed,1);
+  assert.equal(photos[1].completed,3);
+  assert.equal(photos[1].wh,play(goal,plan).wh);
+});

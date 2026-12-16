@@ -1,7 +1,7 @@
 import * as planning from './planning.mjs';
 import * as rover from './rover.mjs';
 function compareRows(a,b){
- if(a.routeRatio!=null)return b.passed-a.passed||a.routeRatio-b.routeRatio||a.roverSeconds-b.roverSeconds;
+ if(a.routeRatio!=null)return b.passed-a.passed||a.routeRatio-b.routeRatio||a.roverSeconds-b.roverSeconds||(a.roverWh||0)-(b.roverWh||0);
  return b.score-a.score;
 }
 import { handleMcp } from './agent-http.mjs';
@@ -486,6 +486,7 @@ export function createAgentService(db, kernel) {
     if(questions[0]?.type==='rover'){
       const results=questions.flatMap(q=>q.attempts.filter(a=>a.result?.passed).map(a=>a.result));
       summary.routeRatio=results.reduce((v,r)=>v+r.ratio,0);
+      summary.roverWh=results.reduce((v,r)=>v+(r.actual.energyWh||0),0);
       summary.roverSeconds=results.reduce((v,r)=>v+r.actual.endTime,0);
       summary.score=100*summary.passed/questions.length;
     }
@@ -733,7 +734,7 @@ export function createAgentService(db, kernel) {
     if(!p.done)return {status:'driving',requestId:request,observation};
     if(!write)return {attempt:parse(get('SELECT detail FROM agent_attempts WHERE config=? AND request=?',cid,request).detail),observation};
     const at=now(),explanation=all('SELECT explanation FROM rover_segments WHERE config=? AND question=? AND session IS ? ORDER BY rowid',cid,qid,sid).map(r=>r.explanation).filter(Boolean).join('\n');
-    const attempt={id:uuid(),requestId:request,questionId:qid,kernelVersion:'yutu-2',plan,explanation,at,status:'complete',number:1,remaining:0,result:rover.result(q,p),settledAt:at};
+    const attempt={id:uuid(),requestId:request,questionId:qid,kernelVersion:q.utc?'yutu-3':'yutu-2',plan,explanation,at,status:'complete',number:1,remaining:0,result:rover.result(q,p),settledAt:at};
     run('INSERT INTO agent_attempts VALUES(?,?,?,?,?,?,?)',attempt.id,sid,cid,qid,request,'complete',json(attempt));
     if(sid)mark(entry(sid,cid),qid,false,at);
     return {attempt,observation};
