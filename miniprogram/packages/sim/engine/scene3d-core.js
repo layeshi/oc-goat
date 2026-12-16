@@ -1075,7 +1075,51 @@ module.exports = function createScene3D(deps) {
         return {root,chute,service,jet,glow,shield,skin,wake,noise};
       }
 
+      // Use the same displacement for coincident fabric, seam and line vertices.
+      // Local ground is below both the capsule centre and the riser attachment.
+      function landingCanopy(chute){
+        const ground = -(.898 + .84);
+        const parts = chute.children.map(({geometry}) => {
+          const p = geometry.attributes.position;
+          const open = p.array.slice(), flat = open.slice();
+          const delay = new Float32Array(p.count);
+          for(let i=0;i<p.count;i++){
+            const x=p.getX(i), y=p.getY(i), z=p.getZ(i);
+            if(y===0) continue;
+            if(y<2){
+              flat.set([1.35+.3*x, -.12, z],3*i);
+              continue;
+            }
+            const crown=(y-8)/2.7;
+            const fold=Math.sin(4*z+1.6*x)+.55*Math.sin(7*x-2*z);
+            flat.set([4.75+.61*x+.28*crown+.12*fold,
+              ground+.02+.21*crown+.075*(fold+1.55),
+              .69*z+.15*Math.sin(3*x)],3*i);
+            delay[i]=.32*crown+.025*(x+4);
+          }
+          return {geometry,p,open,flat,delay};
+        });
+        let last=0;
+        return progress=>{
+          if(last===progress)return;
+          last=progress;
+          const drift=easeShot(progress*1.45);
+          for(const {geometry,p,open,flat,delay} of parts){
+            for(let i=0;i<p.count;i++){
+              const k=3*i, fall=easeShot((progress-delay[i])/(1-delay[i]));
+              p.setXYZ(i,THREE.MathUtils.lerp(open[k],flat[k],drift),
+                THREE.MathUtils.lerp(open[k+1],flat[k+1],fall),
+                THREE.MathUtils.lerp(open[k+2],flat[k+2],progress));
+            }
+            p.needsUpdate=true;
+            if(geometry.attributes.normal)geometry.computeVertexNormals();
+            geometry.computeBoundingSphere();
+          }
+        };
+      }
+
       function positionReturn(live,active){
+        if(settlement.active && settlement.outcome?.scene==='return_ground')return;
         const {root,chute,service,jet,glow,shield,skin,wake}=threeCtx.capsule;
         const heat=Math.min(1,live.heat/5);
         service.visible=!state.simResult.entryEvent||live.t<state.simResult.entryEvent.time-60;
@@ -4072,7 +4116,7 @@ module.exports = function createScene3D(deps) {
         const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
         settlement.active = true;
         settlement.outcome = outcome;
-        settlement.elapsed = reduced ? Math.min(outcome.duration * 0.78, 3.6) : 0;
+        settlement.elapsed = reduced ? (outcome.kind==='reentry_success' ? outcome.duration : Math.min(outcome.duration * 0.78, 3.6)) : 0;
         settlement.cameraLock = true;
         settlement.cuesFired.clear();
         settlement.phaseText = '';
@@ -4603,9 +4647,11 @@ module.exports = function createScene3D(deps) {
           settlement.renderScene = ls.scene;
           ls.scene.add(group);
           const cap = threeCtx.capsule;
+          const settleCloth = landingCanopy(cap.chute);
           if (cap.root.parent !== ls.scene) ls.scene.add(cap.root);
           dom.viewport3d.classList.add('landing');
           settlement.restore = () => {
+            settleCloth(0);
             cap.chute.rotation.set(0, 0, 0);
             cap.chute.position.set(0, 0.84, 0);
             cap.chute.scale.set(1, 1, 1);
@@ -4630,7 +4676,19 @@ module.exports = function createScene3D(deps) {
           cap.skin.color.setRGB(0.45, 0.38, 0.33); // charred post-reentry skin
 
           if (kind === 'reentry_success') {
-            const touchT = 1.4;
+            const touchT = 1.4, ignition = .42;
+            const jets = new THREE.Group();
+            group.add(jets);
+            for(let i=0;i<4;i++){
+              const a=i*Math.PI/2+.55;
+              const nozzle=new THREE.Group();
+              nozzle.position.set(.78*Math.cos(a),0,.78*Math.sin(a));
+              nozzle.rotation.set(-.28*Math.sin(a),0,.28*Math.cos(a));
+              jets.add(nozzle);
+              makeBeamCone(nozzle,.11,.32,1,0xff761b,1);
+              makeBeamCone(nozzle,.08,.14,.85,0xfff7cf,1);
+            }
+            cap.chute.scale.setScalar(1);
             const steppeDust = makeParticles(group, 150, {
               origin: new THREE.Vector3(0, 0.25, 0),
               normal: new THREE.Vector3(0, 1, 0),
@@ -4647,28 +4705,30 @@ module.exports = function createScene3D(deps) {
             recRing.rotation.x = -Math.PI / 2;
             recRing.position.set(0, 0.09, 0);
             settlement.ticker = (t) => {
-              const downU = Math.min(1, t / touchT);
               const post = t - touchT;
-              const clearance = (1 - easeShot(downU)) * 4.4;
-              const rock = post > 0 ? Math.exp(-post * 3.2) * Math.sin(post * 8.5) * 0.14 : Math.sin(t * 2.2) * 0.05;
-              cap.root.position.set(0, 0.898 + clearance, 0);
-              cap.root.rotation.set(0.05 * Math.cos(t), 0.35, rock, 'ZXY');
-              // Parachute billows downwind and deflates gracefully onto the steppe grass after touchdown!
+              // Constant descent until ignition, then brake to a gentle contact.
+              const burn = Math.max(0, Math.min(1, 1+post/ignition));
+              const clearance = Math.max(0, 4.4 - 3.6*t + .64*burn*burn);
+              const rock = post > 0 ? Math.exp(-post*3.2)*Math.sin(post*8.5)*.07 : Math.sin(t*2.2)*.04*(1-burn);
+              cap.root.position.set(0, .898 + clearance, 0);
+              cap.root.rotation.set(0, .35, rock, 'ZXY');
+              jets.visible = post<0 && burn>0;
+              jets.position.y = clearance+.09;
+              jets.scale.y = Math.min(1.45, jets.position.y);
               cap.chute.visible = true;
-              const collapse = post > 0 ? easeShot(Math.min(1, post / 2.5)) : 0;
-              cap.chute.position.set(collapse * 0.45, 0.84 - collapse * 0.22, 0);
-              cap.chute.rotation.set(0, 0, -collapse * 1.28);
-              cap.chute.scale.set(1 - collapse * 0.18, 1 - collapse * 0.72, 1 - collapse * 0.24);
+              const collapse = Math.min(1,Math.max(0,post/2.8));
+              settleCloth(collapse);
               cap.shield.emissive.setRGB(0.18 * Math.exp(-t * 0.3), 0.03 * Math.exp(-t * 0.3), 0);
               ls.ground.material.uniforms.alt.value = clearance;
               ls.ground.visible = true;
               ls.tufts.material.opacity = 1;
               ls.fill.intensity = 1.35;
-              ls.bounce.intensity = 0;
+              ls.bounce.position.set(0,.35,0);
+              ls.bounce.intensity = jets.visible ? 5 : 0;
               ls.sky.material.uniforms.heightKm.value = clearance * 0.001;
               ls.sky.material.uniforms.travel.value = baseTravel;
 
-              steppeDust.update(post);
+              steppeDust.update(post + ignition*.75);
               if (post >= 0) {
                 playSettleCue('reentry_ok', 'touchdown');
                 recBeacon.visible = Math.sin(post * 7) > -0.2;
@@ -4679,14 +4739,14 @@ module.exports = function createScene3D(deps) {
               } else {
                 recBeacon.visible = false; recRing.visible = false;
               }
-              setSettlePhase(post < 0 ? '伞降末段 · 即将触地' : post < 2.2 ? '平稳触地 · 主伞随风放气倒伏' : '着陆安全 · 回收信标已开启');
+              setSettlePhase(post < -ignition ? '伞降末段 · 即将触地' : post < 0 ? '反推火箭点火 · 缓冲减速' : post < 2.8 ? '平稳触地 · 主伞随风放气倒伏' : '着陆安全 · 回收信标已开启');
               if (settlement.cameraLock) {
                 const aspect = threeCtx.camera.aspect;
                 const pull = easeShot(Math.max(0, post) / 3.4);
-                const yaw = -0.35 + 1.15 * easeShot(t / outcome.duration) + Math.max(0, t - outcome.duration) * 0.14;
-                const pitch = THREE.MathUtils.lerp(0.18, 0.12, pull);
-                const dist = THREE.MathUtils.lerp(18.5, 9.2, pull) * Math.max(1, 1.08 / aspect);
-                const center = new THREE.Vector3(collapse * 2.2, 0.9 + clearance + (1 - collapse) * 3.4, 0);
+                const yaw = -.35 + .55 * easeShot(t / outcome.duration);
+                const pitch = THREE.MathUtils.lerp(.18, .34, pull);
+                const dist = THREE.MathUtils.lerp(18.5, 10.8, pull) * Math.max(1, 1.32 / aspect);
+                const center = new THREE.Vector3(pull*2.85, .85 + clearance + (1-easeShot(collapse))*3.4, -pull);
                 const off = new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(dist);
                 applyShake(center, post, 0.12, 7.5);
                 pointCamera(center, off, new THREE.Vector3(0, 1, 0), 0, 39);
@@ -4769,11 +4829,10 @@ module.exports = function createScene3D(deps) {
             settlement.ticker = (t) => {
               playSettleCue('ret_over', 'warning');
               cap.root.position.set(0, 0.898, 0);
-              cap.root.rotation.set(0.08, 0.3, 0.14, 'ZXY');
+              cap.root.rotation.set(0, .3, 0);
               cap.chute.visible = true;
-              cap.chute.position.set(0.45, 0.62, 0);
-              cap.chute.rotation.set(0, 0, -1.28);
-              cap.chute.scale.set(0.82, 0.26, 0.78);
+              cap.chute.scale.setScalar(1);
+              settleCloth(1);
               cap.skin.color.setRGB(0.25, 0.20, 0.18); // heavily charred!
               const glow = 0.65 + 0.35 * Math.sin(t * 4.5);
               cap.shield.emissive.setRGB(2.2 * glow, 0.34 * glow, 0.04);
