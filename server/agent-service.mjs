@@ -734,7 +734,7 @@ export function createAgentService(db, kernel) {
     if(!p.done)return {status:'driving',requestId:request,observation};
     if(!write)return {attempt:parse(get('SELECT detail FROM agent_attempts WHERE config=? AND request=?',cid,request).detail),observation};
     const at=now(),explanation=all('SELECT explanation FROM rover_segments WHERE config=? AND question=? AND session IS ? ORDER BY rowid',cid,qid,sid).map(r=>r.explanation).filter(Boolean).join('\n');
-    const attempt={id:uuid(),requestId:request,questionId:qid,kernelVersion:q.utc?'yutu-3':'yutu-2',plan,explanation,at,status:'complete',number:1,remaining:0,result:rover.result(q,p),settledAt:at};
+    const attempt={id:uuid(),requestId:request,questionId:qid,kernelVersion:q.version>=4?'yutu-4':q.utc?'yutu-3':'yutu-2',plan,explanation,at,status:'complete',number:1,remaining:0,result:rover.result(q,p),settledAt:at};
     run('INSERT INTO agent_attempts VALUES(?,?,?,?,?,?,?)',attempt.id,sid,cid,qid,request,'complete',json(attempt));
     if(sid)mark(entry(sid,cid),qid,false,at);
     return {attempt,observation};

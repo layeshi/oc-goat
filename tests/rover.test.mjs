@@ -157,3 +157,35 @@ test('hard route can charge first and keeps each completed station during replay
   assert.equal(photos[1].completed,3);
   assert.equal(photos[1].wh,play(goal,plan).wh);
 });
+test('Yutu locks its narrow left panel and tracks the Sun about the right hinge', () => {
+  const p = Y.initial(q), flat = { roll: 0, pitch: 0, z: 0 };
+  const sun = { e: 0.5, n: 0, u: Math.sqrt(0.75) };
+  const [left, right] = Y.wingPose(q, p, flat, sun);
+  const [otherLeft, otherRight] = Y.wingPose(q, { ...p, h: 0 }, flat, sun);
+  const rad = Math.PI / 180;
+  assert.equal(q.version, 4);
+  assert.ok(Math.abs(right.width / left.width - 1.35) < 0.001);
+  assert.deepEqual(otherLeft, left);
+  assert.equal(left.angle, 10 * rad);
+  assert.ok(Math.abs(right.angle - 30 * rad) < 1e-12);
+  assert.ok(Math.abs(otherRight.angle + 30 * rad) < 1e-12);
+  const rolled = Y.wingPose(q, p, { ...flat, roll: 7 }, sun);
+  assert.ok(Math.abs(rolled[1].angle - 23 * rad) < 1e-12);
+  const power = Y.power(q, p);
+  const expected = 2 * q.power.wing * (power.left * left.width + power.right * right.width) / (left.width + right.width);
+  assert.ok(Math.abs(power.watts - expected) < 1e-10);
+  assert.equal(Y.power({ ...q, utc: q.utc + 14 * 86400000 }, p).watts, 0);
+});
+
+test('wing clearance depends on side and sunlight while v3 replays retain fixed wings', () => {
+  const legacy = { ...q, version: 3 }, p = Y.initial(legacy);
+  assert.ok(Math.abs(Y.power(legacy, p).watts - 116.55766725203398) < 1e-8);
+  // Approach the same 84 cm boulder at (3, -6) with different wings facing it.
+  const hit = (goal, x, h) => Y.step(goal, { ...p, x, y: -6, h }, [blind(0.01)]).done;
+  assert.equal(hit(q, 1.46, 0), '太阳翼碰撞');
+  assert.equal(hit(q, 1.46, 180), '');
+  assert.equal(hit({ ...q, utc: q.utc + 7 * 86400000 }, 1.46, 0), '');
+  assert.equal(hit(legacy, 1.46, 0), '');
+  assert.equal(hit(legacy, 4.44, 0), '太阳翼碰撞');
+  assert.equal(hit(q, 4.44, 0), '');
+});

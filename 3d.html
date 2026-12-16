@@ -24291,23 +24291,52 @@ const Yutu = (() => {
     return true;
   }
   const powerDefaults={capacity:160,wing:112,idle:11,radio:3,drive:91,turn:78,aim:18,fix:29,photo:32,charge:.91,discharge:.94};
+  // Body +X is right, -Z is forward in the scene. Wing angles are rotations
+  // around local +Z. Width ratio is estimated from CN103662101A, Fig. 4.
+  const wingSpec={hinge:.4,height:.79,gap:.046,length:1.035,left:.578,right:.78,legacy:.734};
+  function wingPose(q,p,b=pose(p),s=solar(q,p.time)){
+    if((q.version??0)<4)return [{width:wingSpec.legacy,angle:-.055},{width:wingSpec.legacy,angle:.055}];
+    const h=p.h*D, pitch=b.pitch*D, roll=b.roll*D;
+    const lateral=s.e*cos(h)-s.n*sin(h), front=s.e*sin(h)+s.n*cos(h);
+    const up=s.u*cos(pitch)-front*sin(pitch);
+    // Project sunlight onto the plane normal to the hinge. Teaching limits
+    // leave wheel clearance and keep the mast deployed during driving.
+    const target=atan2(-lateral,up)-roll;
+    const angle=s.u>0?max(-35*D,min(80*D,target)):0;
+    return [{width:wingSpec.left,angle:10*D},{width:wingSpec.right,angle}];
+  }
+  // Transform a point on the panel to right, forward, height in the yaw frame.
+  function wingPoint(b,side,angle,r,f){
+    const roll=b.roll*D, pitch=b.pitch*D;
+    const x=side*wingSpec.hinge*cos(roll)-wingSpec.height*sin(roll)+side*r*cos(roll+angle);
+    const y=side*wingSpec.hinge*sin(roll)+wingSpec.height*cos(roll)+side*r*sin(roll+angle);
+    return [x,f*cos(pitch)-y*sin(pitch),b.z+y*cos(pitch)+f*sin(pitch)];
+  }
   function power(q,p,op='wait',slip=0,b=pose(p)){
     const m=q.power||powerDefaults, s=solar(q,p.time),a=p.h*D;
-    const right=s.e*cos(a)-s.n*sin(a),front=s.e*sin(a)+s.n*cos(a);
-    const sides=[-1,1].map(sign=>{
-      const roll=b.roll*D+sign*.055,pitch=b.pitch*D;
-      const incidence=max(0,(s.u*cos(pitch)-front*sin(pitch))*cos(roll)-right*sin(roll));
+    const lateralSun=s.e*cos(a)-s.n*sin(a),front=s.e*sin(a)+s.n*cos(a);
+    const panels=wingPose(q,p,b,s);
+    const sides=panels.map(({width,angle},i)=>{
+      const sign=i?1:-1,roll=b.roll*D+angle,pitch=b.pitch*D;
+      const incidence=max(0,(s.u*cos(pitch)-front*sin(pitch))*cos(roll)-lateralSun*sin(roll));
       if(!incidence||s.u<=0)return 0;
       let count=0;
-      for(const r of [.59,.99])for(const f of [-.35,0,.35]){
-        const [x,y]=xy(p,sign*r,f);
-        const z=b.z+.82+sign*r*sin(b.roll*D)+f*sin(pitch)+(r-.4)*.055;
+      const samples=q.version>=4?[wingSpec.gap+.25*width,wingSpec.gap+.75*width]:[.59,.99];
+      for(const r of samples)for(const f of [-.35,0,.35]){
+        const [lateral,forward,z]=q.version>=4
+          ? wingPoint(b,sign,angle,r,f)
+          : [sign*r,f,b.z+.82+sign*r*sin(b.roll*D)+f*sin(pitch)+(r-.4)*.055];
+        const [x,y]=xy(p,lateral,forward);
         if(lit(x,y,z,s,{x:p.x,y:p.y,z:b.z}))count++;
       }
       return count/6*incidence;
     });
     const load=m.idle+m.radio+(op==='blind'?m.drive*(1+slip*2+abs(b.pitch)/25):m[op]||0);
-    return {left:sides[0],right:sides[1],watts:m.wing*(sides[0]+sides[1]),load};
+    const [left,right]=sides;
+    const watts=q.version>=4
+      ? 2*m.wing*(left*wingSpec.left+right*wingSpec.right)/(wingSpec.left+wingSpec.right)
+      : m.wing*(left+right);
+    return {left,right,watts,load};
   }
   function advance(q,p,seconds,op,slip,b,record){
     if(!q.utc){p.time+=seconds;return true}
@@ -24468,7 +24497,28 @@ const Yutu = (() => {
     });
     return integrate(q,start,translated,record,plan);
   }
-  function contact(p, b) {
+  // Intersect each tilted rectangular panel with the same half-ellipsoid
+  // used by the terrain. Scale by the rock radii to test a unit sphere.
+  function wingContact(b,panels,rx,ry,rock){
+    const radius=rock[2],height=rock[3],baseZ=ground(rock[0],rock[1]);
+    for(const [i,{width,angle}] of panels.entries()){
+      const sign=i?1:-1;
+      const [x,y,z]=wingPoint(b,sign,angle,wingSpec.gap,0);
+      const pitch=b.pitch*D, tilt=b.roll*D+angle;
+      const u=[sign*cos(tilt)/radius,-sign*sin(tilt)*sin(pitch)/radius,sign*sin(tilt)*cos(pitch)/height];
+      const v=[0,cos(pitch)/radius,sin(pitch)/height];
+      const d=[(rx-x)/radius,(ry-y)/radius,(baseZ-z)/height];
+      const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+      const uu=dot(u,u),vv=dot(v,v),uv=dot(u,v),du=dot(d,u),dv=dot(d,v);
+      const half=wingSpec.length/2;
+      const along=(du*vv-dv*uv)/(uu*vv-uv*uv);
+      const f=max(-half,min(half,(dv-uv*max(0,min(width,along)))/vv));
+      const r=max(0,min(width,(du-uv*f)/uu));
+      if(hypot(d[0]-r*u[0],d[1]-r*u[1]-f*v[1],max(0,r*u[2]+f*v[2]-d[2]))<=1)return true;
+    }
+    return false;
+  }
+  function contact(q, p, b) {
     const a = p.h * D,
       R = cos(a),
       F = sin(a);
@@ -24477,7 +24527,12 @@ const Yutu = (() => {
     if (hypot(max(0, lr - 0.95), max(0, lf - 0.68)) < 1.65) return '碰撞着陆器';
     for (const r of rocks) {
       const [s, f] = local(r[0], r[1]);
-      if (r[3] > 0.65 && hypot(max(0, s - 1.18), max(0, f - 0.51)) < r[2] * 0.58) return '太阳翼碰撞';
+      if(q.version>=4){
+        if(s<1.8+r[2] && f<1.8+r[2]){
+          const dx=r[0]-p.x,dy=r[1]-p.y;
+          if(wingContact(b,wingPose(q,p,b),dx*R-dy*F,dx*F+dy*R,r))return '太阳翼碰撞';
+        }
+      }else if (r[3] > 0.65 && hypot(max(0, s - 1.18), max(0, f - 0.51)) < r[2] * 0.58) return '太阳翼碰撞';
       if (r[3] > 0.32 && hypot(max(0, s - 0.49), max(0, f - 0.65)) < r[2] * 0.8) return '车体碰撞';
       if (r[3] > 0.19 && abs(s - 0.44) < r[2] + 0.085 && f < 0.67 + r[2]) return '受阻';
     }
@@ -24526,7 +24581,7 @@ const Yutu = (() => {
           const [x, y] = xy({ ...p, h: p.h + da / 2 }, -abs(ds) * b.roll * 0.0017, ds);
           const next = { ...p, x, y, h: norm(p.h + da) },
             nb = pose(next);
-          const hit = stopped || contact(next, nb);
+          const hit = stopped || contact(q, next, nb);
           if(!advance(q,p,duration/n,op,slip,b))break;
           if(q.utc){
             p.slip=hit?1:slip;
@@ -24655,7 +24710,7 @@ const Yutu = (() => {
       angle: [5, 4, 3][rough],
       target: 0,
       budget: [3600, 36000, 172800][rough],
-      version:3, power:{...powerDefaults}, initialWh:[145,54,seed%2===0?6:21][rough],
+      version:4, power:{...powerDefaults}, initialWh:[145,54,seed%2===0?6:21][rough],
       utc: Date.UTC(2013,11,15),
     };
     let date=Date.UTC(2013,11,14)+((q.seed-1)%250)*29*86400000;
@@ -24744,7 +24799,7 @@ const Yutu = (() => {
     heading,
     delta,
     xy,
-    motion, restoreStep, speed, spinRate, solar, lit, power, exposure, sample, active, subject,
+    motion, restoreStep, speed, spinRate, solar, lit, wingSpec, wingPose, power, exposure, sample, active, subject,
   };
 })();
 
@@ -25136,15 +25191,17 @@ function lunarScene(canvas, Y) {
     }
   });
   const solarGlass=mat(0xffffff,{map:photovoltaic,roughness:.33,metalness:.18});
+  const wings=[];
   for(const side of [-1,1]){
-    const wing=group(body,side*.4,.79,0);
-    wing.rotation.z=side*.055;
-    const x=side*.413;
-    box(wing,brass,x,0,0,.734,.016,1.035);
-    box(wing,solarGlass,x,.009,0,.718,.004,1.012);
+    const wing=group(body,side*Y.wingSpec.hinge,Y.wingSpec.height,0);
+    const panel=group(wing,side*Y.wingSpec.gap,0,0);
+    wings.push({wing,panel});
+    const x=side*Y.wingSpec.legacy/2;
+    box(panel,brass,x,0,0,Y.wingSpec.legacy,.016,Y.wingSpec.length);
+    box(panel,solarGlass,x,.009,0,.718,.004,1.012);
     for(const z of [-.505,0,.505]){
-      box(wing,brass,x,.011,z,.73,.005,.009);
-      box(wing,axle,x,-.017,z,.715,.019,.016);
+      box(panel,brass,x,.011,z,.73,.005,.009);
+      box(panel,axle,x,-.017,z,.715,.019,.016);
     }
     for(const z of [-.358,.358]){
       for(const a of [-.032,.032])cyl(wing,alloy,side*.029,0,z+a,.023,.047).rotation.x=1.57;
@@ -25153,8 +25210,8 @@ function lunarScene(canvas, Y) {
       cable(wing,graphite,.006,[-side*.04,-.022,z],[side*.026,-.05,z],[side*.119,-.017,z]);
     }
     for(const z of [-.216,.216]){
-      box(wing,brass,x,.014,z,.118,.008,.053);
-      cyl(wing,alloy,x,.065,z,.009,.101);
+      box(panel,brass,x,.014,z,.118,.008,.053);
+      cyl(panel,alloy,x,.065,z,.009,.101);
     }
   }
   // Mounting rails, front optical baffles and thermal tape.
@@ -25250,10 +25307,19 @@ function lunarScene(canvas, Y) {
       mesh(root,merged,material);
     }
   }
+  // Batch the hinges and panels separately so their transforms remain live.
+  for(const {wing,panel} of wings){
+    body.remove(wing);
+    wing.remove(panel);
+    batch(wing);
+    batch(panel);
+    wing.add(panel);
+  }
   body.remove(head);
   batch(body);
   batch(head);
   body.add(head);
+  for(const {wing} of wings)body.add(wing);
   const weave=tex(128,g=>{
     g.clearRect(0,0,128,128);
     g.strokeStyle='#9b9991';g.lineWidth=4;
@@ -25425,6 +25491,10 @@ function lunarScene(canvas, Y) {
     ring.position.set(goal.x,Y.ground(goal.x,goal.y)+.046,-goal.y);
     sun.target.position.copy(rover.position);
     const s=Y.solar(q,p.time);
+    Y.wingPose(q,p,b,s).forEach(({width,angle},i)=>{
+      wings[i].wing.rotation.z=angle;
+      wings[i].panel.scale.x=width/Y.wingSpec.legacy;
+    });
     const lens=mode==='photo'&&q.utc?(p.op==='photo'&&p.image&&!p.preview?p.image:Y.exposure(q,p,Y.subject(q,p),p.ev)):null;
     const gain=lens?lens.gain:Math.min(3,.66/Math.max(.14,s.u));
     sun.position.copy(rover.position).add(new V(s.e,s.u,-s.n).multiplyScalar(40));
@@ -25958,7 +26028,7 @@ function instruments(b, restricted) {
   if (!q.utc) return;
   const offset = Number($('preview').value),
     a = Y.solar(q, b.time + offset);
-  const w = playing && b.power ? b.power : Y.power(q, b),
+  const w = offset ? Y.power(q, { ...b, time: b.time + offset }) : playing && b.power ? b.power : Y.power(q, b),
     pct = (100 * b.wh) / q.power.capacity;
   $('sun').classList.toggle('low', pct < 15);
   $('sun').textContent =
