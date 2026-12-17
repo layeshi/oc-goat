@@ -978,7 +978,14 @@
       };
       if (timing[key]) {
         const next = cmd.op === 'burn' ? '' : '这一步不点火，要点火请把下一步设为“' + opLabel('burn') + '”。';
-        body.append(el('small', { className: 'ol-timing', text: timing[key] + next }));
+        body.append(
+          el(
+            'details',
+            { className: 'ol-inline-help' },
+            el('summary', { text: '时机说明' }),
+            el('small', { className: 'ol-timing', text: timing[key] + next }),
+          ),
+        );
       }
       if (cmd.op === 'advance' && cmd.event) {
         body.append(
@@ -1167,6 +1174,9 @@
 
     $('primary-actions').classList.toggle('is-l2', isL2);
     text('step', isL2 ? '提交完整方案' : '执行一步');
+    $('step').title = isL2 ? '一次性提交完整方案并结算' : '仅执行首条待执行指令，消耗与扰动不可撤销';
+    $('branch').title = '点击历史节点可回看当时画面；分支练习会自动保留原历程存档。';
+    $('guide-example').title = '载入教学基准方案（独立练习中将记为参考答案，不影响当次得分）';
     $('automatic').hidden = state.done;
     $('next').hidden = !state.done || index + 1 >= q.count;
     $('l3-extras').hidden = isL2 || replay || (!state.done && !hasPlan);

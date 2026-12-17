@@ -1255,6 +1255,8 @@
       lunarHpOk: false,
       asteroidAltOk: false,
       simStatus: 'planning',
+      hintText: '',
+      hintWarn: false,
       sc: null,
       res: null,
       burns: [],
@@ -1262,6 +1264,10 @@
     };
 
     const st = task.bridge;
+    if (task.kind === 'l1') {
+      l1.hintText = (document.getElementById('teachingHintText')?.textContent || '').trim();
+      l1.hintWarn = document.getElementById('teachingHintBox')?.dataset?.warn === 'true';
+    }
     if (task.kind === 'l1' && st) {
       const sc = st.scenario || {};
       const r = st.simResult || {};
@@ -1305,6 +1311,11 @@
       done: false,
       previewPass: false,
       msg: '',
+      msgTone: 'info',
+      disturbVisible: false,
+      disturbText: '',
+      planErrorVisible: false,
+      planErrorText: '',
       report: '',
       goal: '',
       stateText: '',
@@ -1313,7 +1324,21 @@
       lab.planCount = document.querySelectorAll('#ol-cards .ol-step-card').length;
       lab.hasPlan = lab.planCount > 0;
       lab.executed = document.querySelectorAll('#ol-log button.done').length;
-      lab.msg = (document.getElementById('ol-msg')?.textContent || '').trim();
+      const msgEl = document.getElementById('ol-msg');
+      lab.msg = (msgEl?.textContent || '').trim();
+      lab.msgTone = msgEl?.classList.contains('is-err')
+        ? 'err'
+        : msgEl?.classList.contains('is-ok')
+          ? 'ok'
+          : msgEl?.classList.contains('is-warn')
+            ? 'warn'
+            : 'info';
+      const disturbEl = document.getElementById('ol-disturb');
+      lab.disturbVisible = Boolean(disturbEl && !disturbEl.hidden);
+      lab.disturbText = (disturbEl?.textContent || '').replace(/\s+/g, ' ').trim();
+      const planErrEl = document.getElementById('ol-plan-error');
+      lab.planErrorVisible = Boolean(planErrEl && !planErrEl.hidden);
+      lab.planErrorText = (planErrEl?.textContent || '').trim();
       lab.report = (document.getElementById('ol-report')?.textContent || '').trim();
       lab.goal = (document.getElementById('ol-goal')?.textContent || '').trim();
       lab.stateText = (document.getElementById('ol-state')?.textContent || '').trim();
@@ -1334,6 +1359,13 @@
       cmdCount: 0,
       photoCount: 0,
       passed: false,
+      lockVisible: false,
+      lockText: '',
+      lockActionLabel: '',
+      flowTip: '',
+      flowSteps: [],
+      photoDiagFailed: false,
+      photoDiagSummary: '',
     };
     if (task.kind === 'rover') {
       rover.errText = (document.getElementById('yerror')?.textContent || '').trim();
@@ -1343,7 +1375,7 @@
       rover.lowBattery = Boolean(document.getElementById('ysun')?.classList.contains('low'));
       const batchEl = document.getElementById('ybatch');
       rover.queueLen = batchEl && !batchEl.hidden ? Math.max(1, (document.getElementById('yqueue')?.textContent || '').split('→').length) : 0;
-      const errParts = rover.errText.split(/朝向偏差/);
+      const errParts = rover.errText.split(/朝向偏差|车头偏差/);
       rover.posOk = Boolean(errParts[0] && errParts[0].includes('✓'));
       rover.headOk = Boolean(errParts[1] && errParts[1].includes('✓'));
       const timeText = document.getElementById('ytime')?.textContent || '';
@@ -1351,6 +1383,26 @@
       rover.cmdCount = mCmd ? Number(mCmd[1]) : 0;
       rover.photoCount = document.querySelectorAll('#yphotos a').length;
       rover.passed = /完成|通过|成功|达标/.test(rover.msgText) && !/未通过|失败|放弃|超限|撞|陷/.test(rover.msgText);
+      const lockEl = document.getElementById('ylockBanner');
+      rover.lockVisible = Boolean(lockEl && !lockEl.hidden);
+      rover.lockText = (document.getElementById('ylockText')?.textContent || '').trim();
+      rover.lockActionLabel = (document.getElementById('ylockAction')?.textContent || '').trim();
+      rover.flowTip = (document.getElementById('yflowTip')?.textContent || '').trim();
+      rover.flowSteps = Array.from(document.querySelectorAll('#yflowSteps .yflow-step')).map((btn) => ({
+        title: (btn.querySelector('b')?.textContent || '').trim(),
+        status: (btn.querySelector('span')?.textContent || '').trim(),
+        state: btn.dataset?.state || 'todo',
+        jump: btn.dataset?.jump || '',
+      }));
+      const diagEl = document.getElementById('yphotoDiag');
+      rover.photoDiagFailed = Boolean(diagEl && !diagEl.hidden && diagEl.dataset?.ok === '0');
+      rover.photoDiagSummary = [
+        document.getElementById('ydiagHead')?.textContent,
+        document.getElementById('ydiagAction')?.textContent,
+      ]
+        .map((s) => (s || '').trim())
+        .filter(Boolean)
+        .join(' · ');
     }
 
     return { task, actions, l1, lab, rover };
@@ -1437,6 +1489,131 @@
     }
 
     return { tone: 'info', text: '按步骤观察并操作相应控件。' };
+  }
+
+  function buildUnifiedBanner(ctx, course, stepIdx, steps) {
+    const { task, l1, lab, rover } = ctx;
+    const defaultPill = task.mode === 'independent' ? '独立' : '步骤 ' + (stepIdx + 1) + '/' + steps.length;
+
+    if (task.kind === 'lab') {
+      if (lab.planErrorVisible && lab.planErrorText) {
+        return {
+          tone: 'err',
+          pill: '指令有误',
+          text: lab.planErrorText.split('\n')[0].replace(/^•\s*/, ''),
+          fullText: lab.planErrorText,
+        };
+      }
+      if (lab.disturbVisible && lab.disturbText) {
+        return {
+          tone: 'warn',
+          pill: '条件变化',
+          text: lab.disturbText,
+          fullText: lab.disturbText,
+        };
+      }
+      if (lab.done) {
+        const ok = /任务达标/.test(lab.msg);
+        return {
+          tone: ok ? 'ok' : 'warn',
+          pill: ok ? '已达标' : '已结算',
+          text: lab.msg || '当前场景已结算，可查看执行明细或切换下一场景。',
+        };
+      }
+      if (lab.msg) {
+        const pill =
+          lab.msgTone === 'ok'
+            ? '预演达标'
+            : lab.msgTone === 'err'
+              ? '执行异常'
+              : lab.msgTone === 'warn'
+                ? '需关注'
+                : defaultPill;
+        return {
+          tone: lab.msgTone,
+          pill,
+          text: lab.msg,
+        };
+      }
+      if (!lab.hasPlan && lab.executed === 0) {
+        return {
+          tone: 'info',
+          pill: '待编排',
+          text:
+            task.level === 'L2'
+              ? '尚未编排计划：可用下方示例走一遍，或添加首条指令。'
+              : 'L3 分步执行：可先用示例预演，或添加第一步机动。',
+        };
+      }
+      const fallback = buildLiveStatus(ctx);
+      return { tone: fallback.tone, pill: defaultPill, text: fallback.text };
+    }
+
+    if (task.kind === 'l1') {
+      if (l1.hintText) {
+        const stripped = l1.hintText.replace(/^目标\s*[^。]+。\s*/, '').trim() || l1.hintText;
+        const tone = l1.res?.passed ? 'ok' : l1.hintWarn || l1.res?.fuelFailure || l1.res?.crashed ? 'warn' : 'info';
+        const pill = l1.res?.passed ? '预计达标' : tone === 'warn' ? '需调整' : defaultPill;
+        return {
+          tone,
+          pill,
+          text: stripped,
+          fullText: l1.hintText,
+        };
+      }
+      const fallback = buildLiveStatus(ctx);
+      return { tone: fallback.tone, pill: defaultPill, text: fallback.text };
+    }
+
+    if (task.kind === 'rover') {
+      if (rover.lockVisible && rover.lockText) {
+        return {
+          tone: 'warn',
+          pill: '操作锁定',
+          text: rover.lockText,
+          quickAction: rover.lockActionLabel
+            ? {
+                label: rover.lockActionLabel,
+                onClick: () => document.getElementById('ylockAction')?.click(),
+              }
+            : null,
+        };
+      }
+      if (rover.photoDiagFailed && rover.photoDiagSummary) {
+        return {
+          tone: 'err',
+          pill: '拍照未过',
+          text: rover.photoDiagSummary,
+        };
+      }
+      if (rover.passed) {
+        return {
+          tone: 'ok',
+          pill: '已达标',
+          text: '本次巡视任务已达标！可复盘真实轨迹或切换挑战。',
+        };
+      }
+      if (rover.lowBattery) {
+        return {
+          tone: 'warn',
+          pill: '低电量',
+          text: '当前电量偏低，建议先查看「日照与能源」并停车充电。',
+        };
+      }
+      if (rover.flowTip) {
+        const activeFlow = rover.flowSteps.find((s) => s.state === 'active');
+        return {
+          tone: rover.posOk && rover.headOk ? 'ok' : 'info',
+          pill: activeFlow ? activeFlow.title : defaultPill,
+          text: rover.flowTip,
+        };
+      }
+      const fallback = buildLiveStatus(ctx);
+      return { tone: fallback.tone, pill: defaultPill, text: fallback.text };
+    }
+
+    const fallback = buildLiveStatus(ctx);
+    return { tone: fallback.tone, pill: defaultPill, text: fallback.text };
   }
 
   /* 严格遵循不直接给参考答案、受限遥操作不给真值的动态调整建议 */
@@ -1628,8 +1805,7 @@
     lastView: '',
     lastMode: '',
     stepIdx: 0,
-    expanded: true,
-    skipped: false,
+    activeTab: '',
     hintShown: false,
     activeTerm: '',
     showAllTerms: false,
@@ -1641,6 +1817,16 @@
     tagEl: null,
     bridgeBound: false,
   };
+
+  function markUnifiedHost(kind) {
+    if (document.body) document.body.dataset.unifiedCoach = '1';
+    const labEl = document.getElementById('orbitLab');
+    if (labEl) labEl.dataset.unifiedCoach = '1';
+    const ce3El = document.getElementById('ce3');
+    if (ce3El) ce3El.dataset.unifiedCoach = '1';
+    if (kind === 'lab' && labEl) labEl.dataset.unifiedCoach = '1';
+    if (kind === 'rover' && ce3El) ce3El.dataset.unifiedCoach = '1';
+  }
 
   function ensureElements() {
     if (!state.hostEl) {
@@ -1662,6 +1848,7 @@
 
   function mountHost(kind) {
     ensureElements();
+    markUnifiedHost(kind);
     let container = null;
     if (kind === 'rover') {
       container = document.querySelector('#ce3 .panel');
@@ -1677,6 +1864,7 @@
     if (overlayParent && state.tagEl.parentElement !== overlayParent) {
       overlayParent.appendChild(state.tagEl);
     }
+    observeSourceNodes();
   }
 
   function clearHighlight() {
@@ -1687,7 +1875,7 @@
     if (state.tagEl) state.tagEl.hidden = true;
   }
 
-  function findStepTarget(stepObj, kind) {
+  function findStepTarget(stepObj, kind, revealHidden) {
     if (!stepObj || !Array.isArray(stepObj.selectors)) return null;
     const root = getActiveRoot(kind);
     for (const sel of stepObj.selectors) {
@@ -1698,6 +1886,20 @@
         found = null;
       }
       if (found && isVisible(found)) return found;
+    }
+    if (revealHidden && kind === 'rover' && window.TrainRover?.reveal) {
+      for (const sel of stepObj.selectors) {
+        let found = null;
+        try {
+          found = root.querySelector(sel);
+        } catch {
+          found = null;
+        }
+        if (found) {
+          window.TrainRover.reveal(found);
+          if (isVisible(found)) return found;
+        }
+      }
     }
     return null;
   }
@@ -1728,7 +1930,7 @@
   function applyHighlight(stepObj, kind, scrollIntoView) {
     clearHighlight();
     if (!stepObj) return;
-    const target = findStepTarget(stepObj, kind);
+    const target = findStepTarget(stepObj, kind, Boolean(scrollIntoView));
     if (!target) return;
     state.focusedEl = target;
     target.classList.add('tc-target-focus');
@@ -1757,19 +1959,12 @@
     state.lastView = task.view;
     state.lastMode = task.mode;
     state.stepIdx = Math.max(0, window.Train?.current?.()?.step || 0);
-    state.skipped = false;
+    state.activeTab = '';
     state.hintShown = false;
     state.activeTerm = '';
     state.showAllTerms = false;
     state.actions = {};
     state.renderSig = '';
-
-    /* 独立练习默认只按需展示；专业/沉浸视图不遮挡；首课 lesson 默认伴随条避免与专属引导打架 */
-    if (task.mode === 'independent' || task.view === 'pro' || task.view === 'cinema' || task.id === 'lesson') {
-      state.expanded = false;
-    } else {
-      state.expanded = true;
-    }
 
     if (task.id === 'lesson' && task.bridge) {
       const stage = task.bridge.lessonStage || 1;
@@ -1786,8 +1981,9 @@
     if (window.Train && typeof window.Train.start === 'function') {
       window.Train.start(targetId, targetLevel, targetDiff, 'independent');
     } else {
-      state.expanded = false;
+      state.activeTab = '';
       state.hintShown = false;
+      state.renderSig = '';
       scheduleSync();
     }
   }
@@ -1796,14 +1992,15 @@
     if (window.Train && typeof window.Train.start === 'function') {
       window.Train.start(task.id, task.level, task.difficulty || 'easy', 'guided');
     } else {
-      state.expanded = true;
-      state.skipped = false;
+      state.activeTab = 'steps';
+      state.renderSig = '';
       scheduleSync();
     }
   }
 
   function requestHint() {
     state.hintShown = true;
+    state.activeTab = 'hint';
     try {
       window.Train?.help?.('hint');
     } catch {
@@ -1901,9 +2098,7 @@
       state.lastView = task.view;
       state.lastMode = task.mode;
       if (task.view === 'pro' || task.mode === 'independent') {
-        state.expanded = false;
-      } else if (task.view === 'guided' && task.mode === 'guided' && !state.skipped && task.id !== 'lesson') {
-        state.expanded = true;
+        state.activeTab = '';
       }
       state.renderSig = '';
     }
@@ -1930,23 +2125,26 @@
       }
     });
     const curStep = steps[state.stepIdx];
-    const live = buildLiveStatus(ctx);
-    const hintText = state.hintShown ? buildAdaptiveHint(ctx) : '';
+    const banner = buildUnifiedBanner(ctx, course, state.stepIdx, steps);
+    const hintText = state.activeTab === 'hint' || state.hintShown ? buildAdaptiveHint(ctx) : '';
+    const roverStepsSig = ctx.rover.flowSteps.map((s) => s.state + ':' + s.status).join(',');
 
     const sig = [
       task.key,
       task.mode,
       task.view,
       task.kind,
-      state.expanded ? '1' : '0',
-      state.skipped ? '1' : '0',
+      state.activeTab,
       state.stepIdx,
       checks.map((b) => (b ? '1' : '0')).join(''),
-      live.tone,
-      live.text,
-      state.hintShown ? hintText : '',
+      banner.tone,
+      banner.pill,
+      banner.text,
+      banner.quickAction?.label || '',
+      state.activeTab === 'hint' ? hintText : '',
       state.activeTerm,
       state.showAllTerms ? '1' : '0',
+      roverStepsSig,
     ].join('|');
 
     if (sig === state.renderSig) {
@@ -1957,138 +2155,282 @@
 
     state.hostEl.replaceChildren();
 
-    /* 收起态（独立练习按需栏 / 专业视图不遮挡 / 首课伴随条 / 跳过后） */
-    if (!state.expanded) {
-      clearHighlight();
-      const isInd = task.mode === 'independent';
-      const isLesson = task.id === 'lesson';
-      const barTitle = isLesson
-        ? '首课伴随辅助（与上方专属引导同步）'
-        : isInd
-          ? '独立练习 · ' + course.subject
-          : state.skipped
-            ? '已跳过教学引导 · ' + course.subject
-            : '教学引导 · ' + course.subject;
+    const isInd = task.mode === 'independent';
+    const toggleTab = (tab) => {
+      if (state.activeTab === tab) {
+        state.activeTab = '';
+      } else if (tab === 'hint') {
+        requestHint();
+        return;
+      } else {
+        state.activeTab = tab;
+      }
+      state.renderSig = '';
+      scheduleSync(tab === 'steps');
+    };
 
-      const bar = el(
+    /* 统一 1–2 行紧凑提示与诊断条 */
+    const dock = el(
+      'div',
+      {
+        className: 'tc-dock',
+        dataset: { tone: banner.tone, open: state.activeTab ? 'true' : 'false' },
+      },
+      el(
         'div',
-        { className: 'tc-bar' },
+        { className: 'tc-dock-main' },
         el(
           'div',
-          { className: 'tc-bar-info' },
-          el('span', { className: 'tc-dot-live', 'aria-hidden': 'true' }),
-          el('span', { className: 'tc-bar-title', text: barTitle }),
-          isInd ? null : el('span', {
-            className: 'tc-bar-meta',
-            text: state.stepIdx + 1 + '/' + steps.length,
+          { className: 'tc-dock-lead' },
+          el('span', { className: 'tc-dock-pill', text: banner.pill }),
+          el('span', {
+            className: 'tc-dock-msg',
+            text: banner.text,
+            title: banner.fullText || banner.text,
           })
         ),
         el(
           'div',
-          { className: 'tc-bar-actions' },
-          el('button', {
-            type: 'button',
-            className: 'tc-btn tc-btn-primary tc-btn-sm',
-            text: isInd ? '按需提示' : isLesson ? '步骤与术语' : '展开引导',
-            onClick: () => {
-              state.expanded = true;
-              state.skipped = false;
-              state.renderSig = '';
-              scheduleSync();
-            },
-          }),
-          el('button', {
-            type: 'button',
-            className: 'tc-btn tc-btn-hint tc-btn-sm',
-            text: '调整建议',
-            title: isInd ? '按需查看调整方向（会记录本次辅助使用）' : '查看针对当前偏差的试调方向',
-            onClick: () => {
-              state.expanded = true;
-              state.skipped = false;
-              requestHint();
-            },
-          }),
-          isLesson
+          { className: 'tc-dock-actions' },
+          banner.quickAction
             ? el('button', {
                 type: 'button',
-                className: 'tc-btn tc-btn-sm',
-                text: '独立试题',
-                onClick: () => launchIndependent(task),
+                className: 'tc-btn tc-btn-primary tc-btn-sm',
+                text: banner.quickAction.label,
+                onClick: banner.quickAction.onClick,
               })
-            : null
+            : null,
+          el('button', {
+            type: 'button',
+            className: 'tc-btn tc-btn-sm tc-tab-btn',
+            'aria-expanded': state.activeTab === 'steps' ? 'true' : 'false',
+            dataset: { active: state.activeTab === 'steps' ? 'true' : 'false' },
+            text: isInd ? '要点' : '步骤',
+            title: isInd ? '展开/收起本课原理要点' : '展开/收起分步教学引导',
+            onClick: () => toggleTab('steps'),
+          }),
+          el('button', {
+            type: 'button',
+            className: 'tc-btn tc-btn-hint tc-btn-sm tc-tab-btn',
+            'aria-expanded': state.activeTab === 'hint' ? 'true' : 'false',
+            dataset: { active: state.activeTab === 'hint' ? 'true' : 'false' },
+            text: '建议',
+            title: isInd ? '按需查看调整方向（会记录本次辅助使用）' : '查看针对当前偏差的试调方向',
+            onClick: () => toggleTab('hint'),
+          }),
+          el('button', {
+            type: 'button',
+            className: 'tc-btn tc-btn-sm tc-tab-btn',
+            'aria-expanded': state.activeTab === 'terms' ? 'true' : 'false',
+            dataset: { active: state.activeTab === 'terms' ? 'true' : 'false' },
+            text: '术语',
+            title: '查看本课术语与原理入口',
+            onClick: () => toggleTab('terms'),
+          })
         )
-      );
-      state.hostEl.appendChild(bar);
+      )
+    );
+    state.hostEl.appendChild(dock);
+
+    if (!state.activeTab) {
+      clearHighlight();
       return;
     }
 
-    /* 独立练习按需展开面板：默认不剧透，原理与术语无惩罚，调整建议按需调用 Train.help('hint') */
-    if (task.mode === 'independent') {
-      clearHighlight();
-      const card = el(
-        'section',
-        { className: 'tc-card', 'aria-label': '独立练习按需辅助' },
-        el(
-          'div',
-          { className: 'tc-head' },
-          el(
-            'div',
-            { className: 'tc-head-left' },
-            el('span', {
-              className: 'tc-badge',
-              dataset: { tone: task.level === 'remote' ? 'remote' : 'normal' },
-              text: course.levelLabel,
-            }),
-            el('span', { className: 'tc-subject', text: course.subject + ' · 独立练习' })
-          ),
-          el(
-            'div',
-            { className: 'tc-head-right' },
-            el('button', {
+    const drawerHead = el(
+      'div',
+      { className: 'tc-head' },
+      el(
+        'div',
+        { className: 'tc-head-left' },
+        el('span', {
+          className: 'tc-badge',
+          dataset: { tone: task.level === 'remote' ? 'remote' : 'normal' },
+          text: course.levelLabel,
+        }),
+        el('span', {
+          className: 'tc-subject',
+          text: course.subject + (isInd ? ' · 独立练习' : ''),
+        })
+      ),
+      el(
+        'div',
+        { className: 'tc-head-right' },
+        state.activeTab === 'steps' && !isInd
+          ? el('button', {
               type: 'button',
               className: 'tc-btn tc-btn-ghost tc-btn-sm',
-              text: '收起',
+              text: '定位控件',
+              title: '突出显示并滚动到本步对应控件',
+              onClick: () => applyHighlight(curStep, task.kind, true),
+            })
+          : null,
+        el('button', {
+          type: 'button',
+          className: 'tc-btn tc-btn-ghost tc-btn-sm',
+          text: '收起 ×',
+          title: '收起引导面板 (Esc)',
+          onClick: () => {
+            state.activeTab = '';
+            clearHighlight();
+            state.renderSig = '';
+            scheduleSync();
+          },
+        })
+      )
+    );
+
+    const drawer = el('section', {
+      className: 'tc-card tc-drawer',
+      'aria-label': course.subject + ' 教学与诊断详情',
+    });
+    drawer.appendChild(drawerHead);
+
+    if (state.activeTab === 'steps') {
+      const roverJumpGrid =
+        task.kind === 'rover' && ctx.rover.flowSteps.length
+          ? el(
+              'div',
+              { className: 'tc-rover-jumps', role: 'navigation', 'aria-label': '巡视流程跳转' },
+              ...ctx.rover.flowSteps.map((s) =>
+                el(
+                  'button',
+                  {
+                    type: 'button',
+                    className: 'tc-rover-chip',
+                    dataset: { state: s.state },
+                    onClick: () => {
+                      const rawTarget = s.jump ? document.getElementById(s.jump) : null;
+                      const target = window.TrainRover?.reveal ? window.TrainRover.reveal(rawTarget || s.jump) : rawTarget;
+                      if (target) {
+                        target.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                        target.classList.add('tc-highlight');
+                        setTimeout(() => target.classList.remove('tc-highlight'), 1400);
+                      }
+                    },
+                  },
+                  el('b', { text: s.title }),
+                  el('span', { text: s.status })
+                )
+              )
+            )
+          : null;
+
+      if (isInd) {
+        clearHighlight();
+        drawer.appendChild(
+          el(
+            'div',
+            { className: 'tc-body' },
+            roverJumpGrid,
+            el(
+              'ul',
+              { className: 'tc-ind-list' },
+              ...steps.map((s) => el('li', { text: s.title + '：' + s.why }))
+            )
+          )
+        );
+        drawer.appendChild(
+          el(
+            'div',
+            { className: 'tc-foot' },
+            el(
+              'div',
+              { className: 'tc-foot-group' },
+              el('button', {
+                type: 'button',
+                className: 'tc-btn tc-btn-hint tc-btn-sm',
+                text: '获取调整建议',
+                title: '点击后将记录辅助使用，不会直接给答案',
+                onClick: () => requestHint(),
+              })
+            ),
+            el(
+              'div',
+              { className: 'tc-foot-group' },
+              el('button', {
+                type: 'button',
+                className: 'tc-btn tc-btn-sm',
+                text: '切回分步引导',
+                onClick: () => launchGuided(task),
+              })
+            )
+          )
+        );
+        state.hostEl.appendChild(drawer);
+        return;
+      }
+
+      const stepDone = checks[state.stepIdx];
+      const isFirst = state.stepIdx === 0;
+      const isLast = state.stepIdx === steps.length - 1;
+
+      drawer.appendChild(
+        el(
+          'div',
+          { className: 'tc-stepper', role: 'tablist', 'aria-label': '教学步骤' },
+          ...steps.map((s, idx) =>
+            el('button', {
+              type: 'button',
+              role: 'tab',
+              className: 'tc-step-pill',
+              'aria-selected': idx === state.stepIdx ? 'true' : 'false',
+              title: '第 ' + (idx + 1) + ' 步：' + s.title,
+              dataset: {
+                state: checks[idx] ? 'done' : idx === state.stepIdx ? 'active' : 'pending',
+                active: idx === state.stepIdx ? 'true' : 'false',
+              },
+              text: checks[idx] ? '✓' + (idx + 1) : String(idx + 1),
               onClick: () => {
-                state.expanded = false;
+                state.stepIdx = idx;
                 state.renderSig = '';
-                scheduleSync();
+                scheduleSync(true);
               },
             })
-          )
-        ),
+          ),
+          el('span', { className: 'tc-step-count', text: '步骤 ' + (state.stepIdx + 1) + ' / ' + steps.length })
+        )
+      );
+      drawer.appendChild(
         el(
           'div',
           { className: 'tc-body' },
-          el('div', { className: 'tc-live', dataset: { tone: live.tone }, text: live.text }),
+          roverJumpGrid,
           el(
-            'ul',
-            { className: 'tc-ind-list' },
-            ...steps.map((s) => el('li', { text: s.title + '：' + s.why }))
+            'div',
+            { className: 'tc-step-header' },
+            el('h4', { className: 'tc-step-title', text: curStep.title }),
+            el('span', {
+              className: 'tc-goal-chip',
+              dataset: { done: stepDone ? 'true' : 'false' },
+              text: stepDone ? '本步已达成 ✓' : '待操作',
+            })
           ),
-          state.hintShown
-            ? el(
-                'div',
-                { className: 'tc-hint-box', role: 'status' },
-                el(
-                  'div',
-                  { className: 'tc-hint-head' },
-                  el('span', { text: '具体调整建议（不直接提供参考答案）' }),
-                  el('button', {
-                    type: 'button',
-                    className: 'tc-btn tc-btn-ghost tc-btn-sm',
-                    text: '刷新建议',
-                    onClick: () => requestHint(),
-                  })
-                ),
-                el('div', { text: hintText }),
-                el('div', {
-                  className: 'tc-hint-note',
-                  text: '已记录本次辅助使用（Train.help）。达标仍保留真实成绩；下次独立无辅助达标可获「已掌握」。',
-                })
-              )
-            : null,
-          renderGlossaryBlock(course)
-        ),
+          el(
+            'div',
+            { className: 'tc-rows' },
+            el(
+              'div',
+              { className: 'tc-row', dataset: { kind: 'action' } },
+              el('span', { className: 'tc-row-tag', text: '操作' }),
+              el('p', { className: 'tc-row-text', text: curStep.action })
+            ),
+            el(
+              'div',
+              { className: 'tc-row', dataset: { kind: 'observe' } },
+              el('span', { className: 'tc-row-tag', text: '观察' }),
+              el('p', { className: 'tc-row-text', text: curStep.observe })
+            ),
+            el(
+              'div',
+              { className: 'tc-row', dataset: { kind: 'why' } },
+              el('span', { className: 'tc-row-tag', text: '原理' }),
+              el('p', { className: 'tc-row-text', text: curStep.why })
+            )
+          )
+        )
+      );
+      drawer.appendChild(
         el(
           'div',
           { className: 'tc-foot' },
@@ -2097,10 +2439,32 @@
             { className: 'tc-foot-group' },
             el('button', {
               type: 'button',
-              className: 'tc-btn tc-btn-hint',
-              text: state.hintShown ? '更新调整建议' : '获取调整建议',
-              title: '点击后将记录辅助使用，不会直接给答案',
-              onClick: () => requestHint(),
+              className: 'tc-btn tc-btn-sm',
+              disabled: isFirst,
+              title: '上一步 (Alt+[)',
+              text: '上一步',
+              onClick: () => {
+                if (state.stepIdx > 0) {
+                  state.stepIdx -= 1;
+                  state.renderSig = '';
+                  scheduleSync(true);
+                }
+              },
+            }),
+            el('button', {
+              type: 'button',
+              className: 'tc-btn tc-btn-primary tc-btn-sm',
+              title: isLast ? '进入独立试题检验掌握程度' : '下一步 (Alt+])',
+              text: isLast ? '去做独立试题' : stepDone ? '下一步 ✓' : '下一步',
+              onClick: () => {
+                if (isLast) {
+                  launchIndependent(task);
+                } else {
+                  state.stepIdx += 1;
+                  state.renderSig = '';
+                  scheduleSync(true);
+                }
+              },
             })
           ),
           el(
@@ -2108,223 +2472,105 @@
             { className: 'tc-foot-group' },
             el('button', {
               type: 'button',
-              className: 'tc-btn',
-              text: '切回分步引导',
-              onClick: () => launchGuided(task),
+              className: 'tc-btn tc-btn-sm',
+              text: '重新学习',
+              title: '回到第 1 步重新阅读引导（保留已执行操作与消耗）',
+              onClick: () => {
+                state.stepIdx = 0;
+                state.renderSig = '';
+                scheduleSync(true);
+              },
+            }),
+            !isLast
+              ? el('button', {
+                  type: 'button',
+                  className: 'tc-btn tc-btn-sm',
+                  text: '独立试题',
+                  title: '直接切到本科目独立练习',
+                  onClick: () => launchIndependent(task),
+                })
+              : null
+          )
+        )
+      );
+
+      state.hostEl.appendChild(drawer);
+      applyHighlight(curStep, task.kind, false);
+      return;
+    }
+
+    if (state.activeTab === 'hint') {
+      clearHighlight();
+      drawer.appendChild(
+        el(
+          'div',
+          { className: 'tc-body' },
+          banner.fullText && banner.fullText !== banner.text
+            ? el('div', { className: 'tc-live', dataset: { tone: banner.tone }, text: banner.fullText })
+            : null,
+          el(
+            'div',
+            { className: 'tc-hint-box', role: 'status' },
+            el(
+              'div',
+              { className: 'tc-hint-head' },
+              el('span', {
+                text:
+                  task.level === 'remote'
+                    ? '遥操作安全建议（不揭示真值）'
+                    : isInd
+                      ? '具体调整建议（不直接提供参考答案）'
+                      : '动态调整建议（不直接给答案）',
+              }),
+              el('button', {
+                type: 'button',
+                className: 'tc-btn tc-btn-ghost tc-btn-sm',
+                text: '刷新建议',
+                onClick: () => requestHint(),
+              })
+            ),
+            el('div', { text: hintText }),
+            isInd
+              ? el('div', {
+                  className: 'tc-hint-note',
+                  text: '已记录本次辅助使用（Train.help）。达标仍保留真实成绩；下次独立无辅助达标可获「已掌握」。',
+                })
+              : null
+          )
+        )
+      );
+      state.hostEl.appendChild(drawer);
+      return;
+    }
+
+    /* 术语与原理入口 */
+    clearHighlight();
+    drawer.appendChild(el('div', { className: 'tc-body' }, renderGlossaryBlock(course)));
+    if (task.kind === 'l1') {
+      drawer.appendChild(
+        el(
+          'div',
+          { className: 'tc-foot' },
+          el(
+            'div',
+            { className: 'tc-foot-group' },
+            el('button', {
+              type: 'button',
+              className: 'tc-btn tc-btn-sm',
+              text: '打开原理图解',
+              onClick: () => document.getElementById('btnPrinciple')?.click(),
+            }),
+            el('button', {
+              type: 'button',
+              className: 'tc-btn tc-btn-sm',
+              text: '操作指南',
+              onClick: () => document.getElementById('btnOpenGlossary')?.click(),
             })
           )
         )
       );
-      state.hostEl.appendChild(card);
-      return;
     }
-
-    /* 引导练习完整分步教学卡片 */
-    const stepDone = checks[state.stepIdx];
-    const isFirst = state.stepIdx === 0;
-    const isLast = state.stepIdx === steps.length - 1;
-
-    const card = el(
-      'section',
-      { className: 'tc-card', 'aria-label': course.subject + ' 分步教学引导' },
-      el(
-        'div',
-        { className: 'tc-head' },
-        el(
-          'div',
-          { className: 'tc-head-left' },
-          el('span', {
-            className: 'tc-badge',
-            dataset: { tone: task.level === 'remote' ? 'remote' : 'normal' },
-            text: course.levelLabel,
-          }),
-          el('span', { className: 'tc-subject', text: course.subject })
-        ),
-        el(
-          'div',
-          { className: 'tc-head-right' },
-          el('button', {
-            type: 'button',
-            className: 'tc-btn tc-btn-ghost tc-btn-sm',
-            text: '定位控件',
-            title: '突出显示并滚动到本步对应控件',
-            onClick: () => applyHighlight(curStep, task.kind, true),
-          }),
-          el('button', {
-            type: 'button',
-            className: 'tc-btn tc-btn-ghost tc-btn-sm',
-            text: '跳过',
-            title: '收起教学引导，随时可重新展开',
-            onClick: () => {
-              state.skipped = true;
-              state.expanded = false;
-              clearHighlight();
-              state.renderSig = '';
-              scheduleSync();
-            },
-          })
-        )
-      ),
-      el(
-        'div',
-        { className: 'tc-stepper', role: 'tablist', 'aria-label': '教学步骤' },
-        ...steps.map((s, idx) =>
-          el('button', {
-            type: 'button',
-            role: 'tab',
-            className: 'tc-step-pill',
-            'aria-selected': idx === state.stepIdx ? 'true' : 'false',
-            title: '第 ' + (idx + 1) + ' 步：' + s.title,
-            dataset: {
-              state: checks[idx] ? 'done' : idx === state.stepIdx ? 'active' : 'pending',
-              active: idx === state.stepIdx ? 'true' : 'false',
-            },
-            text: checks[idx] ? '✓' + (idx + 1) : String(idx + 1),
-            onClick: () => {
-              state.stepIdx = idx;
-              state.renderSig = '';
-              scheduleSync(true);
-            },
-          })
-        ),
-        el('span', { className: 'tc-step-count', text: '步骤 ' + (state.stepIdx + 1) + ' / ' + steps.length })
-      ),
-      el(
-        'div',
-        { className: 'tc-body' },
-        el(
-          'div',
-          { className: 'tc-step-header' },
-          el('h4', { className: 'tc-step-title', text: curStep.title }),
-          el('span', {
-            className: 'tc-goal-chip',
-            dataset: { done: stepDone ? 'true' : 'false' },
-            text: stepDone ? '本步已达成 ✓' : '待操作',
-          })
-        ),
-        el(
-          'div',
-          { className: 'tc-rows' },
-          el(
-            'div',
-            { className: 'tc-row', dataset: { kind: 'action' } },
-            el('span', { className: 'tc-row-tag', text: '操作' }),
-            el('p', { className: 'tc-row-text', text: curStep.action })
-          ),
-          el(
-            'div',
-            { className: 'tc-row', dataset: { kind: 'observe' } },
-            el('span', { className: 'tc-row-tag', text: '观察' }),
-            el('p', { className: 'tc-row-text', text: curStep.observe })
-          ),
-          el(
-            'div',
-            { className: 'tc-row', dataset: { kind: 'why' } },
-            el('span', { className: 'tc-row-tag', text: '原理' }),
-            el('p', { className: 'tc-row-text', text: curStep.why })
-          )
-        ),
-        el('div', { className: 'tc-live', dataset: { tone: live.tone }, text: live.text }),
-        state.hintShown
-          ? el(
-              'div',
-              { className: 'tc-hint-box', role: 'status' },
-              el(
-                'div',
-                { className: 'tc-hint-head' },
-                el('span', {
-                  text: task.level === 'remote' ? '遥操作安全建议（不揭示真值）' : '动态调整建议（不直接给答案）',
-                }),
-                el('button', {
-                  type: 'button',
-                  className: 'tc-btn tc-btn-ghost tc-btn-sm',
-                  text: '收起',
-                  onClick: () => {
-                    state.hintShown = false;
-                    state.renderSig = '';
-                    scheduleSync();
-                  },
-                })
-              ),
-              el('div', { text: hintText })
-            )
-          : null,
-        renderGlossaryBlock(course)
-      ),
-      el(
-        'div',
-        { className: 'tc-foot' },
-        el(
-          'div',
-          { className: 'tc-foot-group' },
-          el('button', {
-            type: 'button',
-            className: 'tc-btn',
-            disabled: isFirst,
-            title: '上一步 (Alt+[)',
-            text: '上一步',
-            onClick: () => {
-              if (state.stepIdx > 0) {
-                state.stepIdx -= 1;
-                state.renderSig = '';
-                scheduleSync(true);
-              }
-            },
-          }),
-          el('button', {
-            type: 'button',
-            className: 'tc-btn tc-btn-primary',
-            title: isLast ? '进入独立试题检验掌握程度' : '下一步 (Alt+])',
-            text: isLast ? '去做独立试题' : stepDone ? '下一步 ✓' : '下一步',
-            onClick: () => {
-              if (isLast) {
-                launchIndependent(task);
-              } else {
-                state.stepIdx += 1;
-                state.renderSig = '';
-                scheduleSync(true);
-              }
-            },
-          })
-        ),
-        el(
-          'div',
-          { className: 'tc-foot-group' },
-          el('button', {
-            type: 'button',
-            className: 'tc-btn tc-btn-hint',
-            text: '调整建议',
-            title: '按当前状态给出下一步试调方向与步长',
-            onClick: () => requestHint(),
-          }),
-          el('button', {
-            type: 'button',
-            className: 'tc-btn',
-            text: '重新学习',
-            title: '回到第 1 步重新阅读引导（保留已执行操作与消耗）',
-            onClick: () => {
-              state.stepIdx = 0;
-              state.hintShown = false;
-              state.skipped = false;
-              state.renderSig = '';
-              scheduleSync(true);
-            },
-          }),
-          !isLast
-            ? el('button', {
-                type: 'button',
-                className: 'tc-btn',
-                text: '独立试题',
-                title: '直接切到本科目独立练习',
-                onClick: () => launchIndependent(task),
-              })
-            : null
-        )
-      )
-    );
-
-    state.hostEl.appendChild(card);
-    applyHighlight(curStep, task.kind, false);
+    state.hostEl.appendChild(drawer);
   }
 
   let pendingScroll = false;
@@ -2406,6 +2652,40 @@
     });
   }
 
+  const observedSources = new WeakSet();
+  let sourceObserver = null;
+  function observeSourceNodes() {
+    if (!sourceObserver) {
+      sourceObserver = new MutationObserver(() => scheduleSync());
+    }
+    const ids = [
+      'teachingHintBox',
+      'teachingHintText',
+      'ol-msg',
+      'ol-disturb',
+      'ol-plan-error',
+      'ol-empty-guide',
+      'yflowTip',
+      'yflowSteps',
+      'ylockBanner',
+      'yphotoDiag',
+      'ymsg',
+      'yerror',
+    ];
+    for (const id of ids) {
+      const node = document.getElementById(id);
+      if (!node || observedSources.has(node)) continue;
+      observedSources.add(node);
+      sourceObserver.observe(node, {
+        childList: true,
+        characterData: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['hidden', 'class', 'data-warn', 'data-empty', 'data-ok'],
+      });
+    }
+  }
+
   function bindGlobalListeners() {
     window.addEventListener('trainstart', () => initSession(true));
     window.addEventListener('trainchange', () => {
@@ -2425,14 +2705,24 @@
       (e) => {
         const tag = document.activeElement?.tagName;
         if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-        if (e.key === 'Escape' && state.activeTerm) {
-          state.activeTerm = '';
-          state.renderSig = '';
-          e.stopPropagation();
-          scheduleSync();
-          return;
+        if (e.key === 'Escape') {
+          if (state.activeTerm) {
+            state.activeTerm = '';
+            state.renderSig = '';
+            e.stopPropagation();
+            scheduleSync();
+            return;
+          }
+          if (state.activeTab) {
+            state.activeTab = '';
+            clearHighlight();
+            state.renderSig = '';
+            e.stopPropagation();
+            scheduleSync();
+            return;
+          }
         }
-        if (!state.expanded) return;
+        if (state.activeTab !== 'steps') return;
         if (e.altKey && e.key === '[') {
           e.preventDefault();
           if (state.stepIdx > 0) {
@@ -2455,6 +2745,7 @@
 
     const mo = new MutationObserver(() => {
       bindBridgeOnce();
+      observeSourceNodes();
       scheduleSync();
     });
     mo.observe(document.body, {
@@ -2471,9 +2762,11 @@
         });
       }
     }
+    observeSourceNodes();
   }
 
   function boot() {
+    markUnifiedHost();
     bindBridgeOnce();
     bindGlobalListeners();
     initSession(true);

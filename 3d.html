@@ -5961,6 +5961,9 @@ body[data-train-home='1'] {
   --tc-ok: #22c55e;
   --tc-ok-bg: rgba(34, 197, 94, 0.12);
   --tc-ok-border: rgba(34, 197, 94, 0.30);
+  --tc-danger: #ef4444;
+  --tc-danger-bg: rgba(239, 68, 68, 0.12);
+  --tc-danger-border: rgba(239, 68, 68, 0.32);
   --tc-mono: "JetBrains Mono", "SF Mono", Menlo, Consolas, ui-monospace, monospace;
 
   position: relative;
@@ -5985,13 +5988,15 @@ body[data-train-home='1'] {
   display: none !important;
 }
 
-/* 首页、沉浸视图与只读回放不展示，零遮挡 */
+/* 首页、沉浸视图、极简视图与只读回放不展示，零遮挡 */
 body[data-train-home="1"] .tc-root,
 body[data-train-home="1"] .tc-target-tag,
 body[data-train-view="cinema"] .tc-root,
 body[data-train-view="cinema"] .tc-target-tag,
 body.cinema .tc-root,
 body.cinema .tc-target-tag,
+body.minimal:not(.cinema) .tc-root,
+body.minimal:not(.cinema) .tc-target-tag,
 body[data-replay="true"] .tc-root,
 body[data-replay="true"] .tc-target-tag {
   display: none !important;
@@ -6025,23 +6030,261 @@ body[data-replay="true"] .tc-target-tag {
   --tc-ok: #15803d;
   --tc-ok-bg: rgba(22, 163, 74, 0.10);
   --tc-ok-border: rgba(21, 128, 61, 0.28);
+  --tc-danger: #dc2626;
+  --tc-danger-bg: rgba(220, 38, 38, 0.09);
+  --tc-danger-border: rgba(220, 38, 38, 0.28);
 }
 
 #ce3 .panel > .tc-root {
   order: -3;
   flex: none;
   margin: 0;
-  padding: 10px 14px;
+  padding: 5px 14px;
   border-bottom: 1px solid var(--tc-border);
-  background: var(--tc-bg);
+  background: var(--tc-surface-2);
+  position: relative;
+  z-index: 15;
+}
+
+#ce3 .panel > .tc-root .tc-dock {
+  padding: 4px 9px;
+}
+
+@media (min-width: 901px) {
+  #ce3 .panel > .tc-root .tc-drawer {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    right: 14px;
+    width: min(500px, calc(100vw - 28px));
+    max-height: 56dvh;
+    overflow-y: auto;
+    margin-top: 0;
+    z-index: 16;
+    box-shadow: 0 18px 46px rgba(0, 0, 0, 0.45);
+  }
+
+  :root[data-theme="light"] #ce3 .panel > .tc-root .tc-drawer {
+    box-shadow: 0 14px 36px rgba(9, 9, 11, 0.16);
+  }
 }
 
 #orbitLab .ol-col-right > .tc-root {
   margin-bottom: 12px;
 }
 
+#orbitLab[data-unified-coach="1"] .ol-col-right > .tc-root {
+  margin-bottom: 0;
+}
+
 #consoleBay > .tc-root {
   margin-bottom: 10px;
+}
+
+/* 统一紧凑提示与诊断条（1–2 行常驻） */
+.tc-dock {
+  padding: 6px 9px;
+  border-radius: 9px;
+  background: var(--tc-bg);
+  border: 1px solid var(--tc-border);
+  border-left: 3px solid var(--tc-accent);
+  box-shadow: var(--tc-shadow);
+}
+
+.tc-dock[data-tone="ok"] {
+  border-left-color: var(--tc-ok);
+}
+
+.tc-dock[data-tone="warn"] {
+  border-left-color: var(--tc-gold);
+}
+
+.tc-dock[data-tone="err"] {
+  border-left-color: var(--tc-danger);
+}
+
+.tc-dock-main {
+  display: flex;
+  align-items: center;
+  gap: 6px 8px;
+  flex-wrap: wrap;
+}
+
+.tc-dock-lead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1 1 170px;
+}
+
+.tc-dock-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 6px;
+  border-radius: 999px;
+  font: 700 10.5px/1.2 var(--tc-mono);
+  color: var(--tc-accent);
+  background: var(--tc-accent-bg);
+  border: 1px solid var(--tc-accent-border);
+  flex: none;
+  white-space: nowrap;
+}
+
+.tc-dock[data-tone="ok"] .tc-dock-pill {
+  color: var(--tc-ok);
+  background: var(--tc-ok-bg);
+  border-color: var(--tc-ok-border);
+}
+
+.tc-dock[data-tone="warn"] .tc-dock-pill {
+  color: var(--tc-gold);
+  background: var(--tc-gold-bg);
+  border-color: var(--tc-gold-border);
+}
+
+.tc-dock[data-tone="err"] .tc-dock-pill {
+  color: var(--tc-danger);
+  background: var(--tc-danger-bg);
+  border-color: var(--tc-danger-border);
+}
+
+.tc-dock-msg {
+  font-size: 12.5px;
+  line-height: 1.42;
+  color: var(--tc-text);
+  min-width: 0;
+  flex: 1;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.tc-dock-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  margin-left: auto;
+  flex-wrap: wrap;
+}
+
+:is(#orbitLab, #ce3, body) .tc-root button.tc-tab-btn[data-active="true"] {
+  border-color: var(--tc-accent);
+  background: var(--tc-accent-bg);
+  color: var(--tc-accent);
+}
+
+:is(#orbitLab, #ce3, body) .tc-root button.tc-btn-hint.tc-tab-btn[data-active="true"] {
+  border-color: var(--tc-gold);
+  background: rgba(245, 158, 11, 0.22);
+  color: var(--tc-gold);
+}
+
+.tc-drawer {
+  margin-top: 6px;
+}
+
+.tc-rover-jumps {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+}
+
+:is(#orbitLab, #ce3, body) .tc-root button.tc-rover-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  padding: 5px 7px;
+  border-radius: 7px;
+  border: 1px solid var(--tc-border-soft);
+  background: var(--tc-surface);
+  color: var(--tc-muted);
+  font-size: 11px;
+  text-align: left;
+  cursor: pointer;
+}
+
+:is(#orbitLab, #ce3, body) .tc-root button.tc-rover-chip b {
+  font-size: 11.5px;
+  color: var(--tc-text);
+}
+
+:is(#orbitLab, #ce3, body) .tc-root button.tc-rover-chip[data-state="active"] {
+  border-color: var(--tc-accent-border);
+  background: var(--tc-accent-bg);
+  color: var(--tc-accent);
+}
+
+:is(#orbitLab, #ce3, body) .tc-root button.tc-rover-chip[data-state="active"] b {
+  color: var(--tc-accent);
+}
+
+:is(#orbitLab, #ce3, body) .tc-root button.tc-rover-chip[data-state="done"] {
+  border-color: var(--tc-ok-border);
+  background: var(--tc-ok-bg);
+  color: var(--tc-ok);
+}
+
+:is(#orbitLab, #ce3, body) .tc-root button.tc-rover-chip[data-state="done"] b {
+  color: var(--tc-ok);
+}
+
+/* 收拢各工作台原有重复提示与分散引导（由 data-unified-coach="1" 精确启用） */
+body[data-unified-coach="1"] #viewport3d #teachingHintBox,
+body[data-unified-coach="1"] #activeBurnEditor #basicStepGuide,
+body[data-unified-coach="1"] #activeBurnEditor .helpNudgeRow,
+body[data-unified-coach="1"] #activeBurnEditor #independentHintBox {
+  display: none !important;
+}
+
+#orbitLab[data-unified-coach="1"] #ol-irrev-note,
+#orbitLab[data-unified-coach="1"] .ol-branch-hint {
+  display: none !important;
+}
+
+#orbitLab[data-unified-coach="1"] .ol-feedback-area {
+  position: relative;
+}
+
+#orbitLab[data-unified-coach="1"] :is(#ol-msg, #ol-disturb, #ol-plan-error) {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  overflow: hidden !important;
+  clip-path: inset(50%) !important;
+  border: 0 !important;
+  pointer-events: none !important;
+}
+
+#orbitLab[data-unified-coach="1"] .ol-feedback-area:not(:has(> :not([hidden]):not(#ol-msg):not(#ol-disturb):not(#ol-plan-error))) {
+  height: 0;
+  min-height: 0;
+  margin: -10px 0 0 0;
+  padding: 0;
+  overflow: visible;
+}
+
+#orbitLab[data-unified-coach="1"] #ol-empty-guide {
+  padding: 8px 9px;
+  border-style: solid;
+  border-color: var(--ol-edge);
+  gap: 6px;
+}
+
+#orbitLab[data-unified-coach="1"] #ol-empty-guide :is(#ol-empty-title, #ol-empty-desc, .ol-help-note) {
+  display: none !important;
+}
+
+#ce3[data-unified-coach="1"] #yflow,
+#ce3[data-unified-coach="1"] #ylockBanner,
+#ce3[data-unified-coach="1"] #yrefNote,
+#ce3[data-unified-coach="1"] #yendHint {
+  display: none !important;
 }
 
 /* 紧凑收起条 */
@@ -6666,14 +6909,15 @@ body .tc-target-tag {display:none !important}
 }
 @media(max-width:900px) {
   body > header[data-more-open=true] > nav[aria-label="训练模式"]{position:absolute}
-  body:not(.cinema) #viewport3d #teachingHintBox {
+  body[data-unified-coach="0"] #viewport3d #teachingHintBox,
+  body:not([data-unified-coach="1"]):not(.cinema) #viewport3d #teachingHintBox {
     position:absolute;bottom:5px;left:6px;right:6px;max-width:none;width:auto;top:auto;
     max-height:70px;overflow:auto;font-size:12px;line-height:1.38;z-index:3
   }
-  body:not(.cinema) #viewport3d .viewbar:has(#teachingHintBox){position:static}
-  body:not(.cinema) #viewport3d .stageTopLeft{position:static;max-width:100%}
-  body:not(.cinema) #viewport3d .viewbar{padding:7px}
-  body:not(.cinema) .stage:has(#teachingHintBox:not([data-empty=true])) #legendBar{display:none}
+  body:not([data-unified-coach="1"]):not(.cinema) #viewport3d .viewbar:has(#teachingHintBox){position:static}
+  body:not([data-unified-coach="1"]):not(.cinema) #viewport3d .stageTopLeft{position:static;max-width:100%}
+  body:not([data-unified-coach="1"]):not(.cinema) #viewport3d .viewbar{padding:7px}
+  body:not([data-unified-coach="1"]):not(.cinema) .stage:has(#teachingHintBox:not([data-empty=true])) #legendBar{display:none}
   body #controlPanel .consoleDeck {min-height:0; height:auto}
   body #controlPanel .consoleBay {min-height:0}
   body #controlPanel footer.ignitionDock {position:sticky;bottom:0;z-index:4}
@@ -6692,8 +6936,8 @@ body .tc-target-tag {display:none !important}
   #controlPanel #consoleBay:has(.lessonInlineGoal) {display:flex;flex-direction:column}
   body main #inspectorBar .inspectorTabs {flex-wrap:nowrap;overflow-x:auto}
   body main #inspectorBar .inspectorTabs button{white-space:nowrap;flex:none}
-  body:not(.cinema) #viewport3d:has(#teachingHintBox:not([data-empty=true])) #scale{position:absolute;bottom:76px;right:10px}
-  body:not(.cinema) #viewport3d .viewbar:has(#teachingHintBox) #simStateBadge{max-width:90px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  body:not([data-unified-coach="1"]):not(.cinema) #viewport3d:has(#teachingHintBox:not([data-empty=true])) #scale{position:absolute;bottom:76px;right:10px}
+  body:not([data-unified-coach="1"]):not(.cinema) #viewport3d .viewbar:has(#teachingHintBox) #simStateBadge{max-width:90px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   body:not(.cinema) #controlPanel:has(.lessonInlineGoal) #consoleBay{padding-top:2px}
   body:not(.cinema) main:has(.lessonInlineGoal) #missionConstraintsCard[data-collapsed=true] .mcGoal{display:none}
   body:not(.cinema) main:has(.lessonInlineGoal) #stageMissionBar{padding-block:2px}
@@ -23933,40 +24177,40 @@ body .tc-target-tag {display:none !important}
   --r-warn:var(--amber);--r-warn-bg:rgba(245,158,11,.09);--r-warn-line:rgba(245,158,11,.32);
   --r-danger:var(--coral);--r-danger-bg:rgba(239,68,68,.09);--r-danger-line:rgba(239,68,68,.3);
   --r-ok:var(--emerald);--r-ok-bg:rgba(34,197,94,.09);--r-ok-line:rgba(34,197,94,.3);
-  --r-hud:rgba(9,9,11,0.82);--r-hud-line:rgba(255,255,255,0.12);--r-hud-text:#fafafa;--r-hud-muted:#d4d4d8;
+  --r-hud:rgba(9,9,11,0.82);--r-hud-line:rgba(255,255,255,0.14);--r-hud-text:#fafafa;--r-hud-muted:#d4d4d8;
   padding:0;border:0;margin:0;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;
   background:var(--r-bg);color:var(--r-text);
-  font:13.5px/1.5 "Inter",-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  font:13px/1.45 "Inter",-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
   color-scheme:dark;letter-spacing:.01em;overflow:hidden;
 }
 :root[data-theme=light] #ce3{
   --r-bg:#f7f7f8;--r-bar:#ffffff;--r-panel:#ffffff;--r-card:#ffffff;--r-card-alt:#f4f4f5;
-  --r-input:#ffffff;--r-line:rgba(9,9,11,.13);--r-line-strong:rgba(9,9,11,.22);--r-text:#09090b;--r-muted:#52525b;
-  --r-accent:#0369a1;--r-accent-bg:rgba(56,189,248,.12);--r-btn-bg:var(--segment);--r-btn-hover:var(--rail);
-  --r-primary:#2563eb;--r-primary-hover:#3b82f6;--r-primary-text:#ffffff;
-  --r-warn:var(--amber);--r-warn-bg:rgba(245,158,11,.09);--r-warn-line:rgba(245,158,11,.32);
-  --r-danger:var(--coral);--r-danger-bg:rgba(239,68,68,.09);--r-danger-line:rgba(239,68,68,.3);
-  --r-ok:var(--emerald);--r-ok-bg:rgba(34,197,94,.09);--r-ok-line:rgba(34,197,94,.3);
-  --r-hud:rgba(9,9,11,0.82);--r-hud-line:rgba(255,255,255,0.12);--r-hud-text:#fafafa;--r-hud-muted:#d4d4d8;
+  --r-input:#ffffff;--r-line:rgba(9,9,11,.12);--r-line-strong:rgba(9,9,11,.20);--r-text:#09090b;--r-muted:#52525b;
+  --r-accent:#0369a1;--r-accent-bg:rgba(2,132,199,.10);--r-btn-bg:var(--segment);--r-btn-hover:var(--rail);
+  --r-primary:#2563eb;--r-primary-hover:#1d4ed8;--r-primary-text:#ffffff;
+  --r-warn:#b45309;--r-warn-bg:rgba(217,119,6,.10);--r-warn-line:rgba(180,83,9,.28);
+  --r-danger:#dc2626;--r-danger-bg:rgba(220,38,38,.09);--r-danger-line:rgba(220,38,38,.28);
+  --r-ok:#15803d;--r-ok-bg:rgba(22,163,74,.10);--r-ok-line:rgba(21,128,61,.28);
+  --r-hud:rgba(9,9,11,0.84);--r-hud-line:rgba(255,255,255,0.14);--r-hud-text:#fafafa;--r-hud-muted:#d4d4d8;
   color-scheme:light;
 }
-#ce3[open]{display:grid;grid-template-rows:auto minmax(0,1fr);grid-template-columns:minmax(0,1fr) clamp(350px,31vw,408px)}
+#ce3[open]{display:flex;flex-direction:column}
 #ce3 *{box-sizing:border-box}
-#ce3 :where(input,button,select){border:1px solid var(--r-line-strong);background:var(--r-btn-bg);color:var(--r-text);border-radius:7px;padding:6px 10px;font:inherit;min-width:0;cursor:pointer;transition:border-color .15s,background .15s,color .15s}
+#ce3 :where(input,button,select){border:1px solid var(--r-line-strong);background:var(--r-btn-bg);color:var(--r-text);border-radius:7px;padding:5px 9px;font:inherit;min-width:0;cursor:pointer;transition:border-color .15s,background .15s,color .15s}
 #ce3 input{width:100%;background:var(--r-input);font-variant-numeric:tabular-nums;cursor:text}
-#ce3 select{background:var(--r-btn-bg);height:32px;padding-block:4px;white-space:nowrap;text-overflow:ellipsis}
+#ce3 select{background:var(--r-btn-bg);height:30px;padding-block:3px;white-space:nowrap;text-overflow:ellipsis}
 #ce3 .bar select{flex:none}
 #ce3 .bar-brand{white-space:nowrap}
 /* Use the workbench's shared 4px range tracks and 14px thumbs. */
 #ce3 input[type=range]{
-  appearance:none;cursor:pointer;background:transparent;border:0;padding:0;height:22px;--fill:var(--r-line-strong)
+  appearance:none;cursor:pointer;background:transparent;border:0;padding:0;height:20px;--fill:var(--r-line-strong)
 }
 #ce3 .bottom{color-scheme:dark}
 #ce3 .bottom input[type=range]{--fill:rgba(255,255,255,.32)}
 :root[data-theme=light] #ce3 .bottom input[type=range]::-webkit-slider-thumb{box-shadow:0 0 0 2px #fafafa}
 :root[data-theme=light] #ce3 .bottom input[type=range]::-moz-range-thumb{box-shadow:0 0 0 2px #fafafa}
 #ce3 .bottom .row :is(select,small){flex:none}
-#ce3 button{display:inline-flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap;line-height:1.25;min-height:32px}
+#ce3 button{display:inline-flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap;line-height:1.25;min-height:30px}
 #ce3 button:hover:not(:disabled),#ce3 button.on,#ce3 button[aria-pressed=true]{border-color:var(--r-accent);color:var(--r-accent);background:var(--r-accent-bg)}
 #ce3 button:focus-visible,#ce3 input:focus-visible,#ce3 select:focus-visible,#ce3 summary:focus-visible{outline:2px solid var(--r-accent);outline-offset:2px}
 #ce3 button:disabled{opacity:.42;cursor:not-allowed}
@@ -23974,86 +24218,189 @@ body .tc-target-tag {display:none !important}
 #ce3 button.action:hover:not(:disabled){background:var(--r-primary-hover);color:var(--r-primary-text);border-color:transparent}
 #ce3 button.danger{background:var(--r-danger-bg);color:var(--r-danger);border-color:var(--r-danger-line);font-weight:600}
 #ce3 button.danger:hover:not(:disabled){border-color:var(--r-danger);background:var(--r-danger-bg);color:var(--r-danger)}
-#ce3 .bar,#ce3 .row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-#ce3 .bar{grid-column:1/-1;border-bottom:1px solid var(--r-line);padding:8px 14px;background:var(--r-bar);gap:8px}
-#ce3 .bar-brand{display:flex;align-items:baseline;gap:8px;margin-right:4px}
-#ce3 .bar b{font-size:15.5px;color:var(--r-text)}
-#ce3 .bar-sep{width:1px;height:20px;background:var(--r-line);flex:none}
-#ce3 .yviews{display:inline-flex;padding:2px;border-radius:8px;background:var(--r-card-alt);border:1px solid var(--r-line);gap:2px}
-#ce3 .yviews button{border:none;background:transparent;padding:4px 9px;min-height:26px;font-size:12.5px;color:var(--r-muted);border-radius:6px}
-#ce3 .yviews button[aria-pressed=true]{background:var(--r-accent-bg);color:var(--r-accent);font-weight:600}
-#ce3 .ysave-pill{font-size:12px;color:var(--r-muted);padding:3px 8px;border-radius:999px;background:var(--r-card-alt);border:1px solid var(--r-line);max-width:210px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#ce3 .ysave-pill[data-err="1"]{color:var(--r-danger);background:var(--r-danger-bg);border-color:var(--r-danger-line)}
-#ce3 .bar-right{display:flex;align-items:center;gap:6px;margin-left:auto;flex-wrap:wrap}
+#ce3 .row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 #ce3 .row>*{flex:1}
-#ce3 .stage{position:relative;min-height:0;min-width:0;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#050608}
-#ce3 .hud{position:absolute;left:14px;top:14px;background:var(--r-hud);border:1px solid var(--r-hud-line);padding:10px 14px;border-radius:9px;max-width:min(420px,92%);color:var(--r-hud-text);z-index:2}
-#ce3 .hud small{color:var(--r-hud-muted)}
-#ce3 .ystation-pill{display:inline-block;margin-top:3px;margin-bottom:3px;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;background:rgba(56,189,248,.16);color:#38bdf8;border:1px solid rgba(56,189,248,.38)}
-#ce3 small,#ce3 label,#ce3 summary{color:var(--r-muted);font-size:12px}
-#ce3 summary{cursor:pointer;margin:4px 0;font-weight:500}
-#ce3 .panel{background:var(--r-panel);border-left:1px solid var(--r-line);overflow-y:auto;overflow-x:hidden;min-height:0;display:flex;flex-direction:column}
-#ce3 section{display:block;margin:0;padding:12px 14px;border-bottom:1px solid var(--r-line)}
-#ce3 .title{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:650;margin-bottom:8px;color:var(--r-text)}
-#ce3 .title span{font-weight:500;color:var(--r-accent);font-size:12px}
-#ce3 .bottom{position:absolute;bottom:12px;left:14px;right:14px;background:var(--r-hud);border:1px solid var(--r-hud-line);padding:10px 14px;border-radius:10px;color:var(--r-hud-text);z-index:2}
-#ce3 .bottom button,#ce3 .bottom select{background:rgba(32,32,36,.92);color:#fafafa;border-color:rgba(189,189,197,.32)}
-#ce3 .bottom button:hover:not(:disabled),#ce3 .bottom button.on{background:rgba(39,39,42,.95);color:#38bdf8;border-color:#38bdf8}
-#ce3 .bottom b{color:#38bdf8}
-#ce3 .bottom small{color:var(--r-hud-muted)}
-#ce3 .stat{font:13px/1.75 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--r-text);white-space:pre-wrap}
-#ce3 .stage canvas{max-width:100%;max-height:100%;touch-action:none;cursor:grab}
 #ce3 [hidden]{display:none!important}
-#ce3 #ymap{width:100%;height:clamp(150px,24vh,250px);cursor:crosshair;border-radius:7px;background:#141418;border:1px solid var(--r-line)}
-#ce3 details .row,#ce3 .row+.row,#ce3 .row+small{margin-top:8px}
-#ce3 .panel>section,#ce3 #ycontrol{flex:none}
-#ce3 #ycontrol section{padding:11px 14px}
-#ce3 #ycontrol select,#ce3 #ycontrol input,#ce3 #ycamera select,#ce3 #ycamera input{display:block;width:100%;margin-top:3px}
-#ce3 #ycontrol label,#ce3 #ycamera label{white-space:nowrap}
-#ce3 #yestimate{font-size:12px;color:var(--r-accent);margin:6px 0 8px;font-variant-numeric:tabular-nums}
-#ce3 #yqueue{font-size:12px;color:var(--r-warn);margin:6px 0}
-#ce3 #ylog{max-height:130px;overflow:auto;font-size:12px;white-space:pre-line;background:var(--r-card-alt);border:1px solid var(--r-line);border-radius:7px;padding:8px 10px;color:var(--r-text)}
-#ce3.fold[open],body[data-train-view="cinema"] #ce3[open]{grid-template-columns:1fr}
-#ce3.fold .panel,body[data-train-view="cinema"] #ce3 .panel{display:none}
-#ce3 #yexitCinema{display:none;position:absolute;right:14px;bottom:142px;z-index:3;background:var(--r-hud);color:#38bdf8;border:1px solid rgba(56,189,248,.5)}
-body[data-train-view="cinema"] #ce3 #yexitCinema{display:inline-flex}
-body[data-train-view="guided"] #ce3 #ymodelDetails{opacity:.85}
-#ce3 #ysun,#ce3 #ymarks{position:absolute;top:14px;right:14px;background:var(--r-hud);border:1px solid var(--r-hud-line);border-radius:9px;padding:9px 13px;color:#fbd9a7;white-space:pre-line;font-variant-numeric:tabular-nums;font-size:12.5px;z-index:2}
-#ce3 #ymarks{top:94px;color:#e4e4e7;font-size:12px}
-#ce3 #ysun.low{color:#ff9377;border-color:rgba(255,133,151,.55)}
-#ce3 #ylight{background:var(--r-card-alt)}
-#ce3 #ywatts,#ce3 #yforecastText{font-size:12px;white-space:pre-line;font-variant-numeric:tabular-nums;color:var(--r-text)}
-#ce3 #ybattery{appearance:none;width:100%;height:4px;margin:8px 0;border:0;border-radius:4px;overflow:hidden;background:var(--r-line-strong)}
-#ce3 #ybattery::-webkit-progress-bar{background:transparent}
-#ce3 #ybattery::-webkit-progress-value{background:var(--primary);border-radius:4px}
-#ce3 #ybattery::-moz-progress-bar{background:var(--primary);border-radius:4px}
-#ce3 #ycurve{display:block;width:100%;height:auto;background:#111115;border:1px solid var(--r-line);border-radius:8px}
-#ce3 #ywaiting .row{align-items:end}
-#ce3 #ywaiting input,#ce3 #yexposure input{padding:5px 8px}
-#ce3 #yforecast input{padding:0}
+#ce3 small,#ce3 label,#ce3 summary{color:var(--r-muted);font-size:11.5px}
+#ce3 summary{cursor:pointer;margin:2px 0;font-weight:500}
+
+/* Zone 1: Slim Header */
+#ce3 .bar{flex:none;display:flex;align-items:center;gap:5px;flex-wrap:wrap;border-bottom:1px solid var(--r-line);padding:5px 10px;background:var(--r-bar);min-height:40px}
+#ce3 .bar :is(button,select){min-height:28px;height:28px;padding:3px 8px;font-size:12px}
+#ce3 .bar-left,#ce3 .bar-mid,#ce3 .bar-right{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+#ce3 .bar-mid{padding:2px 4px;border-radius:8px;background:var(--r-card-alt);border:1px solid var(--r-line)}
+#ce3 .bar-right{margin-left:auto}
+#ce3 .bar-brand{display:flex;align-items:baseline;gap:6px;margin:0 2px}
+#ce3 .bar b{font-size:14px;color:var(--r-text);font-weight:700}
+#ce3 .bar-sep{width:1px;height:16px;background:var(--r-line);flex:none}
+#ce3 .yviews{display:inline-flex;padding:2px;border-radius:7px;background:var(--r-card-alt);border:1px solid var(--r-line);gap:2px}
+#ce3 .yviews button{border:none;background:transparent;padding:2px 8px;min-height:22px;height:22px;font-size:12px;color:var(--r-muted);border-radius:5px}
+#ce3 .yviews button[aria-pressed=true]{background:var(--r-accent-bg);color:var(--r-accent);font-weight:600}
+#ce3 .ysave-pill{font-size:11.5px;color:var(--r-muted);padding:2px 8px;border-radius:999px;background:var(--r-card-alt);border:1px solid var(--r-line);max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ce3 .ysave-pill[data-err="1"]{color:var(--r-danger);background:var(--r-danger-bg);border-color:var(--r-danger-line)}
+#ce3 .ybranch-badge{display:inline-block;margin-left:4px;padding:1px 7px;border-radius:999px;font-size:11px;background:var(--r-accent-bg);color:var(--r-accent);border:1px solid var(--r-ok-line)}
+
+/* Zone 2: Upper Visual Workspace (3D Viewport + Persistent Tactical Sidecar) */
+#ce3 .yworkspace{flex:1;min-height:0;min-width:0;display:grid;grid-template-columns:minmax(0,1fr) clamp(316px,27vw,380px);grid-template-rows:minmax(0,1fr);overflow:hidden}
+#ce3 .stage{position:relative;min-height:0;min-width:0;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#050608}
+#ce3 .stage canvas{max-width:100%;max-height:100%;touch-action:none;cursor:grab}
+#ce3 .stage canvas:active{cursor:grabbing}
 #ce3 #yview{flex:none}
-#ce3 #yflow{background:var(--r-card);padding:10px 14px}
-#ce3 .yflow-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-bottom:6px}
-#ce3 .yflow-step{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:6px 7px;border-radius:7px;border:1px solid var(--r-line);background:var(--r-card-alt);color:var(--r-muted);font-size:11.5px;text-align:left;min-height:auto;white-space:normal}
-#ce3 .yflow-step b{font-size:12px;color:var(--r-text)}
-#ce3 .yflow-step[data-state="active"]{border-color:var(--r-accent);background:var(--r-accent-bg);color:var(--r-accent)}
-#ce3 .yflow-step[data-state="active"] b{color:var(--r-accent)}
-#ce3 .yflow-step[data-state="done"]{border-color:var(--r-ok-line);background:var(--r-ok-bg);color:var(--r-ok)}
-#ce3 .yflow-step[data-state="done"] b{color:var(--r-ok)}
-#ce3 .yflow-tip{font-size:12px;color:var(--r-text);line-height:1.45}
-#ce3 #ylockBanner{background:var(--r-warn-bg);border-bottom:1px solid var(--r-warn-line);padding:9px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:var(--r-warn)}
-#ce3 #ylockBanner button{flex:none;padding:4px 10px;min-height:28px;font-size:12px}
-#ce3 #ybatch{background:var(--r-warn-bg);border-bottom:1px solid var(--r-warn-line)}
-#ce3 .yqueue-list{display:flex;flex-direction:column;gap:4px;margin:6px 0 8px}
-#ce3 .yqueue-item{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:5px 8px;border-radius:6px;background:var(--r-card);border:1px solid var(--r-line);font-size:12px;color:var(--r-text)}
-#ce3 .yqueue-item button{flex:none;padding:2px 7px;min-height:24px;font-size:11.5px}
-#ce3 #yrefCompare{background:var(--r-card-alt);padding:10px 14px}
+#ce3 :is(.ylabel-pill,.ycam-switch,.bottom,#yexitCinema){
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-radius:10px;
+}
+#ce3 .ylabel-pill{position:absolute;top:12px;left:12px;z-index:2;padding:5px 11px;background:var(--r-hud);border:1px solid var(--r-hud-line);color:var(--r-hud-text);font-size:12px;font-weight:500;pointer-events:none}
+#ce3 .ycam-switch{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:3;display:inline-flex;gap:3px;padding:3px;background:var(--r-hud);border:1px solid var(--r-hud-line)}
+#ce3 .ycam-switch button{border:1px solid transparent;background:transparent;color:var(--r-hud-muted);min-height:28px;padding:4px 11px;font-size:12.5px;border-radius:7px}
+#ce3 .ycam-switch button.on,#ce3 .ycam-switch button:hover:not(:disabled){background:rgba(56,189,248,.16);color:#38bdf8;border-color:rgba(56,189,248,.48)}
+#ce3 #yexitCinema{display:none;position:absolute;right:12px;top:12px;z-index:3;background:var(--r-hud);color:#38bdf8;border:1px solid rgba(56,189,248,.5)}
+body[data-train-view="cinema"] #ce3 #yexitCinema{display:inline-flex}
+#ce3 .bottom{position:absolute;bottom:10px;left:12px;right:12px;background:var(--r-hud);border:1px solid var(--r-hud-line);padding:6px 11px;color:var(--r-hud-text);z-index:2;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#ce3 .bottom-playback{display:flex;align-items:center;gap:7px;flex:1.25 1 260px;min-width:0}
+#ce3 .bottom-playback input[type=range]{flex:1;min-width:80px}
+#ce3 .bottom-status{display:flex;align-items:center;gap:10px;flex:1 1 240px;min-width:0;justify-content:flex-end;font-size:12px;padding-left:10px;border-left:1px solid rgba(255,255,255,.12)}
+#ce3 .bottom button,#ce3 .bottom select{background:#18181d;color:#fafafa;border-color:var(--r-hud-line);min-height:28px;padding:3px 9px;font-size:12px}
+#ce3 .bottom button:is(.on,:hover:not(:disabled)){background:rgba(56,189,248,.16);color:#38bdf8;border-color:#38bdf8}
+#ce3 .bottom b{color:#38bdf8;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ce3 .bottom small{color:var(--r-hud-muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+
+/* Zone 2B: Persistent Tactical Sidecar */
+#ce3 .ysidecar{background:var(--r-panel);border-left:1px solid var(--r-line);min-height:0;min-width:0;display:flex;flex-direction:column;overflow-y:auto;overflow-x:hidden}
+#ce3 .yside-card{padding:7px 11px;border-bottom:1px solid var(--r-line);flex:none}
+#ce3 .yside-card:last-child{border-bottom:none}
+#ce3 .yside-map-card{flex:1 0 auto;min-height:min-content;display:flex;flex-direction:column}
+#ce3 .title{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:650;margin-bottom:4px;color:var(--r-text);font-size:12.5px}
+#ce3 .title span{font-weight:500;color:var(--r-accent);font-size:11.5px}
+#ce3 .ystation-pill{display:inline-block;margin-bottom:4px;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:600;background:var(--r-accent-bg);color:var(--r-accent);border:1px solid rgba(56,189,248,.35)}
+#ce3 .ygoal-line{font-size:12px;font-weight:600;color:var(--r-text);line-height:1.4;font-variant-numeric:tabular-nums}
+#ce3 .yobj-line{font-size:11.5px;color:var(--r-warn);margin-top:2px;line-height:1.35}
+#ce3 .yerror-text{font-size:12px;color:var(--r-warn);font-weight:600;font-variant-numeric:tabular-nums;margin-top:4px}
+#ce3 .yerror-text[data-ok="1"]{color:var(--r-ok)}
+#ce3 #ymarks{margin-top:5px;padding:4px 8px;border-radius:7px;background:var(--r-card-alt);border:1px solid var(--r-line);color:var(--r-text);white-space:pre-line;font-variant-numeric:tabular-nums;font-size:11px;line-height:1.45}
+#ce3 #ymap{width:100%;height:clamp(88px,calc(100dvh - 624px),232px);flex:none;cursor:crosshair;border-radius:8px;background:#141418;border:1px solid var(--r-line);display:block}
+#ce3 #ymapLegend{display:block;margin-top:3px;line-height:1.3}
+#ce3 #ycustom{margin-top:4px;padding-top:3px;border-top:1px dashed var(--r-line)}
+#ce3 #ycustom .row{margin-top:5px}
+#ce3 .stat{font:11.5px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--r-text);white-space:pre-wrap}
+#ce3 .yled-bezel{background:#060a10;border:1px solid rgba(56,189,248,.22);border-radius:8px;padding:6px 7px;box-shadow:inset 0 2px 6px rgba(0,0,0,.65);color-scheme:dark}
+#ce3 .yled-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#ce3 .yled-cell{background:linear-gradient(180deg,#0b111b 0%,#070b12 100%);border:1px solid rgba(255,255,255,.07);border-radius:6px;padding:3px 6px 4px;min-width:0;box-shadow:inset 0 1px 3px rgba(0,0,0,.6)}
+#ce3 .yled-lbl{display:flex;align-items:center;justify-content:space-between;gap:4px;font:600 9.5px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.06em;color:#718096;text-transform:uppercase}
+#ce3 .yled-dot{width:5px;height:5px;border-radius:50%;background:#38bdf8;box-shadow:0 0 6px #38bdf8;flex:none}
+#ce3 .yled-cell[data-tone="ok"] .yled-dot{background:#34d399;box-shadow:0 0 6px #34d399}
+#ce3 .yled-cell[data-tone="warn"] .yled-dot{background:#fbbf24;box-shadow:0 0 6px #fbbf24}
+#ce3 .yled-cell[data-tone="err"] .yled-dot{background:#f87171;box-shadow:0 0 6px #f87171}
+#ce3 .yled-val{display:block;margin-top:1px;font:700 13px/1.22 "JetBrains Mono","SF Mono",Menlo,Consolas,ui-monospace,monospace;font-variant-numeric:tabular-nums;color:#5eead4;text-shadow:0 0 8px rgba(56,189,248,.38);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ce3 .yled-cell[data-tone="ok"] .yled-val{color:#4ade80;text-shadow:0 0 8px rgba(74,222,128,.38)}
+#ce3 .yled-cell[data-tone="warn"] .yled-val{color:#fbbf24;text-shadow:0 0 8px rgba(251,191,36,.38)}
+#ce3 .yled-cell[data-tone="err"] .yled-val{color:#f87171;text-shadow:0 0 8px rgba(248,113,113,.42)}
+#ce3 .ytele-tools{display:flex;align-items:center;gap:6px}
+#ce3 #yfix{min-height:24px;padding:2px 8px;font-size:11.5px}
+#ce3 #yfix[data-emphasis="1"]{border-color:var(--r-accent);color:var(--r-accent);background:var(--r-accent-bg);font-weight:650}
+#ce3 #ysun{margin-top:5px;width:100%;text-align:left;justify-content:flex-start;display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:5px 8px;border-radius:8px;background:#060a10;border:1px solid rgba(56,189,248,.20);box-shadow:inset 0 2px 6px rgba(0,0,0,.6);color:#e2e8f0;font-variant-numeric:tabular-nums;font-size:11px;line-height:1.35;min-height:auto;color-scheme:dark}
+#ce3 #ysun:hover:not(:disabled){border-color:rgba(56,189,248,.55);background:#09111c;color:#fafafa}
+#ce3 #ysun.low{color:#fca5a5;background:#19090d;border-color:rgba(248,113,113,.48)}
+#ce3 .yled-sun-top{display:flex;align-items:center;justify-content:space-between;gap:6px;font:600 11px/1.25 ui-monospace,SFMono-Regular,Menlo,monospace;color:#fde68a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ce3 #ysun.low .yled-sun-top{color:#fca5a5}
+#ce3 .yled-sun-bot{display:flex;align-items:center;justify-content:space-between;gap:8px;font:600 11px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace}
+#ce3 .yled-bar{display:inline-flex;gap:2px;flex:1;max-width:130px;height:7px}
+#ce3 .yled-seg{flex:1;border-radius:1.5px;background:#1e293b}
+#ce3 .yled-seg.on{background:#34d399;box-shadow:0 0 5px rgba(52,211,153,.55)}
+#ce3 .yled-seg.on.warn{background:#fbbf24;box-shadow:0 0 5px rgba(251,191,36,.55)}
+#ce3 .yled-seg.on.err{background:#f87171;box-shadow:0 0 5px rgba(248,113,113,.6)}
+#ce3 .yled-bat-txt{color:#7dd3fc;text-shadow:0 0 6px rgba(56,189,248,.35);white-space:nowrap}
+#ce3 #ysun.low .yled-bat-txt{color:#f87171;text-shadow:0 0 6px rgba(248,113,113,.45)}
+
+/* Optical Viewfinder Reticle Overlay */
+#ce3 .yreticle{position:absolute;inset:10px;pointer-events:none;z-index:1}
+#ce3 .yreticle-corners span{position:absolute;width:14px;height:14px;border-color:rgba(56,189,248,.34);border-style:solid;border-width:0}
+#ce3 .yreticle-corners span:nth-child(1){top:0;left:0;border-top-width:1.5px;border-left-width:1.5px}
+#ce3 .yreticle-corners span:nth-child(2){top:0;right:0;border-top-width:1.5px;border-right-width:1.5px}
+#ce3 .yreticle-corners span:nth-child(3){bottom:54px;left:0;border-bottom-width:1.5px;border-left-width:1.5px}
+#ce3 .yreticle-corners span:nth-child(4){bottom:54px;right:0;border-bottom-width:1.5px;border-right-width:1.5px}
+#ce3 .yreticle-cross{position:absolute;left:50%;top:48%;width:34px;height:34px;transform:translate(-50%,-50%);opacity:0;transition:opacity .15s}
+#ce3 .stage[data-cam="nav"] .yreticle-cross,
+#ce3 .stage[data-cam="photo"] .yreticle-cross{opacity:.78}
+#ce3 .stage[data-cam="photo"] .yreticle-corners span{border-color:rgba(56,189,248,.65)}
+#ce3 .yreticle-tag{position:absolute;right:8px;top:4px;font:600 10.5px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.06em;color:rgba(125,211,252,.82);background:rgba(6,10,16,.55);padding:2px 6px;border-radius:4px;border:1px solid rgba(56,189,248,.22);display:none}
+#ce3 .stage[data-cam="nav"] .yreticle-tag,
+#ce3 .stage[data-cam="photo"] .yreticle-tag{display:inline-block}
+
+/* Drive Mode Toggle + Joystick Flight Console */
+#ce3 .ydeck-tabs{display:flex;align-items:center;gap:6px;padding:6px 14px;border-bottom:1px solid var(--r-line);background:var(--r-bar);flex:none;overflow-x:auto}
+#ce3 .ydrive-ui-switch{margin-left:auto;display:inline-flex;padding:2px;border-radius:8px;background:var(--r-card-alt);border:1px solid var(--r-line);gap:2px;flex:none}
+#ce3 .ydrive-ui-switch button{border:none;background:transparent;padding:3px 9px;min-height:24px;font-size:11.5px;color:var(--r-muted);border-radius:6px}
+#ce3 .ydrive-ui-switch button[aria-pressed="true"]{background:var(--r-accent-bg);color:var(--r-accent);font-weight:650}
+
+#ce3 #ycontrol[data-drive-ui="joy"] .yctrl-precise{display:none!important}
+#ce3 #ycontrol[data-drive-ui="precise"] .yctrl-joy{display:none!important}
+#ce3 .yjoy-wrap{display:flex;align-items:center;gap:10px;margin:2px 0 6px}
+#ce3 .yjoy-pad-box{position:relative;flex:none;border-radius:10px;background:#060a10;border:1px solid rgba(56,189,248,.26);box-shadow:inset 0 2px 8px rgba(0,0,0,.75);touch-action:none;user-select:none;overflow:hidden}
+#ce3 .yjoy-pad-box.is-locked{opacity:.48;pointer-events:none}
+#ce3 #yturnDial{width:98px;height:98px;display:block;cursor:grab}
+#ce3 #ydriveStick{width:102px;height:102px;display:block;cursor:grab}
+#ce3 #ygimbalPad{width:96px;height:86px;display:block;cursor:crosshair}
+#ce3 .yjoy-pad-box:active canvas{cursor:grabbing}
+#ce3 .yjoy-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+#ce3 .yled-readout{background:#060a10;border:1px solid rgba(56,189,248,.22);border-radius:7px;padding:4px 8px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 8px;font-family:"JetBrains Mono","SF Mono",Menlo,Consolas,ui-monospace,monospace;font-variant-numeric:tabular-nums;color-scheme:dark}
+#ce3 .yled-readout div{display:flex;align-items:baseline;justify-content:space-between;gap:4px;min-width:0}
+#ce3 .yled-readout span{font-size:9.5px;color:#718096;text-transform:uppercase;letter-spacing:.04em}
+#ce3 .yled-readout b{font-size:12px;color:#5eead4;text-shadow:0 0 7px rgba(56,189,248,.35);white-space:nowrap}
+#ce3 .yjoy-btns{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+#ce3 .yjoy-btns .ychip-btn[aria-pressed="true"]{border-color:var(--r-accent);color:var(--r-accent);background:var(--r-accent-bg);font-weight:650}
+#ce3 .ycam-joy-row{display:flex;align-items:center;gap:10px}
+#ce3 .ycam-joy-main{flex:1;min-width:0}
+#ce3 .ydeck-tab{flex:none;display:inline-flex;align-items:center;gap:6px;padding:4px 11px;min-height:30px;border-radius:8px;border:1px solid transparent;background:transparent;color:var(--r-muted);font-size:12.5px;font-weight:550}
+#ce3 .ydeck-tab:hover:not(:disabled){background:var(--r-card-alt);color:var(--r-text);border-color:var(--r-line)}
+#ce3 .ydeck-tab[aria-selected="true"]{background:var(--r-accent-bg);color:var(--r-accent);border-color:rgba(56,189,248,.4);font-weight:650}
+#ce3 .ydeck-tab[data-tab="summary"]{border-color:var(--r-ok-line);color:var(--r-ok)}
+#ce3 .ydeck-tab[data-tab="summary"][data-ok="0"]{border-color:var(--r-danger-line);color:var(--r-danger)}
+#ce3 .ytab-badge{font-size:11px;padding:1px 6px;border-radius:999px;background:var(--r-card-alt);border:1px solid var(--r-line);color:var(--r-muted);font-variant-numeric:tabular-nums}
+#ce3 .ydeck-tab[aria-selected="true"] .ytab-badge{border-color:rgba(56,189,248,.38);color:var(--r-accent)}
+#ce3 .ytab-badge[data-tone="ok"]{color:var(--r-ok);border-color:var(--r-ok-line);background:var(--r-ok-bg)}
+#ce3 .ytab-badge[data-tone="warn"]{color:var(--r-warn);border-color:var(--r-warn-line);background:var(--r-warn-bg)}
+#ce3 .ytab-badge[data-tone="err"]{color:var(--r-danger);border-color:var(--r-danger-line);background:var(--r-danger-bg)}
+
+#ce3 .ydeck-body{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:8px 14px;background:var(--r-panel)}
+#ce3 .ydeck-body>[data-pane]:not([data-active="true"]){display:none!important}
+#ce3 .ydeck-pane-card{background:var(--r-card);border:1px solid var(--r-line);border-radius:10px;padding:8px 10px;min-width:0}
+#ce3 .ydeck-pane-card select,#ce3 .ydeck-pane-card input:not([type=range]){display:block;width:100%;margin-top:3px}
+#ce3 .ydeck-pane-card label{white-space:nowrap}
+
+/* Quick preset chips (manual inputs only) */
+#ce3 .ychips{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-top:5px}
+#ce3 .ychips span{font-size:11px;color:var(--r-muted);margin-right:2px}
+#ce3 .ychip-btn{min-height:22px;padding:2px 7px;font-size:11px;border-radius:6px;background:var(--r-card-alt);border:1px solid var(--r-line);color:var(--r-text)}
+#ce3 .ychip-btn:hover:not(:disabled){border-color:var(--r-accent);color:var(--r-accent);background:var(--r-accent-bg)}
+
+/* Pane 1: Drive (3-column cockpit grid) */
+#ce3 #ycontrol[data-active="true"]{display:grid;grid-template-columns:minmax(200px,.82fr) minmax(300px,1.35fr) minmax(240px,.93fr);gap:10px;align-items:start}
+#ce3 .ywalk-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+#ce3 .ywalk-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:5px 0 6px}
+#ce3 .ywalk-meta .ychips{margin-top:0}
+#ce3 .yqueue-col{display:flex;flex-direction:column;gap:8px;min-width:0}
+#ce3 #yestimate{font-size:11.5px;color:var(--r-accent);margin:0;font-variant-numeric:tabular-nums}
+#ce3 #yturnHint{display:block;margin:4px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ce3 #ybatch{background:var(--r-warn-bg);border:1px solid var(--r-warn-line);border-radius:10px;padding:9px 11px}
+#ce3 #yqueue{font-size:11.5px;color:var(--r-warn);margin:5px 0}
+#ce3 .yqueue-list{display:flex;flex-direction:column;gap:4px;margin:5px 0;max-height:92px;overflow-y:auto}
+#ce3 .yqueue-item{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:4px 8px;border-radius:6px;background:var(--r-card);border:1px solid var(--r-line);font-size:11.5px;color:var(--r-text)}
+#ce3 .yqueue-item button{flex:none;padding:2px 7px;min-height:22px;font-size:11px}
+#ce3 #yrefCompare{background:var(--r-card);border:1px solid var(--r-line);border-radius:10px;padding:9px 11px}
 #ce3 .ycmp-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
-#ce3 .ycmp-box{background:var(--r-card);border:1px solid var(--r-line);border-radius:7px;padding:7px 9px;font-size:12px;font-variant-numeric:tabular-nums}
-#ce3 .ycmp-box b{display:block;font-size:11.5px;color:var(--r-muted);margin-bottom:3px;font-weight:600}
-#ce3 .ycmp-val{color:var(--r-text);line-height:1.45;white-space:pre-line}
-#ce3 .yref-note{margin-top:7px;padding:6px 9px;border-radius:6px;background:var(--r-card);border:1px dashed var(--r-line-strong);font-size:11.5px;color:var(--r-muted);line-height:1.45}
-#ce3 #yphotoDiag{margin-top:9px;padding:9px 11px;border-radius:8px;border:1px solid var(--r-line);background:var(--r-card)}
+#ce3 .ycmp-box{background:#060a10;border:1px solid rgba(56,189,248,.18);border-radius:7px;padding:6px 8px;font-size:11.5px;font-variant-numeric:tabular-nums;box-shadow:inset 0 1px 5px rgba(0,0,0,.55)}
+#ce3 .ycmp-box b{display:block;font-size:10.5px;color:#718096;margin-bottom:2px;font-weight:600;letter-spacing:.03em}
+#ce3 .ycmp-val{color:#7dd3fc;line-height:1.4;white-space:pre-line;font-family:"JetBrains Mono","SF Mono",Menlo,Consolas,ui-monospace,monospace}
+#ce3 .yref-note{margin-top:6px;padding:5px 8px;border-radius:6px;background:var(--r-card-alt);border:1px dashed var(--r-line-strong);font-size:11.5px;color:var(--r-muted);line-height:1.4}
+
+/* Pane 2: Camera (2-column grid) */
+#ce3 #ycamera[data-active="true"]{display:grid;grid-template-columns:minmax(330px,1.15fr) minmax(300px,1fr);gap:10px;align-items:start}
+#ce3 .ycam-fields-4{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(88px,1.15fr) minmax(0,1fr);gap:6px;align-items:end}
+#ce3 #ycamera :is(input,select){padding:4px 6px;font-size:12px}
+#ce3 #yexposure{display:contents}
+#ce3 #ygimbalInfo{padding:3px 7px;margin-top:0;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ce3 .ycam-nudges{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}
+#ce3 #yphotoDiag{padding:9px 11px;border-radius:10px;border:1px solid var(--r-line);background:var(--r-card)}
 #ce3 #yphotoDiag[data-ok="1"]{border-color:var(--r-ok-line);background:var(--r-ok-bg)}
 #ce3 #yphotoDiag[data-ok="0"]{border-color:var(--r-danger-line);background:var(--r-danger-bg)}
 #ce3 .ydiag-head{font-weight:650;font-size:13px;color:var(--r-text);margin-bottom:4px}
@@ -24065,49 +24412,84 @@ body[data-train-view="guided"] #ce3 #ymodelDetails{opacity:.85}
 #ce3 .ydiag-chip[data-ok="1"]{border-color:var(--r-ok-line);background:var(--r-ok-bg);color:var(--r-ok)}
 #ce3 .ydiag-chip[data-ok="0"]{border-color:var(--r-danger-line);background:var(--r-danger-bg);color:var(--r-danger);font-weight:600}
 #ce3 .ydiag-qual{font-size:11.5px;color:var(--r-muted);border-top:1px solid var(--r-line);padding-top:5px}
-#ce3 #yphotos{display:flex;flex-direction:column;gap:8px;margin-top:8px}
-#ce3 .yphoto-card{display:grid;grid-template-columns:92px minmax(0,1fr);gap:9px;padding:8px;border-radius:8px;background:var(--r-card);border:1px solid var(--r-line);align-items:start}
-#ce3 .yphoto-card img{width:92px;height:68px;object-fit:cover;border-radius:5px;display:block;border:1px solid var(--r-line)}
-#ce3 .yphoto-meta{min-width:0;font-size:12px}
+#ce3 .yphoto-empty{background:var(--r-card);border:1px dashed var(--r-line-strong);border-radius:10px;padding:10px 12px;font-size:12px;color:var(--r-muted);line-height:1.55}
+#ce3 .yphoto-empty b{display:block;color:var(--r-text);margin-bottom:4px;font-size:12.5px}
+
+/* Pane 3: Energy (2-column grid) */
+#ce3 #ylight[data-active="true"]{display:grid;grid-template-columns:minmax(290px,.95fr) minmax(360px,1.25fr);gap:10px;align-items:start}
+#ce3 #ywatts,#ce3 #yforecastText{font-size:12px;white-space:pre-line;font-variant-numeric:tabular-nums;color:var(--r-text)}
+#ce3 #ybattery{appearance:none;width:100%;height:5px;margin:7px 0;border:0;border-radius:4px;overflow:hidden;background:var(--r-line-strong)}
+#ce3 #ybattery::-webkit-progress-bar{background:transparent}
+#ce3 #ybattery::-webkit-progress-value{background:var(--primary);border-radius:4px}
+#ce3 #ybattery::-moz-progress-bar{background:var(--primary);border-radius:4px}
+#ce3 #ycurve{display:block;width:100%;max-height:125px;height:auto;background:#111115;border:1px solid var(--r-line);border-radius:8px}
+#ce3 #ywaiting{margin-top:8px;padding-top:8px;border-top:1px solid var(--r-line)}
+#ce3 #ywaiting .row{align-items:end}
+#ce3 #yforecast input{padding:0}
+
+/* Pane 4: Records & Photos (3-column grid) */
+#ce3 #yrecSec[data-active="true"]{display:grid;grid-template-columns:minmax(260px,1.1fr) minmax(240px,1fr) minmax(250px,1fr);gap:10px;align-items:start}
+#ce3 #yphotos{display:flex;flex-direction:column;gap:7px;max-height:175px;overflow-y:auto}
+#ce3 .yphoto-card{display:grid;grid-template-columns:84px minmax(0,1fr);gap:8px;padding:7px;border-radius:8px;background:var(--r-card-alt);border:1px solid var(--r-line);align-items:start}
+#ce3 .yphoto-card img{width:84px;height:62px;object-fit:cover;border-radius:5px;display:block;border:1px solid var(--r-line)}
+#ce3 .yphoto-meta{min-width:0;font-size:11.5px}
 #ce3 .yphoto-title{font-weight:650;color:var(--r-text);margin-bottom:3px}
 #ce3 .yphoto-title[data-ok="1"]{color:var(--r-ok)}
 #ce3 .yphoto-title[data-ok="0"]{color:var(--r-danger)}
-#ce3 .yphoto-actions{display:flex;gap:6px;margin-top:5px;flex-wrap:wrap}
-#ce3 .yphoto-actions a,#ce3 .yphoto-actions button{font-size:11.5px;padding:2px 8px;min-height:24px;border-radius:5px;border:1px solid var(--r-line-strong);background:var(--r-btn-bg);color:var(--r-text);text-decoration:none;display:inline-flex;align-items:center}
+#ce3 .yphoto-actions{display:flex;gap:5px;margin-top:4px;flex-wrap:wrap}
+#ce3 .yphoto-actions a,#ce3 .yphoto-actions button{font-size:11px;padding:2px 7px;min-height:22px;border-radius:5px;border:1px solid var(--r-line-strong);background:var(--r-btn-bg);color:var(--r-text);text-decoration:none;display:inline-flex;align-items:center}
 #ce3 .yphoto-actions a:hover{border-color:var(--r-accent);color:var(--r-accent)}
-#ce3 #ysummary{background:var(--r-card);border-bottom:2px solid var(--r-accent)}
-#ce3 #ysummary[data-ok="0"]{border-bottom-color:var(--r-danger)}
+#ce3 #ylog{max-height:175px;overflow:auto;font-size:11.5px;white-space:pre-line;background:var(--r-card-alt);border:1px solid var(--r-line);border-radius:7px;padding:7px 9px;color:var(--r-text)}
+#ce3 .ybranch-list{display:flex;flex-direction:column;gap:5px;margin-top:5px;max-height:130px;overflow-y:auto}
+#ce3 .ybranch-item{display:flex;flex-direction:column;gap:4px;padding:6px 8px;border-radius:7px;background:var(--r-card-alt);border:1px solid var(--r-line);font-size:11.5px}
+#ce3 .ybranch-top{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#ce3 .ybranch-info{min-width:0;flex:1}
+#ce3 .ybranch-info b{display:block;color:var(--r-text);font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ce3 .ybranch-info small{display:block;font-size:11px}
+#ce3 .ybranch-btns{display:flex;gap:4px;flex:none}
+#ce3 .ybranch-btns button{padding:2px 7px;min-height:24px;font-size:11px}
+#ce3 .yrun-detail{padding-top:5px;border-top:1px dashed var(--r-line);font-size:11px;color:var(--r-muted);white-space:pre-line}
+
+/* Pane 5: Summary */
+#ce3 #ysummary{background:var(--r-card);border:1px solid var(--r-accent);border-radius:10px;padding:12px 14px}
+#ce3 #ysummary[data-ok="0"]{border-color:var(--r-danger-line)}
 #ce3 .ysum-head{font-size:15px;font-weight:700;margin-bottom:4px}
 #ce3 #ysummary[data-ok="1"] .ysum-head{color:var(--r-ok)}
 #ce3 #ysummary[data-ok="0"] .ysum-head{color:var(--r-danger)}
-#ce3 .ysum-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:8px 0;font-size:12px;font-variant-numeric:tabular-nums}
-#ce3 .ysum-metrics div{background:var(--r-card-alt);border:1px solid var(--r-line);border-radius:6px;padding:5px 8px}
+#ce3 .ysum-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:8px 0;font-size:12px;font-variant-numeric:tabular-nums}
+#ce3 .ysum-metrics div{background:var(--r-card-alt);border:1px solid var(--r-line);border-radius:6px;padding:6px 9px}
 #ce3 .ysum-metrics span{display:block;font-size:11px;color:var(--r-muted)}
 #ce3 .ysum-metrics b{color:var(--r-text)}
-#ce3 .ybranch-list{display:flex;flex-direction:column;gap:5px;margin-top:6px;max-height:180px;overflow-y:auto}
-#ce3 .ybranch-item{display:flex;flex-direction:column;gap:4px;padding:6px 8px;border-radius:7px;background:var(--r-card);border:1px solid var(--r-line);font-size:12px}
-#ce3 .ybranch-top{display:flex;align-items:center;justify-content:space-between;gap:6px}
-#ce3 .ybranch-info{min-width:0;flex:1}
-#ce3 .ybranch-info b{display:block;color:var(--r-text);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#ce3 .ybranch-info small{display:block;font-size:11px}
-#ce3 .ybranch-btns{display:flex;gap:4px;flex:none}
-#ce3 .ybranch-btns button{padding:3px 7px;min-height:26px;font-size:11.5px}
-#ce3 .yrun-detail{padding-top:5px;border-top:1px dashed var(--r-line);font-size:11.5px;color:var(--r-muted);white-space:pre-line}
-#ce3 #ymobTabs{display:none;position:sticky;top:0;z-index:4;background:var(--r-bar);border-bottom:1px solid var(--r-line);padding:6px 8px;gap:5px}
-#ce3 #ymobTabs button{flex:1;min-height:32px;padding:4px 6px;font-size:12px}
-#ce3 #yconfirm{position:fixed;inset:0;z-index:20;background:rgba(9,9,11,.68);display:flex;align-items:center;justify-content:center;padding:16px}
+
+/* Fold & Cinema modes */
+#ce3.fold .panel{height:auto}
+#ce3.fold .ydeck-body{display:none!important}
+body[data-train-view="cinema"] #ce3 .ysidecar,
+body[data-train-view="cinema"] #ce3 .panel{display:none!important}
+body[data-train-view="cinema"] #ce3 .yworkspace{grid-template-columns:1fr}
+body[data-train-view="guided"] #ce3 #ymodelDetails{opacity:.85}
+
+#ce3 details .row,#ce3 .row+.row,#ce3 .row+small{margin-top:6px}
+#ce3 #yconfirm{position:fixed;inset:0;z-index:30;background:rgba(9,9,11,.68);display:flex;align-items:center;justify-content:center;padding:16px}
 #ce3 .yconfirm-card{width:min(420px,100%);background:var(--r-card);border:1px solid var(--r-line-strong);border-radius:12px;padding:16px 18px;box-shadow:0 18px 46px rgba(0,0,0,.45)}
 #ce3 .yconfirm-card h3{margin:0 0 8px;font-size:15.5px;color:var(--r-text)}
 #ce3 .yconfirm-card p{margin:0 0 14px;font-size:13px;color:var(--r-muted);line-height:1.55;white-space:pre-line}
 #ce3 .yconfirm-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
-#ce3 .yerror-text{font-size:12.5px;color:var(--r-warn);margin-top:5px;font-weight:500}
-#ce3 .ybranch-badge{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;font-size:11px;background:var(--r-accent-bg);color:var(--r-accent);border:1px solid var(--r-ok-line)}
-@media(max-width:1180px){
+
+@media(max-width:1420px){
   #ce3 .bar-brand small{display:none}
-  #ce3 #ysun{top:108px;left:14px;right:auto;font-size:12px}
-  #ce3 #ymarks{display:none}
 }
-@media(max-width:850px){
+@media(max-width:1360px){
+  #ce3 .ysave-pill{display:none}
+}
+@media(max-width:1040px){
+  #ce3 .yworkspace{grid-template-columns:minmax(0,1fr) clamp(285px,31vw,340px)}
+  #ce3 #ycontrol[data-active="true"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #ce3 .ywalk-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #ce3 .yqueue-col{grid-column:1/-1}
+  #ce3 #yrecSec[data-active="true"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:900px){
   #ce3{overflow-y:auto;overflow-x:hidden}
   #ce3[open],body[data-train-view="cinema"] #ce3[open]{display:flex;flex-direction:column}
   #ce3 .bar{padding:7px 8px;gap:5px}
@@ -24115,41 +24497,53 @@ body[data-train-view="guided"] #ce3 #ymodelDetails{opacity:.85}
   #ce3 .bar-sep,#ce3 #yfold,#ce3 #yfull,#ce3 #yquality{display:none}
   #ce3 .bar-right{margin-left:0;width:100%;justify-content:space-between}
   #ce3 .ysave-pill{max-width:140px}
-  #ce3 .stage{height:clamp(250px,42dvh,380px);min-height:240px;flex:none}
-  #ce3 .hud{left:8px;top:8px;padding:7px 10px;font-size:12px;max-width:calc(100% - 16px)}
-  #ce3 #ysun{top:auto;bottom:106px;left:8px;right:auto;padding:5px 9px;font-size:11px}
-  #ce3 .bottom{bottom:6px;left:8px;right:8px;padding:7px 9px;font-size:12px}
-  #ce3 .bottom button,#ce3 .bottom select{padding:4px 7px;min-height:30px;font-size:12px}
-  #ce3 .panel{display:flex!important;overflow:visible;border-left:none;border-top:1px solid var(--r-line);padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
-  body[data-train-view="cinema"] #ce3 .panel{display:none!important}
+  #ce3 .yworkspace{display:flex;flex-direction:column;flex:none}
+  #ce3 .stage{height:clamp(220px,38dvh,340px);min-height:220px;flex:none}
+  #ce3 .ylabel-pill{top:8px;left:8px;font-size:11px;padding:3px 8px}
+  #ce3 .ycam-switch{top:38px;padding:2px}
+  #ce3 .ycam-switch button{padding:3px 8px;font-size:11.5px;min-height:24px}
+  #ce3 .bottom{bottom:6px;left:8px;right:8px;padding:6px 8px;gap:5px}
+  #ce3 .bottom-status{padding-left:0;border-left:none;justify-content:space-between;flex-basis:100%}
+  #ce3 .ysidecar{border-left:none;border-top:1px solid var(--r-line);overflow:visible;flex:none}
+  #ce3 .yside-map-card{flex:none}
+  #ce3 #ymap{height:190px;flex:none}
+  #ce3 .ydeck-tabs{flex-wrap:wrap;gap:4px;overflow-x:visible}
+  #ce3 .ydrive-ui-switch{margin-left:0}
+  #ce3 .panel{height:auto;overflow:visible;flex:none;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+  #ce3 .ydeck-body{overflow:visible}
+  #ce3 #ycontrol[data-active="true"],
+  #ce3 #ycamera[data-active="true"],
+  #ce3 #ylight[data-active="true"],
+  #ce3 #yrecSec[data-active="true"]{grid-template-columns:1fr}
+  #ce3 .ysum-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #ce3 .ycam-fields-4{grid-template-columns:1fr 1fr}
+  #ce3 #yexposure{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:7px}
+  #ce3 .ycam-nudges{grid-template-columns:1fr}
   body[data-train-view="cinema"] #ce3 .stage{height:calc(100dvh - 88px)}
-  #ce3 #ymobTabs{display:flex}
   #ce3 .yflow-steps{grid-template-columns:repeat(2,minmax(0,1fr))}
   #ce3 .ycmp-grid{grid-template-columns:1fr}
   #ce3 .yphoto-card{grid-template-columns:76px minmax(0,1fr)}
   #ce3 .yphoto-card img{width:76px;height:58px}
 }
 @media(max-width:420px){
-  #ce3 :where(input,button,select){padding:5px 7px;font-size:12.5px}
-  #ce3 .bar button,#ce3 .bar select{min-height:32px}
-  #ce3 .yviews button{padding:3px 7px;font-size:12px}
+  #ce3 :where(input,button,select){padding:5px 7px;font-size:12px}
+  #ce3 .bar button,#ce3 .bar select{min-height:30px}
+  #ce3 .yviews button{padding:3px 7px;font-size:11.5px}
 }
-
-#ce3 .stage{background:#050608}
-#ce3 :is(.hud,.bottom,#ysun,#ymarks,#yexitCinema){
-  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-radius:10px;
-}
-#ce3 .bottom :is(button,select){background:#18181d;color:#fafafa;border-color:var(--r-hud-line)}
-#ce3 .bottom button:is(.on,:hover:not(:disabled)){background:rgba(56,189,248,.16);color:#38bdf8;border-color:#38bdf8}
 </style>
 <dialog id="ce3" aria-label="月面巡视器探测">
 <div class="bar">
-  <button id="yhome" type="button" title="保存当前进度并返回实训首页">首页</button>
-  <div class="bar-brand"><b>月面巡视器探测</b><small>嫦娥三号 · 玉兔号</small><span id="ybranchBadge" class="ybranch-badge" hidden>分支练习</span></div>
-  <select id="ymode" aria-label="巡视模式"><option value="practice">自由练习</option><option value="remote">受限遥操作</option></select>
-  <select id="ylevel" aria-label="月面难度"><option value="easy">简单</option><option value="medium">中等</option><option value="hard">困难</option></select>
-  <button id="ynew" type="button">换题</button>
-  <button id="yreset" type="button">重来</button>
+  <div class="bar-left">
+    <button id="yhome" type="button" title="保存当前进度并返回实训首页">首页</button>
+    <button id="yexit" type="button">场景库</button>
+    <div class="bar-brand"><b>月面巡视器探测</b><small>嫦娥三号 · 玉兔号</small><span id="ybranchBadge" class="ybranch-badge" hidden>分支练习</span></div>
+  </div>
+  <div class="bar-mid">
+    <select id="ymode" aria-label="巡视模式"><option value="practice">自由练习</option><option value="remote">受限遥操作</option></select>
+    <select id="ylevel" aria-label="月面难度"><option value="easy">简单</option><option value="medium">中等</option><option value="hard">困难</option></select>
+    <button id="ynew" type="button">换题</button>
+    <button id="yreset" type="button">重来</button>
+  </div>
   <div class="bar-right">
     <div class="yviews" role="group" aria-label="工作台视图">
       <button id="yviewGuided" type="button" data-view="guided" aria-pressed="true">引导</button>
@@ -24161,36 +24555,82 @@ body[data-train-view="guided"] #ce3 #ymodelDetails{opacity:.85}
     <span id="ysaveState" class="ysave-pill" role="status" aria-live="polite">本机 · 游客</span>
     <span class="bar-sep"></span>
     <select id="yquality" aria-label="画质"><option value="auto">自动画质</option><option value="0">性能</option><option value="1">均衡</option><option value="2">高清</option></select>
-    <button id="yfold" type="button">收起</button>
+    <button id="yfold" type="button" title="展开或收起底部操作台">收起台面</button>
     <button id="yfull" type="button">全屏</button>
-    <button id="yexit" type="button">场景库</button>
   </div>
 </div>
-<div class="stage" id="ystage"><canvas id="yview"></canvas>
-<div id="ysun"></div><div id="ymarks"></div>
-<button id="yexitCinema" type="button">退出沉浸视图</button>
-<div class="hud"><small id="ylabel"></small><div id="ystationBadge" class="ystation-pill" hidden></div><div id="ygoal"></div><div id="yobject" style="color:#ffcd7d"></div></div>
-<div class="bottom"><div class="row"><button id="yorbit" type="button">环绕观察</button><button id="ynav" type="button">导航相机</button><button id="yphoto" type="button">全景相机</button></div>
-<div style="margin:7px 0 4px"><b id="ymsg" role="status"></b>　<small id="ytime"></small></div>
-<div class="row"><button id="yplay" type="button">回放</button><input type="range" aria-label="巡视回放进度" id="yslider" min="0" value="0" style="flex:4;padding:0"><select id="yspeed" aria-label="播放倍速"><option>1</option><option>10</option><option selected>50</option><option>200</option><option>1000</option><option>10000</option></select><small>倍速</small></div></div></div>
+
+<div class="yworkspace">
+  <div class="stage" id="ystage" data-cam="orbit">
+    <canvas id="yview"></canvas>
+    <div class="yreticle" aria-hidden="true">
+      <div class="yreticle-corners"><span></span><span></span><span></span><span></span></div>
+      <svg class="yreticle-cross" viewBox="0 0 34 34" fill="none" stroke="rgba(56,189,248,0.85)" stroke-width="1.3">
+        <circle cx="17" cy="17" r="6" stroke-dasharray="2 2"/>
+        <path d="M17 2v7M17 25v7M2 17h7M25 17h7"/>
+      </svg>
+      <span id="yreticleTag" class="yreticle-tag">NAVCAM · 46.6°</span>
+    </div>
+    <div class="ylabel-pill"><span id="ylabel"></span></div>
+    <div class="ycam-switch" role="group" aria-label="观察视角">
+      <button id="yorbit" type="button">环绕观察</button>
+      <button id="ynav" type="button">导航相机</button>
+      <button id="yphoto" type="button">全景相机</button>
+    </div>
+    <button id="yexitCinema" type="button">退出沉浸视图</button>
+    <div class="bottom">
+      <div class="bottom-playback">
+        <button id="yplay" type="button">回放</button>
+        <input type="range" aria-label="巡视回放进度" id="yslider" min="0" value="0">
+        <select id="yspeed" aria-label="播放倍速"><option>1</option><option>10</option><option selected>50</option><option>200</option><option>1000</option><option>10000</option></select>
+        <small>倍速</small>
+      </div>
+      <div class="bottom-status">
+        <b id="ymsg" role="status"></b>
+        <small id="ytime"></small>
+      </div>
+    </div>
+  </div>
+
+  <aside class="ysidecar" id="ysidecar" aria-label="任务态势与底图">
+    <div class="yside-card" id="ytargetCard">
+      <div class="title"><span>任务目标</span><div id="yerror" class="yerror-text" style="margin-top:0"></div></div>
+      <div id="ystationBadge" class="ystation-pill" hidden></div>
+      <div id="ygoal" class="ygoal-line"></div>
+      <div id="yobject" class="yobj-line"></div>
+      <div id="ymarks" hidden></div>
+    </div>
+
+    <div class="yside-card yside-map-card" id="ymapSec">
+      <div class="title">着陆区底图<span id="ymaphint">点图指定停车点</span></div>
+      <canvas width="640" height="460" id="ymap"></canvas>
+      <small id="ymapLegend">青箭=车头方向 · 淡蓝扇=相机视场 · 橙圈=目标车位 · 北向上</small>
+      <details id="ycustom"><summary>自定坐标、容差与拍摄对象</summary>
+      <div class="row"><label>东 / m<input id="yx" type="number" step=".1"></label><label>北 / m<input id="yy" type="number" step=".1"></label><label>朝向 / °<input id="yh" type="number"></label></div>
+      <div class="row"><label>停车容差 / m<input id="ytol" type="number" step=".05"></label><label>朝向容差 / °<input id="yangle" type="number"></label></div>
+      <label id="ydateLabel" style="display:block;margin-top:5px">起始时刻 / UTC<input type="datetime-local" id="ydate" min="2013-01-01T00:00" max="2035-12-29T00:00"></label>
+      <div class="row"><select id="ytarget" aria-label="拍摄目标"><option value="0">着陆器顶部信标</option><option value="1">东南岩块顶部</option></select><button id="yapply" type="button">应用目标</button></div></details>
+    </div>
+
+    <div class="yside-card" id="yteleSec">
+      <div class="title">车体遥测<div class="ytele-tools"><span id="ysource"></span><button id="yfix" type="button" title="执行视觉定位以收敛里程计误差（消耗 40 s）">视觉定位</button></div></div>
+      <div class="yled-bezel">
+        <div class="yled-grid" id="yledGrid" aria-hidden="true">
+          <div class="yled-cell" id="yledCellE"><span class="yled-lbl">E / 东向<i class="yled-dot"></i></span><strong class="yled-val" id="yledE">--</strong></div>
+          <div class="yled-cell" id="yledCellN"><span class="yled-lbl">N / 北向<i class="yled-dot"></i></span><strong class="yled-val" id="yledN">--</strong></div>
+          <div class="yled-cell" id="yledCellH"><span class="yled-lbl">HDG / 车头<i class="yled-dot"></i></span><strong class="yled-val" id="yledH">--</strong></div>
+          <div class="yled-cell" id="yledCellP"><span class="yled-lbl">PITCH / 俯仰<i class="yled-dot"></i></span><strong class="yled-val" id="yledP">--</strong></div>
+          <div class="yled-cell" id="yledCellR"><span class="yled-lbl">ROLL / 侧倾<i class="yled-dot"></i></span><strong class="yled-val" id="yledR">--</strong></div>
+          <div class="yled-cell" id="yledCellG"><span class="yled-lbl">GIMBAL<i class="yled-dot"></i></span><strong class="yled-val" id="yledG">--</strong></div>
+        </div>
+        <div id="ystat" class="stat" hidden></div>
+      </div>
+      <button id="ysun" type="button" title="点击切换到日照与能源面板"></button>
+    </div>
+  </aside>
+</div>
+
 <div class="panel" id="ypanel">
-<div id="ymobTabs" role="navigation" aria-label="巡视分区跳转">
-  <button type="button" data-jump="ycontrol">驾驶</button>
-  <button type="button" data-jump="ycamera">相机</button>
-  <button type="button" data-jump="ymapSec">底图</button>
-  <button type="button" data-jump="ylight">能源</button>
-  <button type="button" data-jump="yrecSec">记录</button>
-</div>
-<section id="ysummary" hidden>
-  <div class="ysum-head" id="ysumHead"></div>
-  <div id="ysumReason" style="font-size:12.5px;margin-bottom:6px"></div>
-  <div class="ysum-metrics" id="ysumMetrics"></div>
-  <div class="row">
-    <button id="ysumBranch" type="button">从停车点分支重试</button>
-    <button id="ysumReset" type="button">同题重来</button>
-    <button id="ysumNext" type="button" class="action">下一题</button>
-  </div>
-</section>
 <section id="yflow" aria-label="巡视驾驶引导">
   <div class="title">巡视流程<span id="yflowStation"></span></div>
   <div class="yflow-steps" id="yflowSteps">
@@ -24205,91 +24645,244 @@ body[data-train-view="guided"] #ce3 #ymodelDetails{opacity:.85}
   <span id="ylockText"></span>
   <button id="ylockAction" type="button" class="action"></button>
 </div>
-<div id="ycontrol">
-<section id="ybatch" hidden><div class="title">待发移动队列<span id="yqueueCount">0 / 4 条</span></div>
-<div id="yqueueList" class="yqueue-list"></div>
-<div id="yqueue"></div>
-<div class="row"><button id="yundo" type="button">撤回末条</button><button id="yclearQueue" type="button">清空队列</button><button class="action" id="ysend" type="button">发送队列</button></div></section>
-<section id="yrefCompare" aria-label="当前与预计对照">
-  <div class="title">当前与预计<span id="yrefScope"></span></div>
-  <div class="ycmp-grid">
-    <div class="ycmp-box"><b id="ycurTitle">当前状态</b><div id="ycurVal" class="ycmp-val"></div></div>
-    <div class="ycmp-box"><b id="ypredTitle">执行后预计</b><div id="ypredVal" class="ycmp-val"></div></div>
+
+<div class="ydeck-tabs" id="ytabs" role="tablist" aria-label="操作台分区">
+  <button type="button" class="ydeck-tab" role="tab" data-tab="drive" aria-selected="true">1 驾驶与转向 <span id="ytabBadgeDrive" class="ytab-badge">待到位</span></button>
+  <button type="button" class="ydeck-tab" role="tab" data-tab="camera" aria-selected="false">2 云台与拍照 <span id="ytabBadgeCamera" class="ytab-badge">待瞄准</span></button>
+  <button type="button" class="ydeck-tab" role="tab" data-tab="energy" aria-selected="false">3 日照与能源 <span id="ytabBadgeEnergy" class="ytab-badge">--</span></button>
+  <button type="button" class="ydeck-tab" role="tab" data-tab="records" aria-selected="false">4 记录与照片 <span id="yphotoCount" class="ytab-badge">0 张照片</span></button>
+  <button type="button" class="ydeck-tab" role="tab" data-tab="summary" aria-selected="false" hidden>复盘结论</button>
+  <div id="ydriveUiSwitch" class="ydrive-ui-switch" role="group" aria-label="驾驶操纵模式">
+    <button type="button" data-drive-ui="joy" aria-pressed="true">摇杆驾驶台</button>
+    <button type="button" data-drive-ui="precise" aria-pressed="false">精密指令</button>
   </div>
-  <div id="yrefNote" class="yref-note"></div>
-</section>
-<section id="ywalkSec" aria-label="盲走控制">
-<div class="title">盲走移动<span>途中不主动避障</span></div>
-<div class="row"><label>行驶方向<select id="ydirection"><option value="forward">前进</option><option value="backward">后退</option></select></label>
-<label>闭环纠偏<select id="yloop"><option value="1">闭环（推荐）</option><option value="0">开环</option></select></label></div>
-<div class="row">
-<label>期望曲率 / m⁻¹（0 直行）<input type="number" id="ycurvature" step="any" value="0"></label>
-<label>期望里程 / m<input type="number" id="ydistance" min="0" max="20" step="any" value="0"></label>
-<label>期望时间 / s<input type="number" id="yduration" min="0" step="any" value="23"></label>
 </div>
-<small>曲率 0 为直行，前进右正左负；里程或时间填 0 停用该项，均填时先到为准。</small>
-<div id="yestimate"></div>
-<div class="row"><button id="yadd" type="button">加入队列</button><button class="action" id="ywalk" type="button">立即执行盲走</button></div>
-</section>
-<section id="yturnSec" aria-label="原地转向控制">
-<div class="title">原地转向<span>改变车头朝向（正北 0° 顺时针）</span></div>
-<div class="row"><label>转向方向<select id="yrotation"><option value="left">左转</option><option value="right">右转</option></select></label>
-<label>转角 / °<input type="number" id="ydegrees" min="0" max="360" step="any" value="30"></label></div>
-<small id="yturnHint">原地转向会改变车身与车头朝向，云台随车体同步转动。</small>
-<div class="row"><button id="yaddTurn" type="button">加入队列</button><button class="action" id="yturn" type="button">立即执行转向</button></div>
-</section>
-</div>
-<section id="ycamera"><div class="title">相机云台与拍照<span>相对车头 0° · 不转车身</span></div>
-<div id="ygimbalInfo" class="yref-note" style="margin-top:0;margin-bottom:8px"></div>
-<div class="row"><label>云台方位 / °（右正）<input type="number" id="yyaw" value="0"></label><label>云台俯仰 / °（上正）<input type="number" id="yel" value="0"></label><button id="yaim" type="button">转动云台</button></div>
-<div class="row" id="yexposure"><label>曝光模式<select id="yauto"><option value="auto">自动</option><option value="manual">手动</option></select></label>
-<label>手动 EV<input type="number" step=".5" min="-6" max="6" id="yev" value="0" disabled></label></div>
-<div class="row"><button id="yfix" type="button">视觉定位</button><button class="action" id="yshoot" type="button">拍照检验</button></div>
-<div id="yphotoDiag" hidden>
-  <div id="ydiagHead" class="ydiag-head"></div>
-  <div id="ydiagAction" class="ydiag-action"></div>
-  <div id="ydiagItems" class="ydiag-items"></div>
-  <div id="ydiagQual" class="ydiag-qual"></div>
-</div>
-</section>
-<section id="ymapSec"><div class="title">着陆区底图<span id="ymaphint">点图指定停车点</span></div>
-<canvas width="640" height="460" id="ymap"></canvas>
-<small id="ymapLegend">青箭=车头方向 · 淡蓝扇=相机视场 · 橙圈=目标车位 · 北向上</small>
-<details id="ycustom"><summary>自定坐标、容差与拍摄对象</summary>
-<div class="row"><label>东 / m<input id="yx" type="number" step=".1"></label><label>北 / m<input id="yy" type="number" step=".1"></label><label>朝向 / °<input id="yh" type="number"></label></div>
-<div class="row"><label>停车容差 / m<input id="ytol" type="number" step=".05"></label><label>朝向容差 / °<input id="yangle" type="number"></label></div>
-<label id="ydateLabel">起始时刻 / UTC<input type="datetime-local" id="ydate" min="2013-01-01T00:00" max="2035-12-29T00:00"></label>
-<div class="row"><select id="ytarget" aria-label="拍摄目标"><option value="0">着陆器顶部信标</option><option value="1">东南岩块顶部</option></select><button id="yapply" type="button">应用目标</button></div></details>
-</section>
-<section id="yteleSec"><div class="title">车体遥测<span id="ysource"></span></div><div id="ystat" class="stat"></div><div id="yerror" class="yerror-text"></div></section>
-<section id="ylight"><div class="title">日照与能源<span id="ycharge"></span></div>
-<div id="ywatts"></div><progress id="ybattery" max="100"></progress>
-<details id="yforecast"><summary>日照轨迹、充电预测与拍摄窗口</summary>
-<canvas width="600" height="165" id="ycurve"></canvas>
-<small id="yforecastText"></small>
-<label id="ypreviewLabel">未来光照预览<input type="range" id="ypreview" min="0" max="86400" value="0"></label>
-<button id="ynow" type="button">返回当前时刻</button></details>
-<div id="ywaiting"><div class="row"><label>等待 / 秒<input type="number" id="ydelay" value="600" min="1"></label><button id="ywait" type="button">停车等待</button></div>
-<details><summary>等待到指定时刻</summary><input type="datetime-local" id="yuntil" aria-label="等待到 UTC"><button id="ywaitUTC" type="button">等待至 UTC</button></details></div>
-</section>
-<section id="yrecSec"><div class="title">巡视记录与照片<span id="yphotoCount">0 张照片</span></div>
-<div id="yphotos"></div>
-<details id="ybranchBox" open>
-  <summary>历史停车点分支与已保留原记录</summary>
-  <small id="ybranchHint">从历史停车点分支重试会保留当前原记录，不覆盖既有历程。</small>
-  <div id="ybranches" class="ybranch-list"></div>
-  <div id="yrunsWrap" hidden style="margin-top:8px">
-    <small style="font-weight:600;color:var(--r-text)">已保留的原记录（本账号 · 当前模式）</small>
-    <div id="yruns" class="ybranch-list"></div>
+
+<div class="ydeck-body" id="ydeckBody">
+  <section id="ysummary" data-pane="summary" hidden>
+    <div class="ysum-head" id="ysumHead"></div>
+    <div id="ysumReason" style="font-size:12.5px;margin-bottom:6px"></div>
+    <div class="ysum-metrics" id="ysumMetrics"></div>
+    <div class="row">
+      <button id="ysumBranch" type="button">从停车点分支重试</button>
+      <button id="ysumReset" type="button">同题重来</button>
+      <button id="ysumNext" type="button" class="action">下一题</button>
+    </div>
+  </section>
+
+  <div id="ycontrol" data-pane="drive" data-active="true" data-drive-ui="joy">
+    <section class="ydeck-pane-card" id="yturnSec" aria-label="原地转向控制">
+      <div class="title">原地转向<span>正北 0° 顺时针</span></div>
+      <div class="yctrl-joy">
+        <div class="yjoy-wrap">
+          <div class="yjoy-pad-box" id="yturnDialBox"><canvas id="yturnDial" width="196" height="196" title="拖动旋钮设定原地转向角"></canvas></div>
+          <div class="yjoy-info">
+            <div class="yled-readout">
+              <div><span>DIR</span><b id="yledTurnDir">L 左转</b></div>
+              <div><span>ANG</span><b id="yledTurnAng">30.0°</b></div>
+              <div><span>TIME</span><b id="yledTurnTime">20.8 s</b></div>
+              <div><span>TGT</span><b id="yledTurnTgt">--</b></div>
+            </div>
+            <div class="yjoy-btns">
+              <button type="button" class="ychip-btn" data-jog-deg="-15">-15°</button>
+              <button type="button" class="ychip-btn" data-jog-deg="-5">-5°</button>
+              <button type="button" class="ychip-btn" data-jog-deg="5">+5°</button>
+              <button type="button" class="ychip-btn" data-jog-deg="15">+15°</button>
+              <button type="button" class="ychip-btn" id="yturnFlip">L↔R</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="yctrl-precise">
+        <div class="row">
+          <label>转向方向<select id="yrotation"><option value="left">左转</option><option value="right">右转</option></select></label>
+          <label>转角 / °<input type="number" id="ydegrees" min="0" max="360" step="any" value="30"></label>
+        </div>
+        <div class="ychips" aria-label="常用转向角">
+          <span>预设</span>
+          <button type="button" class="ychip-btn" data-turn-deg="5">5°</button>
+          <button type="button" class="ychip-btn" data-turn-deg="15">15°</button>
+          <button type="button" class="ychip-btn" data-turn-deg="45">45°</button>
+          <button type="button" class="ychip-btn" data-turn-deg="90">90°</button>
+          <button type="button" class="ychip-btn" data-turn-deg="180">180°</button>
+        </div>
+        <small id="yturnHint">原地转向会改变车身与车头朝向，云台随车体同步转动。</small>
+      </div>
+      <div class="row"><button id="yaddTurn" type="button">加入队列</button><button class="action" id="yturn" type="button">立即执行转向</button></div>
+    </section>
+
+    <section class="ydeck-pane-card" id="ywalkSec" aria-label="盲走控制">
+      <div class="title">盲走移动<span>途中不主动避障</span></div>
+      <div class="yctrl-joy">
+        <div class="yjoy-wrap">
+          <div class="yjoy-pad-box" id="ydriveStickBox"><canvas id="ydriveStick" width="204" height="204" title="上下推拉控制前进/后退里程，左右控制转向曲率（中心自动吸附直行）"></canvas></div>
+          <div class="yjoy-info">
+            <div class="yled-readout">
+              <div><span>DIR</span><b id="yledWalkDir">FWD 前进</b></div>
+              <div><span>DIST</span><b id="yledWalkDist">0.96 m</b></div>
+              <div><span>κ/R</span><b id="yledWalkCurv">直行</b></div>
+              <div><span>TIME</span><b id="yledWalkTime">23.0 s</b></div>
+            </div>
+            <div class="yjoy-btns">
+              <button type="button" class="ychip-btn" data-joy-range="2" aria-pressed="false">2m档</button>
+              <button type="button" class="ychip-btn" data-joy-range="5" aria-pressed="true">5m档</button>
+              <button type="button" class="ychip-btn" data-joy-range="10" aria-pressed="false">10m档</button>
+              <button type="button" class="ychip-btn" id="yjoyLoopBtn" aria-pressed="true">闭环</button>
+              <button type="button" class="ychip-btn" id="yjoyCenter">回中</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="yctrl-precise">
+        <div class="ywalk-grid">
+          <label>行驶方向<select id="ydirection"><option value="forward">前进</option><option value="backward">后退</option></select></label>
+          <label>闭环纠偏<select id="yloop"><option value="1">闭环（推荐）</option><option value="0">开环</option></select></label>
+          <label>曲率 / m⁻¹<input type="number" id="ycurvature" step="any" value="0" title="期望曲率，0 为直行，前进右正左负"></label>
+          <label>里程 / m<input type="number" id="ydistance" min="0" max="20" step="any" value="0"></label>
+          <label>时间 / s<input type="number" id="yduration" min="0" step="any" value="23"></label>
+        </div>
+        <div class="ywalk-meta">
+          <div class="ychips" aria-label="常用盲走步长">
+            <span>预设</span>
+            <button type="button" class="ychip-btn" data-walk-dist="0.5">0.5 m</button>
+            <button type="button" class="ychip-btn" data-walk-dist="1">1 m</button>
+            <button type="button" class="ychip-btn" data-walk-dist="2">2 m</button>
+            <button type="button" class="ychip-btn" data-walk-dist="5">5 m</button>
+            <button type="button" class="ychip-btn" data-walk-dur="23">直行 23 s</button>
+          </div>
+          <div id="yestimate"></div>
+        </div>
+      </div>
+      <div class="row"><button id="yadd" type="button">加入队列</button><button class="action" id="ywalk" type="button">立即执行盲走</button></div>
+    </section>
+
+    <div class="yqueue-col">
+      <section id="ybatch" hidden>
+        <div class="title">待发移动队列<span id="yqueueCount">0 / 4 条</span></div>
+        <div id="yqueueList" class="yqueue-list"></div>
+        <div id="yqueue"></div>
+        <div class="row"><button id="yundo" type="button">撤回末条</button><button id="yclearQueue" type="button">清空队列</button><button class="action" id="ysend" type="button">发送队列</button></div>
+      </section>
+      <section id="yrefCompare" aria-label="当前与预计对照">
+        <div class="title">当前与预计<span id="yrefScope"></span></div>
+        <div class="ycmp-grid">
+          <div class="ycmp-box"><b id="ycurTitle">当前状态</b><div id="ycurVal" class="ycmp-val"></div></div>
+          <div class="ycmp-box"><b id="ypredTitle">执行后预计</b><div id="ypredVal" class="ycmp-val"></div></div>
+        </div>
+        <div id="yrefNote" class="yref-note"></div>
+      </section>
+    </div>
   </div>
-</details>
-<details open style="margin-top:6px"><summary>执行日志</summary><div id="ylog"></div></details>
-<div style="margin-top:10px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
-  <button id="yend" type="button" class="danger">放弃本次巡视</button>
-  <small id="yendHint">点「首页 / 场景库」会保留进度，放弃将直接结算为未达标。</small>
+
+  <section id="ycamera" data-pane="camera">
+    <div class="ydeck-pane-card">
+      <div class="title">相机云台与曝光<span>相对车头 0° · 不转车身</span></div>
+      <div id="ygimbalInfo" class="yref-note"></div>
+      <div class="ycam-joy-row">
+        <div class="yjoy-pad-box" id="ygimbalPadBox"><canvas id="ygimbalPad" width="192" height="172" title="拖动瞄准云台方位/俯仰，双击归零"></canvas></div>
+        <div class="ycam-joy-main">
+          <div class="ycam-fields-4">
+            <label>云台方位 / °（右正）<input type="number" id="yyaw" value="0"></label>
+            <label>云台俯仰 / °（上正）<input type="number" id="yel" value="0"></label>
+            <div id="yexposure">
+              <label>曝光模式<select id="yauto"><option value="auto">自动</option><option value="manual">手动</option></select></label>
+              <label>手动 EV<input type="number" step=".5" min="-6" max="6" id="yev" value="0" disabled></label>
+            </div>
+          </div>
+          <div class="ycam-nudges">
+            <div class="ychips"><span>方位</span><button type="button" class="ychip-btn" data-nudge-yaw="-15">-15°</button><button type="button" class="ychip-btn" data-nudge-yaw="-5">-5°</button><button type="button" class="ychip-btn" data-nudge-yaw="5">+5°</button><button type="button" class="ychip-btn" data-nudge-yaw="15">+15°</button></div>
+            <div class="ychips"><span>俯仰</span><button type="button" class="ychip-btn" data-nudge-el="-5">-5°</button><button type="button" class="ychip-btn" data-nudge-el="5">+5°</button><button type="button" class="ychip-btn" data-gimbal-zero="1">云台归零</button></div>
+          </div>
+        </div>
+      </div>
+      <div class="row" style="margin-top:5px">
+        <button id="yaim" type="button">转动云台</button>
+        <button id="yopenPhotoView" type="button">切至全景视角</button>
+        <button class="action" id="yshoot" type="button">拍照检验</button>
+      </div>
+    </div>
+
+    <div>
+      <div id="yphotoEmpty" class="yphoto-empty">
+        <b>拍照检验清单（须同时达标）</b>
+        1. 停车位置进入目标容差圈<br>
+        2. 车头朝向进入目标角度容差（云台不改车头）<br>
+        3. 全景相机瞄准目标且视线无地形/岩块遮挡<br>
+        4. 光照与曝光保留有效细节（未过曝/欠曝/眩光）
+      </div>
+      <div id="yphotoDiag" hidden>
+        <div id="ydiagHead" class="ydiag-head"></div>
+        <div id="ydiagAction" class="ydiag-action"></div>
+        <div id="ydiagItems" class="ydiag-items"></div>
+        <div id="ydiagQual" class="ydiag-qual"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="ylight" data-pane="energy">
+    <div class="ydeck-pane-card">
+      <div class="title">太阳翼与储能<span id="ycharge"></span></div>
+      <label id="ywingLabel">太阳翼姿态（发令前可选）
+        <select id="ywingMode"><option value="flat">双翼展平</option><option value="track">左翼固定，右翼对日跟踪</option></select>
+      </label>
+      <div id="ywatts" style="margin-top:6px"></div>
+      <progress id="ybattery" max="100"></progress>
+      <div id="ywaiting">
+        <div class="row">
+          <label>等待 / 秒<input type="number" id="ydelay" value="600" min="1"></label>
+          <button id="ywait" type="button">停车等待</button>
+        </div>
+        <div class="ychips" aria-label="常用等待时长">
+          <span>快选</span>
+          <button type="button" class="ychip-btn" data-wait-sec="600">10 min</button>
+          <button type="button" class="ychip-btn" data-wait-sec="1800">30 min</button>
+          <button type="button" class="ychip-btn" data-wait-sec="3600">1 h</button>
+          <button type="button" class="ychip-btn" data-wait-sec="10800">3 h</button>
+        </div>
+        <details style="margin-top:5px"><summary>等待到指定时刻</summary><div class="row"><input type="datetime-local" id="yuntil" aria-label="等待到 UTC"><button id="ywaitUTC" type="button">等待至 UTC</button></div></details>
+      </div>
+    </div>
+
+    <div class="ydeck-pane-card">
+      <details id="yforecast" open><summary>日照轨迹、充电预测与拍摄窗口</summary>
+      <canvas width="600" height="165" id="ycurve"></canvas>
+      <small id="yforecastText"></small>
+      <label id="ypreviewLabel" style="display:block;margin-top:5px">未来光照预览<input type="range" id="ypreview" min="0" max="86400" value="0"></label>
+      <button id="ynow" type="button" style="margin-top:4px">返回当前时刻</button></details>
+    </div>
+  </section>
+
+  <section id="yrecSec" data-pane="records">
+    <div class="ydeck-pane-card">
+      <div class="title">已拍摄照片</div>
+      <div id="yphotos"></div>
+      <small id="yphotosEmpty">暂无照片，调好位置与云台后点「拍照检验」生成照片与诊断。</small>
+    </div>
+
+    <div class="ydeck-pane-card">
+      <div class="title">执行日志</div>
+      <div id="ylog"></div>
+    </div>
+
+    <div class="ydeck-pane-card">
+      <details id="ybranchBox" open>
+        <summary>历史停车点分支与原记录</summary>
+        <small id="ybranchHint">从历史停车点分支重试会保留当前原记录，不覆盖既有历程。</small>
+        <div id="ybranches" class="ybranch-list"></div>
+        <div id="yrunsWrap" hidden style="margin-top:7px">
+          <small style="font-weight:600;color:var(--r-text)">已保留的原记录（本账号 · 当前模式）</small>
+          <div id="yruns" class="ybranch-list"></div>
+        </div>
+      </details>
+      <details id="ymodelDetails" style="margin-top:6px"><summary>模型与操作说明</summary><small>着陆器为坐标原点，车头航向从正北顺时针计角，云台方位相对车头右正左负。环绕模式拖动旋转、滚轮缩放。停车后调整云台并拍照，位置、车头朝向、入框、无遮挡及曝光须同时达标。受限模式中浅色点为导航相机前方局部测量。<br>大尺度地形来自 LROC NAC_DTM_CHANGE3，格距 5 米。小坑、岩石、轮土作用及耗时为教学模拟。指令参考 CN103197681B 第 15 页。盲走约 0.0416 米/秒，原地转向约 1.44°/秒。闭环修正方向，不主动避障。坐标范围 ±25 米，最多 120 条指令。已执行指令不可撤销，但可从历史停车点分支另练。</small></details>
+      <div style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--r-line);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+        <button id="yend" type="button" class="danger" title="点「首页 / 场景库」会保留进度，放弃将直接结算为未达标。">放弃本次巡视</button>
+        <small id="yendHint">点「首页 / 场景库」会保留进度，放弃将直接结算为未达标。</small>
+      </div>
+    </div>
+  </section>
 </div>
-<details id="ymodelDetails" style="margin-top:6px"><summary>模型与操作说明</summary><small>着陆器为坐标原点，车头航向从正北顺时针计角，云台方位相对车头右正左负。环绕模式拖动旋转、滚轮缩放。停车后调整云台并拍照，位置、车头朝向、入框、无遮挡及曝光须同时达标。受限模式中浅色点为导航相机前方局部测量。<br>大尺度地形来自 LROC NAC_DTM_CHANGE3，格距 5 米。小坑、岩石、轮土作用及耗时为教学模拟。指令参考 CN103197681B 第 15 页。盲走约 0.0416 米/秒，原地转向约 1.44°/秒。闭环修正方向，不主动避障。坐标范围 ±25 米，最多 120 条指令。已执行指令不可撤销，但可从历史停车点分支另练。</small></details>
-</section></div>
+</div>
 <div id="yconfirm" hidden role="alertdialog" aria-modal="true" aria-labelledby="yconfirmTitle" aria-describedby="yconfirmBody">
   <div class="yconfirm-card">
     <h3 id="yconfirmTitle"></h3>
@@ -24479,6 +25072,8 @@ const Yutu = (() => {
   const wingSpec={hinge:.4,height:.79,gap:.046,length:1.035,left:.578,right:.78,legacy:.734};
   function wingPose(q,p,b=pose(p),s=solar(q,p.time)){
     if((q.version??0)<4)return [{width:wingSpec.legacy,angle:-.055},{width:wingSpec.legacy,angle:.055}];
+    // Older v4 recordings have no wingMode and used tracking throughout.
+    if(q.wingMode==='flat')return [{width:wingSpec.left,angle:0},{width:wingSpec.right,angle:0}];
     const h=p.h*D, pitch=b.pitch*D, roll=b.roll*D;
     const lateral=s.e*cos(h)-s.n*sin(h), front=s.e*sin(h)+s.n*cos(h);
     const up=s.u*cos(pitch)-front*sin(pitch);
@@ -24893,7 +25488,7 @@ const Yutu = (() => {
       angle: [5, 4, 3][rough],
       target: 0,
       budget: [3600, 36000, 172800][rough],
-      version:4, power:{...powerDefaults}, initialWh:[145,54,seed%2===0?6:21][rough],
+      version:4, wingMode:'flat', power:{...powerDefaults}, initialWh:[145,54,seed%2===0?6:21][rough],
       utc: Date.UTC(2013,11,15),
     };
     let date=Date.UTC(2013,11,14)+((q.seed-1)%250)*29*86400000;
@@ -25757,6 +26352,10 @@ let q,
   saveError = false,
   lastAccount = 'guest',
   lastTrainView = '',
+  activeDeckTab = 'drive',
+  driveUiMode = 'joy',
+  joyRange = 5,
+  lastDoneState = false,
   confirmHandler = null,
   confirmTrigger = null;
 const f = (v, k = 2) => (Number.isFinite(v) ? v.toFixed(k) : '--'),
@@ -25853,6 +26452,72 @@ function updateSaveState(customText) {
   el.dataset.err = '0';
   const trainMsg = window.Train?.message?.();
   el.textContent = customText || (trainMsg ? trainMsg : scopeLabel() + (readonly ? ' · 只读' : ' · 已保存'));
+}
+function setDeckTab(tab, opts = {}) {
+  const canEdit = !readonly && !p?.done;
+  let next = tab || 'drive';
+  if (next === 'summary' && !p?.done) next = canEdit ? 'drive' : 'records';
+  if ((next === 'drive' || next === 'camera') && !canEdit) next = p?.done ? 'summary' : 'records';
+  if (next === 'energy' && !q?.utc) next = canEdit ? 'drive' : 'records';
+  activeDeckTab = next;
+  if (opts.unfold && modal.classList.contains('fold')) {
+    modal.classList.remove('fold');
+    $('fold').textContent = '收起台面';
+  }
+  const tabsRoot = $('tabs');
+  if (tabsRoot) {
+    for (const btn of tabsRoot.querySelectorAll('.ydeck-tab')) {
+      const t = btn.dataset.tab;
+      if (t === 'drive' || t === 'camera') btn.hidden = !canEdit;
+      else if (t === 'energy') btn.hidden = !q?.utc;
+      else if (t === 'summary') btn.hidden = !p?.done;
+      btn.setAttribute('aria-selected', String(t === next));
+    }
+  }
+  const body = $('deckBody');
+  if (body) {
+    body.scrollTop = 0;
+    for (const pane of body.querySelectorAll('[data-pane]')) {
+      pane.dataset.active = pane.dataset.pane === next ? 'true' : 'false';
+    }
+  }
+  if (next === 'energy' && $('forecast')) {
+    $('forecast').open = true;
+  }
+  const uiSwitch = $('driveUiSwitch');
+  if (uiSwitch) uiSwitch.hidden = !(next === 'drive' && canEdit);
+  if (opts.redraw !== false && modal.open && engine && q && p) {
+    draw();
+  }
+}
+function setDriveUiMode(nextMode) {
+  driveUiMode = nextMode === 'precise' ? 'precise' : 'joy';
+  const ctrl = $('control');
+  if (ctrl) ctrl.dataset.driveUi = driveUiMode;
+  const sw = $('driveUiSwitch');
+  if (sw) {
+    for (const btn of sw.querySelectorAll('button[data-drive-ui]')) {
+      btn.setAttribute('aria-pressed', String(btn.dataset.driveUi === driveUiMode));
+    }
+  }
+  if (modal.open && engine && q && p) draw();
+}
+function revealRoverElement(targetOrId) {
+  const el = typeof targetOrId === 'string'
+    ? (document.getElementById(targetOrId) || document.getElementById('y' + targetOrId))
+    : targetOrId;
+  if (!el) return null;
+  if (el.closest?.('.yctrl-precise') && driveUiMode !== 'precise') {
+    setDriveUiMode('precise');
+  }
+  const pane = el.closest?.('[data-pane]');
+  if (pane?.dataset?.pane) {
+    setDeckTab(pane.dataset.pane, { unfold: true, redraw: true });
+  } else if (modal.classList.contains('fold')) {
+    modal.classList.remove('fold');
+    $('fold').textContent = '收起台面';
+  }
+  return el;
 }
 function currentViewMode() {
   const v = document.body.dataset.trainView;
@@ -26017,12 +26682,15 @@ function diagnosePhoto(b, restricted) {
 }
 function renderPhotoDiagnosis(b, restricted) {
   const box = $('photoDiag');
+  const emptyBox = $('photoEmpty');
   if (!b) {
     box.hidden = true;
+    if (emptyBox) emptyBox.hidden = false;
     return;
   }
   const d = diagnosePhoto(b, restricted);
   box.hidden = false;
+  if (emptyBox) emptyBox.hidden = true;
   box.dataset.ok = d.ok ? '1' : '0';
   $('diagHead').textContent = d.headline;
   $('diagAction').textContent = d.action;
@@ -26206,27 +26874,53 @@ function forecast(b, restricted) {
         (ok.length ? '首个样本 ' + iso(q.utc + 1000 * (b.time + (horizon * ok[0]) / 60)) + ' UTC' : '未发现可成像时段'));
 }
 function instruments(b, restricted) {
-  $('light').hidden = $('sun').hidden = $('dateLabel').hidden = $('exposure').hidden = !q.utc;
+  $('sun').hidden = $('dateLabel').hidden = $('exposure').hidden = !q.utc;
   $('marks').hidden = !q.stations || q.stations.length < 2;
-  if (!q.utc) return;
+  const energyBadge = $('tabBadgeEnergy');
+  if (!q.utc) {
+    if (energyBadge) energyBadge.textContent = '--';
+    return;
+  }
   const offset = Number($('preview').value),
     a = Y.solar(q, b.time + offset);
   const w = offset ? Y.power(q, { ...b, time: b.time + offset }) : playing && b.power ? b.power : Y.power(q, b),
     pct = (100 * b.wh) / q.power.capacity;
   $('sun').classList.toggle('low', pct < 15);
-  $('sun').textContent =
-    (offset ? '预览  ' : '') +
-    iso(q.utc + (b.time + offset) * 1000) +
-    ' UTC\n太阳 ' +
+  const sunEl = $('sun');
+  sunEl.replaceChildren();
+  const topRow = document.createElement('div');
+  topRow.className = 'yled-sun-top';
+  topRow.textContent =
+    (offset ? '预览 ' : '') +
+    iso(q.utc + (b.time + offset) * 1000).slice(5) +
+    ' · 太阳 ' +
     f(a.az, 1) +
-    '° / 高度 ' +
+    '°/' +
     f(a.alt, 1) +
-    '°  ·  ' +
-    (pct < 15 ? '低电量 ' : '') +
-    f(pct, 1) +
-    '%\n剩余 ' +
-    f((q.budget - b.time) / 60, 1) +
-    ' min';
+    '° · ' +
+    f((q.budget - b.time) / 60, 0) +
+    'm';
+  const botRow = document.createElement('div');
+  botRow.className = 'yled-sun-bot';
+  const bar = document.createElement('div');
+  bar.className = 'yled-bar';
+  const segCount = 10;
+  const litSegs = Math.max(0, Math.min(segCount, Math.round((pct / 100) * segCount)));
+  const segTone = pct < 15 ? 'err' : pct < 35 ? 'warn' : '';
+  for (let i = 0; i < segCount; i++) {
+    const seg = document.createElement('span');
+    seg.className = 'yled-seg' + (i < litSegs ? ' on' + (segTone ? ' ' + segTone : '') : '');
+    bar.append(seg);
+  }
+  const batTxt = document.createElement('span');
+  batTxt.className = 'yled-bat-txt';
+  batTxt.textContent = (pct < 15 ? 'LOW ' : '') + f(pct, 1) + '% · ' + f(b.wh, 1) + ' Wh';
+  botRow.append(bar, batTxt);
+  sunEl.append(topRow, botRow);
+  if (energyBadge) {
+    energyBadge.textContent = f(pct, 0) + '%';
+    energyBadge.dataset.tone = pct < 15 ? 'err' : pct < 25 ? 'warn' : 'ok';
+  }
   $('charge').textContent = f(b.wh, 1) + ' / ' + q.power.capacity + ' Wh';
   $('battery').value = pct;
   $('watts').textContent =
@@ -26237,7 +26931,7 @@ function instruments(b, restricted) {
   $('marks').textContent = (q.stations || [])
     .map((v, i) => ((b.completed >> i) & 1 ? '✓ ' : '○ ') + Y.targets[v.target].name + '  ' + v.x + ' / ' + v.y + ' m  ' + v.h + '°')
     .join('\n');
-  if ($('forecast').open && !playing) forecast(b, restricted);
+  if ((activeDeckTab === 'energy' || $('forecast').open) && !playing) forecast(b, restricted);
 }
 function updateFlow(b, s, goal, restricted) {
   $('flow').hidden = readonly || !!p.done;
@@ -26314,6 +27008,7 @@ function updateComparison(b, s, goal, restricted) {
     '云台方位 ' + f(b.yaw, 1) + '° / 俯仰 ' + f(b.el, 1) + '°（相对车头 0°，' + prefix + '绝对指向 ' + f(camAbs, 1) + '°）。';
   $('turnHint').textContent =
     '当前' + prefix + '车头 ' + f(s.h, 1) + '°，目标朝向 ' + f(goal.h, 1) + '°（建议' + turnDir + f(absHdg, 1) + '°）。';
+  $('turnHint').title = $('turnHint').textContent;
   const inputYaw = Number.isFinite($('yaw').valueAsNumber) ? $('yaw').valueAsNumber : b.yaw;
   const inputEl = Number.isFinite($('el').valueAsNumber) ? $('el').valueAsNumber : b.el;
   $('gimbalInfo').textContent =
@@ -26631,10 +27326,34 @@ function draw() {
     '云台（相对车头） ' + f(b.yaw, 1) + '° / ' + f(b.el, 1) + '°';
   const position = Math.hypot(goal.x - s.x, goal.y - s.y),
     direction = Math.abs(Y.delta(goal.h - s.h));
+  const posOk = position <= q.tol + 1e-9;
+  const headOk = direction <= q.angle + 1e-9;
+  if ($('ledE')) {
+    $('ledE').textContent = (s.x >= 0 ? '+' : '') + f(s.x) + 'm';
+    $('ledN').textContent = (s.y >= 0 ? '+' : '') + f(s.y) + 'm';
+    $('ledH').textContent = f(s.h, 1) + '°';
+    $('ledP').textContent = (pitchVal >= 0 ? '+' : '') + f(pitchVal, 1) + '°';
+    $('ledR').textContent = (rollVal >= 0 ? '+' : '') + f(rollVal, 1) + '°';
+    $('ledG').textContent = f(b.yaw, 0) + '°/' + f(b.el, 0) + '°';
+    $('ledCellE').dataset.tone = posOk ? 'ok' : '';
+    $('ledCellN').dataset.tone = posOk ? 'ok' : '';
+    $('ledCellH').dataset.tone = headOk ? 'ok' : '';
+    const ap = Math.abs(pitchVal), ar = Math.abs(rollVal);
+    $('ledCellP').dataset.tone = ap > 16 ? 'err' : ap > 10 ? 'warn' : 'ok';
+    $('ledCellR').dataset.tone = ar > 16 ? 'err' : ar > 10 ? 'warn' : 'ok';
+  }
+  stage.dataset.cam = mode;
+  if ($('reticleTag')) {
+    const evTag = manualEV() == null ? 'AUTO' : 'EV ' + (manualEV() >= 0 ? '+' : '') + manualEV();
+    $('reticleTag').textContent = mode === 'photo'
+      ? 'PCAM · 19.7°×14.5° · ' + evTag
+      : 'NAVCAM · 46.6° · G ' + f(b.yaw, 0) + '°/' + f(b.el, 0) + '°';
+  }
+  $('error').dataset.ok = posOk && headOk ? '1' : '0';
   $('error').textContent =
     (restricted ? '估计' : '') +
-    '停车偏差 ' + f(position) + ' m' + (position <= q.tol + 1e-9 ? ' ✓' : '') +
-    '　车头偏差 ' + f(direction, 1) + '°' + (direction <= q.angle + 1e-9 ? ' ✓' : '');
+    '停车偏差 ' + f(position) + ' m' + (posOk ? ' ✓' : '') +
+    '　车头偏差 ' + f(direction, 1) + '°' + (headOk ? ' ✓' : '');
   $('source').textContent = restricted ? '估计位姿（受限）' : readonly || p.done ? '复盘真值' : '实际位姿';
   $('label').textContent =
     (readonly ? '智能体回放' : q.custom ? '自选任务' : '巡视任务 ' + q.seed) +
@@ -26659,24 +27378,77 @@ function draw() {
     ? '青箭=估计车头 · 淡蓝扇=估计相机视场 · 橙圈=目标 · 浅点=局部导航测距'
     : '青箭=车头方向 · 淡蓝扇=相机视场 · 橙圈=目标车位 · 北向上';
   $('custom').hidden = !!p.count || readonly;
+  $('wingLabel').hidden = !(q.version >= 4);
+  $('wingMode').disabled = readonly || !!p.count || playing;
   $('branchBadge').hidden = !branchMeta || readonly;
   for (const key of ['control', 'camera', 'end', 'endHint']) $(key).hidden = readonly || !!p.done;
   for (const key of ['new', 'mode', 'level', 'reset', 'saveas']) $(key).hidden = readonly;
+  $('fix').hidden = readonly || !!p.done;
+  $('fix').dataset.emphasis = restricted ? '1' : '0';
   $('slider').disabled = $('play').disabled = restricted || points.length < 2;
   for (const k of ['new', 'mode', 'reset', 'level']) $(k).disabled = playing;
   for (const el of modal.querySelectorAll('#ywaiting button'))
     el.disabled = playing || !!offset || queue.length > 0 || index !== points.length - 1;
   $('preview').disabled = playing;
-  for (const el of modal.querySelectorAll('#ycontrol button,#ycamera button,#yend'))
+  for (const el of modal.querySelectorAll('#ycontrol button,#ycamera button,#yend,#yfix'))
     el.disabled = playing || !!offset || index !== points.length - 1;
+  const controlsLocked = playing || !!offset || index !== points.length - 1 || queue.length > 0;
+  for (const boxId of ['turnDialBox', 'driveStickBox']) {
+    if ($(boxId)) $(boxId).classList.toggle('is-locked', controlsLocked);
+  }
+  if ($('gimbalPadBox')) $('gimbalPadBox').classList.toggle('is-locked', controlsLocked);
   renderQueueUI(restricted);
   if (queue.length) {
     for (const key of ['walk', 'turn', 'fix', 'aim', 'shoot']) $(key).disabled = true;
     for (const el of $('batch').querySelectorAll('button')) el.disabled = playing || !!offset || index !== points.length - 1;
   }
+  const driveBadge = $('tabBadgeDrive');
+  if (driveBadge) {
+    if (queue.length > 0) {
+      driveBadge.textContent = '队列 ' + queue.length + '/4';
+      driveBadge.dataset.tone = 'warn';
+    } else if (posOk && headOk) {
+      driveBadge.textContent = '已到位 ✓';
+      driveBadge.dataset.tone = 'ok';
+    } else if (posOk) {
+      driveBadge.textContent = '待对头';
+      driveBadge.dataset.tone = 'warn';
+    } else {
+      driveBadge.textContent = restricted ? '估计中' : '待到位';
+      driveBadge.dataset.tone = '';
+    }
+  }
+  const camBadge = $('tabBadgeCamera');
+  if (camBadge) {
+    if (lastPhoto) {
+      const pd = diagnosePhoto(lastPhoto, restricted);
+      camBadge.textContent = pd.ok ? '已达标 ✓' : pd.primary || '未通过';
+      camBadge.dataset.tone = pd.ok ? 'ok' : 'err';
+    } else if (posOk && headOk) {
+      camBadge.textContent = '可瞄准拍照';
+      camBadge.dataset.tone = 'ok';
+    } else {
+      camBadge.textContent = '待到位';
+      camBadge.dataset.tone = '';
+    }
+  }
+  if ($('photosEmpty')) $('photosEmpty').hidden = photoCount > 0;
+  const isNowDone = !!p.done;
+  if (isNowDone && !lastDoneState) {
+    lastDoneState = true;
+    setDeckTab('summary', { unfold: true, redraw: false });
+  } else if (!isNowDone && lastDoneState) {
+    lastDoneState = false;
+    setDeckTab('drive', { redraw: false });
+  } else {
+    setDeckTab(activeDeckTab, { redraw: false });
+  }
+  const sumTab = $('tabs')?.querySelector('[data-tab="summary"]');
+  if (sumTab) sumTab.dataset.ok = p.passed ? '1' : '0';
   updateLockBanner(offset);
   updateFlow(b, s, goal, restricted);
   updateComparison(b, s, goal, restricted);
+  syncJoystickConsole(b, s, goal, restricted);
   renderPhotoDiagnosis(lastPhoto, restricted);
   renderSummary();
   const j = restricted ? null : Y.judge(q, b);
@@ -26833,6 +27605,7 @@ function setup(goal, history = [], replay, pending = [], opts = {}) {
   photoCount = 0;
   $('photoCount').textContent = '0 张照片';
   $('date').value = q.utc ? new Date(q.utc).toISOString().slice(0, 16) : '';
+  $('wingMode').value = q.wingMode ?? 'track';
   $('preview').value = 0;
   $('auto').value = 'auto';
   $('ev').disabled = true;
@@ -26856,6 +27629,8 @@ function setup(goal, history = [], replay, pending = [], opts = {}) {
   lastTrainView = syncViewButtons();
   rebuildCheckpoints();
   renderBranches(remote && !p.done && !readonly);
+  lastDoneState = !!p.done;
+  setDeckTab(p.done ? 'summary' : readonly ? 'records' : 'drive', { redraw: false });
   draw();
   if (!readonly) save();
   else updateSaveState();
@@ -27021,12 +27796,20 @@ $('now').onclick = () => {
   draw();
 };
 $('forecast').ontoggle = draw;
+$('wingMode').onchange = () => {
+  if (readonly || p.count || playing || !(q.version >= 4)) return;
+  q = { ...q, wingMode: $('wingMode').value };
+  draw();
+  save();
+  touchTrain();
+};
 $('quality').onchange = () => {
   engine.tune((autoLevel = $('quality').value === 'auto' ? 1 : Number($('quality').value)));
   draw();
 };
 $('fold').onclick = () => {
-  $('fold').textContent = modal.classList.toggle('fold') ? '展开' : '收起';
+  const folded = modal.classList.toggle('fold');
+  $('fold').textContent = folded ? '展开台面' : '收起台面';
   draw();
 };
 $('full').onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen());
@@ -27124,6 +27907,7 @@ $('reset').onclick = () =>
 $('sumReset').onclick = () => startFreshTask(remote ? 'remote' : 'practice', roverLevels[q.rough] || 'easy', 'same');
 $('sumNext').onclick = () => startFreshTask(remote ? 'remote' : 'practice', $('level').value);
 $('sumBranch').onclick = () => {
+  setDeckTab('records', { unfold: true, redraw: false });
   $('branchBox').open = true;
   $('branchBox').scrollIntoView({ behavior: 'smooth', block: 'start' });
 };
@@ -27161,6 +27945,7 @@ $('saveas').onclick = async () => {
 $('archive').onclick = () => {
   if (window.Train?.archive) window.Train.archive();
   else {
+    setDeckTab('records', { unfold: true, redraw: false });
     $('branchBox').open = true;
     $('branchBox').scrollIntoView({ behavior: 'smooth', block: 'start' });
     msg('已定位到本机巡视记录与分支档案');
@@ -27234,13 +28019,402 @@ modal.addEventListener('keydown', (e) => {
 });
 for (const btn of modal.querySelectorAll('[data-jump]')) {
   btn.addEventListener('click', () => {
-    const target = document.getElementById(btn.dataset.jump);
+    const target = revealRoverElement(btn.dataset.jump);
     if (target) {
-      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      target.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       if (target.tagName === 'BUTTON') target.focus({ preventScroll: true });
     }
   });
 }
+if ($('tabs')) {
+  for (const btn of $('tabs').querySelectorAll('.ydeck-tab')) {
+    btn.addEventListener('click', () => setDeckTab(btn.dataset.tab, { unfold: true }));
+  }
+}
+$('sun').onclick = () => {
+  if (q?.utc) setDeckTab('energy', { unfold: true });
+};
+if ($('openPhotoView')) {
+  $('openPhotoView').onclick = () => {
+    mode = 'photo';
+    draw();
+  };
+}
+for (const btn of modal.querySelectorAll('[data-turn-deg]')) {
+  btn.addEventListener('click', () => {
+    $('degrees').value = btn.dataset.turnDeg;
+    activeInputKind = 'turn';
+    if (modal.open && engine && q && p) draw();
+  });
+}
+for (const btn of modal.querySelectorAll('[data-walk-dist]')) {
+  btn.addEventListener('click', () => {
+    $('distance').value = btn.dataset.walkDist;
+    $('duration').value = '0';
+    activeInputKind = 'walk';
+    estimate();
+  });
+}
+for (const btn of modal.querySelectorAll('[data-walk-dur]')) {
+  btn.addEventListener('click', () => {
+    $('distance').value = '0';
+    $('duration').value = btn.dataset.walkDur;
+    activeInputKind = 'walk';
+    estimate();
+  });
+}
+for (const btn of modal.querySelectorAll('[data-nudge-yaw]')) {
+  btn.addEventListener('click', () => {
+    const cur = Number.isFinite($('yaw').valueAsNumber) ? $('yaw').valueAsNumber : 0;
+    $('yaw').value = String(Math.round((cur + Number(btn.dataset.nudgeYaw)) * 10) / 10);
+    if (modal.open && engine && q && p) draw();
+  });
+}
+for (const btn of modal.querySelectorAll('[data-nudge-el]')) {
+  btn.addEventListener('click', () => {
+    const cur = Number.isFinite($('el').valueAsNumber) ? $('el').valueAsNumber : 0;
+    $('el').value = String(Math.max(-90, Math.min(90, Math.round((cur + Number(btn.dataset.nudgeEl)) * 10) / 10)));
+    if (modal.open && engine && q && p) draw();
+  });
+}
+for (const btn of modal.querySelectorAll('[data-gimbal-zero]')) {
+  btn.addEventListener('click', () => {
+    $('yaw').value = '0';
+    $('el').value = '0';
+    if (modal.open && engine && q && p) draw();
+  });
+}
+for (const btn of modal.querySelectorAll('[data-wait-sec]')) {
+  btn.addEventListener('click', () => {
+    $('delay').value = btn.dataset.waitSec;
+  });
+}
+
+function drawTurnDial(s, goal) {
+  const c = $('turnDial');
+  if (!c) return;
+  const ctx = c.getContext('2d');
+  const w = c.width, h = c.height, cx = w / 2, cy = h / 2, r = w * 0.38;
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = '#060a10';
+  ctx.fillRect(0, 0, w, h);
+  ctx.strokeStyle = 'rgba(148,163,184,0.22)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.stroke();
+  for (let deg = 0; deg < 360; deg += 15) {
+    const a = ((deg - 90) * Math.PI) / 180;
+    const major = deg % 45 === 0;
+    const r0 = r - (major ? 10 : 5);
+    ctx.strokeStyle = major ? 'rgba(125,211,252,0.55)' : 'rgba(148,163,184,0.28)';
+    ctx.lineWidth = major ? 2 : 1.2;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0);
+    ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+    ctx.stroke();
+  }
+  const dir = $('rotation').value === 'right' ? 1 : -1;
+  const degVal = Math.max(0, Math.min(360, Number.isFinite($('degrees').valueAsNumber) ? $('degrees').valueAsNumber : 0));
+  const curA = ((s.h - 90) * Math.PI) / 180;
+  const sweep = (dir * degVal * Math.PI) / 180;
+  const nextA = curA + sweep;
+  if (degVal > 0.2) {
+    ctx.strokeStyle = 'rgba(251,191,36,0.72)';
+    ctx.lineWidth = 7;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r - 14, curA, nextA, dir < 0);
+    ctx.stroke();
+  }
+  const tgtA = ((goal.h - 90) * Math.PI) / 180;
+  ctx.fillStyle = '#fbbf24';
+  ctx.beginPath();
+  ctx.arc(cx + Math.cos(tgtA) * (r + 8), cy + Math.sin(tgtA) * (r + 8), 4.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#38bdf8';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(cx, cy);
+  ctx.lineTo(cx + Math.cos(curA) * (r - 12), cy + Math.sin(curA) * (r - 12));
+  ctx.stroke();
+  const hx = cx + Math.cos(nextA) * (r - 14), hy = cy + Math.sin(nextA) * (r - 14);
+  ctx.fillStyle = '#38bdf8';
+  ctx.beginPath();
+  ctx.arc(hx, hy, 8, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#e0f2fe';
+  ctx.beginPath();
+  ctx.arc(hx, hy, 3.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = 'bold 16px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('N', cx, 12);
+}
+
+function drawDriveStick() {
+  const c = $('ydriveStick') || $('driveStick');
+  if (!c) return;
+  const ctx = c.getContext('2d');
+  const w = c.width, h = c.height, cx = w / 2, cy = h / 2, r = w * 0.42;
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = '#060a10';
+  ctx.fillRect(0, 0, w, h);
+  for (const frac of [0.5, 1]) {
+    ctx.strokeStyle = frac === 1 ? 'rgba(56,189,248,0.28)' : 'rgba(148,163,184,0.18)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r * frac, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(148,163,184,0.2)';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.moveTo(cx - r, cy);
+  ctx.lineTo(cx + r, cy);
+  ctx.moveTo(cx, cy - r);
+  ctx.lineTo(cx, cy + r);
+  ctx.stroke();
+  let nx = 0, ny = 0;
+  try {
+    const a = walk();
+    Y.validate([a]);
+    const m = Y.motion(a);
+    const dist = Math.abs(m.path);
+    ny = Math.max(-1, Math.min(1, dist / joyRange)) * (a.direction === 'backward' ? 1 : -1);
+    nx = Math.max(-1, Math.min(1, (a.curvature || 0) / 0.65));
+  } catch { /* fallback center */ }
+  const kx = cx + nx * (r - 12);
+  const ky = cy + ny * (r - 12);
+  ctx.strokeStyle = 'rgba(251,191,36,0.75)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(cx, cy);
+  ctx.quadraticCurveTo(cx, (cy + ky) * 0.5, kx, ky);
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(56,189,248,0.25)';
+  ctx.beginPath();
+  ctx.arc(kx, ky, 15, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#38bdf8';
+  ctx.beginPath();
+  ctx.arc(kx, ky, 9, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#f0f9ff';
+  ctx.beginPath();
+  ctx.arc(kx, ky, 3.5, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawGimbalPad(b) {
+  const c = $('gimbalPad');
+  if (!c) return;
+  const ctx = c.getContext('2d');
+  const w = c.width, h = c.height, cx = w / 2, cy = h / 2;
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = '#060a10';
+  ctx.fillRect(0, 0, w, h);
+  ctx.strokeStyle = 'rgba(148,163,184,0.22)';
+  ctx.lineWidth = 1.4;
+  ctx.strokeRect(10, 10, w - 20, h - 20);
+  ctx.beginPath();
+  ctx.moveTo(10, cy);
+  ctx.lineTo(w - 10, cy);
+  ctx.moveTo(cx, 10);
+  ctx.lineTo(cx, h - 10);
+  ctx.stroke();
+  const inYaw = Number.isFinite($('yaw').valueAsNumber) ? $('yaw').valueAsNumber : b.yaw;
+  const inEl = Number.isFinite($('el').valueAsNumber) ? $('el').valueAsNumber : b.el;
+  const normYaw = ((inYaw + 180) % 360 + 360) % 360 - 180;
+  const px = cx + (Math.max(-180, Math.min(180, normYaw)) / 180) * (w / 2 - 16);
+  const py = cy - (Math.max(-45, Math.min(45, inEl)) / 45) * (h / 2 - 16);
+  ctx.strokeStyle = 'rgba(56,189,248,0.5)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(cx, cy);
+  ctx.lineTo(px, py);
+  ctx.stroke();
+  ctx.fillStyle = '#38bdf8';
+  ctx.beginPath();
+  ctx.arc(px, py, 7, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#f0f9ff';
+  ctx.beginPath();
+  ctx.arc(px, py, 2.8, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function syncJoystickConsole(b, s, goal) {
+  const dir = $('rotation').value;
+  const deg = Math.max(0, Math.min(360, Number.isFinite($('degrees').valueAsNumber) ? $('degrees').valueAsNumber : 0));
+  if ($('ledTurnDir')) $('ledTurnDir').textContent = dir === 'right' ? 'R 右转' : 'L 左转';
+  if ($('ledTurnAng')) $('ledTurnAng').textContent = f(deg, 1) + '°';
+  if ($('ledTurnTime')) $('ledTurnTime').textContent = f(deg / 1.44, 1) + ' s';
+  const hdgDelta = Y.delta(goal.h - s.h);
+  if ($('ledTurnTgt')) $('ledTurnTgt').textContent = (hdgDelta >= 0 ? 'R ' : 'L ') + f(Math.abs(hdgDelta), 1) + '°';
+  try {
+    const a = walk();
+    Y.validate([a]);
+    const m = Y.motion(a);
+    if ($('ledWalkDir')) $('ledWalkDir').textContent = a.direction === 'backward' ? 'REV 后退' : 'FWD 前进';
+    if ($('ledWalkDist')) $('ledWalkDist').textContent = f(Math.abs(m.path), 2) + ' m';
+    if ($('ledWalkCurv')) $('ledWalkCurv').textContent = a.curvature ? 'R ' + f(Math.abs(1 / a.curvature), 1) + 'm' : '直行';
+    if ($('ledWalkTime')) $('ledWalkTime').textContent = f(m.seconds, 1) + ' s';
+  } catch {
+    if ($('ledWalkDist')) $('ledWalkDist').textContent = '无效';
+  }
+  if ($('joyLoopBtn')) $('joyLoopBtn').setAttribute('aria-pressed', String($('loop').value === '1'));
+  for (const btn of modal.querySelectorAll('[data-joy-range]')) {
+    btn.setAttribute('aria-pressed', String(Number(btn.dataset.joyRange) === joyRange));
+  }
+  drawTurnDial(s, goal);
+  drawDriveStick();
+  drawGimbalPad(b);
+}
+
+if ($('driveUiSwitch')) {
+  for (const btn of $('driveUiSwitch').querySelectorAll('button[data-drive-ui]')) {
+    btn.addEventListener('click', () => setDriveUiMode(btn.dataset.driveUi));
+  }
+}
+for (const btn of modal.querySelectorAll('[data-jog-deg]')) {
+  btn.addEventListener('click', () => {
+    const cur = Number.isFinite($('degrees').valueAsNumber) ? $('degrees').valueAsNumber : 0;
+    const next = Math.max(0, Math.min(360, Math.round((cur + Number(btn.dataset.jogDeg)) * 10) / 10));
+    $('degrees').value = String(next);
+    activeInputKind = 'turn';
+    if (modal.open && engine && q && p) draw();
+  });
+}
+if ($('turnFlip')) {
+  $('turnFlip').onclick = () => {
+    $('rotation').value = $('rotation').value === 'right' ? 'left' : 'right';
+    activeInputKind = 'turn';
+    if (modal.open && engine && q && p) draw();
+  };
+}
+for (const btn of modal.querySelectorAll('[data-joy-range]')) {
+  btn.addEventListener('click', () => {
+    joyRange = Number(btn.dataset.joyRange) || 5;
+    if (modal.open && engine && q && p) draw();
+  });
+}
+if ($('joyLoopBtn')) {
+  $('joyLoopBtn').onclick = () => {
+    $('loop').value = $('loop').value === '1' ? '0' : '1';
+    activeInputKind = 'walk';
+    estimate();
+  };
+}
+if ($('joyCenter')) {
+  $('joyCenter').onclick = () => {
+    $('direction').value = 'forward';
+    $('curvature').value = '0';
+    $('distance').value = '1';
+    $('duration').value = '0';
+    activeInputKind = 'walk';
+    estimate();
+  };
+}
+
+(() => {
+  const dial = $('turnDial');
+  if (dial) {
+    let dragging = false;
+    const updateDial = (e) => {
+      if (!q || !p) return;
+      const rect = dial.getBoundingClientRect();
+      const dx = e.clientX - (rect.left + rect.width / 2);
+      const dy = e.clientY - (rect.top + rect.height / 2);
+      if (Math.hypot(dx, dy) < 8) return;
+      const restricted = remote && (!p.done || playing) && !readonly;
+      const s = restricted ? Y.observe(q, points[index]) : points[index];
+      const pointerH = normDeg((Math.atan2(dy, dx) * 180) / Math.PI + 90);
+      const delta = Y.delta(pointerH - s.h);
+      $('rotation').value = delta >= 0 ? 'right' : 'left';
+      const step = e.shiftKey ? 0.1 : 0.5;
+      $('degrees').value = String(Math.min(180, Math.round(Math.abs(delta) / step) * step));
+      activeInputKind = 'turn';
+      draw();
+    };
+    dial.addEventListener('pointerdown', (e) => {
+      if ($('turnDialBox')?.classList.contains('is-locked')) return;
+      dragging = true;
+      dial.setPointerCapture(e.pointerId);
+      updateDial(e);
+    });
+    dial.addEventListener('pointermove', (e) => {
+      if (dragging) updateDial(e);
+    });
+    const endDial = () => { dragging = false; };
+    dial.addEventListener('pointerup', endDial);
+    dial.addEventListener('pointercancel', endDial);
+  }
+  const stick = $('driveStick');
+  if (stick) {
+    let dragging = false;
+    const updateStick = (e) => {
+      const rect = stick.getBoundingClientRect();
+      const r = rect.width * 0.42 - 10;
+      let nx = (e.clientX - (rect.left + rect.width / 2)) / Math.max(1, r);
+      let ny = (e.clientY - (rect.top + rect.height / 2)) / Math.max(1, r);
+      const mag = Math.hypot(nx, ny);
+      if (mag > 1) { nx /= mag; ny /= mag; }
+      if (Math.abs(nx) < 0.14) nx = 0;
+      const dist = Math.max(0.1, Math.min(joyRange, Math.round(Math.abs(ny) * joyRange * 20) / 20));
+      const curv = nx === 0 ? 0 : Math.round(nx * 0.65 * 100) / 100;
+      $('direction').value = ny > 0.05 ? 'backward' : 'forward';
+      $('distance').value = String(dist);
+      $('duration').value = '0';
+      $('curvature').value = String(curv);
+      activeInputKind = 'walk';
+      estimate();
+    };
+    stick.addEventListener('pointerdown', (e) => {
+      if ($('driveStickBox')?.classList.contains('is-locked')) return;
+      dragging = true;
+      stick.setPointerCapture(e.pointerId);
+      updateStick(e);
+    });
+    stick.addEventListener('pointermove', (e) => {
+      if (dragging) updateStick(e);
+    });
+    const endStick = () => { dragging = false; };
+    stick.addEventListener('pointerup', endStick);
+    stick.addEventListener('pointercancel', endStick);
+  }
+  const gpad = $('gimbalPad');
+  if (gpad) {
+    let dragging = false;
+    const updatePad = (e) => {
+      const rect = gpad.getBoundingClientRect();
+      const nx = Math.max(-1, Math.min(1, (e.clientX - (rect.left + rect.width / 2)) / (rect.width / 2 - 8)));
+      const ny = Math.max(-1, Math.min(1, (e.clientY - (rect.top + rect.height / 2)) / (rect.height / 2 - 8)));
+      $('yaw').value = String(Math.round(nx * 180));
+      $('el').value = String(Math.round(-ny * 45));
+      if (modal.open && engine && q && p) draw();
+    };
+    gpad.addEventListener('pointerdown', (e) => {
+      if ($('gimbalPadBox')?.classList.contains('is-locked')) return;
+      dragging = true;
+      gpad.setPointerCapture(e.pointerId);
+      updatePad(e);
+    });
+    gpad.addEventListener('pointermove', (e) => {
+      if (dragging) updatePad(e);
+    });
+    const endPad = () => { dragging = false; };
+    gpad.addEventListener('pointerup', endPad);
+    gpad.addEventListener('pointercancel', endPad);
+    gpad.addEventListener('dblclick', () => {
+      if ($('gimbalPadBox')?.classList.contains('is-locked')) return;
+      $('yaw').value = '0';
+      $('el').value = '0';
+      if (modal.open && engine && q && p) draw();
+    });
+  }
+})();
 $('apply').onclick = () => {
   const t = { ...q, custom: true };
   delete t.stations;
@@ -27337,7 +28511,9 @@ window.addEventListener('trainchange', () => {
   }
   lastTrainView = nextView;
 });
-new ResizeObserver(draw).observe($('stage'));
+const ro = new ResizeObserver(draw);
+ro.observe($('stage'));
+ro.observe($('map'));
 window.openYutu = open;
 window.roverPractice = {
   difficulty: (level) => roverLevels[previousRover(level === 'remote')?.q.rough],
@@ -27401,6 +28577,7 @@ window.TrainRover = {
     draw();
   },
   leave: leaveRover,
+  reveal: revealRoverElement,
 };
 
 })();
@@ -27775,6 +28952,9 @@ body[data-train-view=cinema] #orbitLab .ol-shell #ol-cinema-exit,
 #orbitLab .ol-shell .ol-fold b{white-space:nowrap}
 #orbitLab .ol-shell .ol-step-title select{flex:none;width:auto;max-width:135px}
 #orbitLab .ol-shell .ol-timing{font-size:12px;line-height:1.55;color:var(--ol-muted)}
+#orbitLab .ol-shell details.ol-inline-help{margin:0;padding:0;border:none}
+#orbitLab .ol-shell details.ol-inline-help>summary{display:inline-flex;align-items:center;gap:4px;padding:1px 6px;margin:0;font-size:11px;font-weight:500;color:var(--ol-muted);background:var(--ol-surface-2);border:1px solid var(--ol-edge);border-radius:999px}
+#orbitLab .ol-shell details.ol-inline-help[open]>summary{margin-bottom:4px;color:var(--ol-accent)}
 #orbitLab .ol-shell .ol-step-head{flex-wrap:wrap}
 #orbitLab .ol-shell .ol-step-title{flex-basis:142px}
 #orbitLab .ol-shell .ol-status-box:empty,#orbitLab #ol-empty-guide:not([hidden])~#ol-composer{display:none}
@@ -30125,7 +31305,14 @@ const OrbitLab = (() => {
       };
       if (timing[key]) {
         const next = cmd.op === 'burn' ? '' : '这一步不点火，要点火请把下一步设为“' + opLabel('burn') + '”。';
-        body.append(el('small', { className: 'ol-timing', text: timing[key] + next }));
+        body.append(
+          el(
+            'details',
+            { className: 'ol-inline-help' },
+            el('summary', { text: '时机说明' }),
+            el('small', { className: 'ol-timing', text: timing[key] + next }),
+          ),
+        );
       }
       if (cmd.op === 'advance' && cmd.event) {
         body.append(
@@ -30314,6 +31501,9 @@ const OrbitLab = (() => {
 
     $('primary-actions').classList.toggle('is-l2', isL2);
     text('step', isL2 ? '提交完整方案' : '执行一步');
+    $('step').title = isL2 ? '一次性提交完整方案并结算' : '仅执行首条待执行指令，消耗与扰动不可撤销';
+    $('branch').title = '点击历史节点可回看当时画面；分支练习会自动保留原历程存档。';
+    $('guide-example').title = '载入教学基准方案（独立练习中将记为参考答案，不影响当次得分）';
     $('automatic').hidden = state.done;
     $('next').hidden = !state.done || index + 1 >= q.count;
     $('l3-extras').hidden = isL2 || replay || (!state.done && !hasPlan);
@@ -36582,6 +37772,8 @@ const OrbitLab = (() => {
       lunarHpOk: false,
       asteroidAltOk: false,
       simStatus: 'planning',
+      hintText: '',
+      hintWarn: false,
       sc: null,
       res: null,
       burns: [],
@@ -36589,6 +37781,10 @@ const OrbitLab = (() => {
     };
 
     const st = task.bridge;
+    if (task.kind === 'l1') {
+      l1.hintText = (document.getElementById('teachingHintText')?.textContent || '').trim();
+      l1.hintWarn = document.getElementById('teachingHintBox')?.dataset?.warn === 'true';
+    }
     if (task.kind === 'l1' && st) {
       const sc = st.scenario || {};
       const r = st.simResult || {};
@@ -36632,6 +37828,11 @@ const OrbitLab = (() => {
       done: false,
       previewPass: false,
       msg: '',
+      msgTone: 'info',
+      disturbVisible: false,
+      disturbText: '',
+      planErrorVisible: false,
+      planErrorText: '',
       report: '',
       goal: '',
       stateText: '',
@@ -36640,7 +37841,21 @@ const OrbitLab = (() => {
       lab.planCount = document.querySelectorAll('#ol-cards .ol-step-card').length;
       lab.hasPlan = lab.planCount > 0;
       lab.executed = document.querySelectorAll('#ol-log button.done').length;
-      lab.msg = (document.getElementById('ol-msg')?.textContent || '').trim();
+      const msgEl = document.getElementById('ol-msg');
+      lab.msg = (msgEl?.textContent || '').trim();
+      lab.msgTone = msgEl?.classList.contains('is-err')
+        ? 'err'
+        : msgEl?.classList.contains('is-ok')
+          ? 'ok'
+          : msgEl?.classList.contains('is-warn')
+            ? 'warn'
+            : 'info';
+      const disturbEl = document.getElementById('ol-disturb');
+      lab.disturbVisible = Boolean(disturbEl && !disturbEl.hidden);
+      lab.disturbText = (disturbEl?.textContent || '').replace(/\s+/g, ' ').trim();
+      const planErrEl = document.getElementById('ol-plan-error');
+      lab.planErrorVisible = Boolean(planErrEl && !planErrEl.hidden);
+      lab.planErrorText = (planErrEl?.textContent || '').trim();
       lab.report = (document.getElementById('ol-report')?.textContent || '').trim();
       lab.goal = (document.getElementById('ol-goal')?.textContent || '').trim();
       lab.stateText = (document.getElementById('ol-state')?.textContent || '').trim();
@@ -36661,6 +37876,13 @@ const OrbitLab = (() => {
       cmdCount: 0,
       photoCount: 0,
       passed: false,
+      lockVisible: false,
+      lockText: '',
+      lockActionLabel: '',
+      flowTip: '',
+      flowSteps: [],
+      photoDiagFailed: false,
+      photoDiagSummary: '',
     };
     if (task.kind === 'rover') {
       rover.errText = (document.getElementById('yerror')?.textContent || '').trim();
@@ -36670,7 +37892,7 @@ const OrbitLab = (() => {
       rover.lowBattery = Boolean(document.getElementById('ysun')?.classList.contains('low'));
       const batchEl = document.getElementById('ybatch');
       rover.queueLen = batchEl && !batchEl.hidden ? Math.max(1, (document.getElementById('yqueue')?.textContent || '').split('→').length) : 0;
-      const errParts = rover.errText.split(/朝向偏差/);
+      const errParts = rover.errText.split(/朝向偏差|车头偏差/);
       rover.posOk = Boolean(errParts[0] && errParts[0].includes('✓'));
       rover.headOk = Boolean(errParts[1] && errParts[1].includes('✓'));
       const timeText = document.getElementById('ytime')?.textContent || '';
@@ -36678,6 +37900,26 @@ const OrbitLab = (() => {
       rover.cmdCount = mCmd ? Number(mCmd[1]) : 0;
       rover.photoCount = document.querySelectorAll('#yphotos a').length;
       rover.passed = /完成|通过|成功|达标/.test(rover.msgText) && !/未通过|失败|放弃|超限|撞|陷/.test(rover.msgText);
+      const lockEl = document.getElementById('ylockBanner');
+      rover.lockVisible = Boolean(lockEl && !lockEl.hidden);
+      rover.lockText = (document.getElementById('ylockText')?.textContent || '').trim();
+      rover.lockActionLabel = (document.getElementById('ylockAction')?.textContent || '').trim();
+      rover.flowTip = (document.getElementById('yflowTip')?.textContent || '').trim();
+      rover.flowSteps = Array.from(document.querySelectorAll('#yflowSteps .yflow-step')).map((btn) => ({
+        title: (btn.querySelector('b')?.textContent || '').trim(),
+        status: (btn.querySelector('span')?.textContent || '').trim(),
+        state: btn.dataset?.state || 'todo',
+        jump: btn.dataset?.jump || '',
+      }));
+      const diagEl = document.getElementById('yphotoDiag');
+      rover.photoDiagFailed = Boolean(diagEl && !diagEl.hidden && diagEl.dataset?.ok === '0');
+      rover.photoDiagSummary = [
+        document.getElementById('ydiagHead')?.textContent,
+        document.getElementById('ydiagAction')?.textContent,
+      ]
+        .map((s) => (s || '').trim())
+        .filter(Boolean)
+        .join(' · ');
     }
 
     return { task, actions, l1, lab, rover };
@@ -36764,6 +38006,131 @@ const OrbitLab = (() => {
     }
 
     return { tone: 'info', text: '按步骤观察并操作相应控件。' };
+  }
+
+  function buildUnifiedBanner(ctx, course, stepIdx, steps) {
+    const { task, l1, lab, rover } = ctx;
+    const defaultPill = task.mode === 'independent' ? '独立' : '步骤 ' + (stepIdx + 1) + '/' + steps.length;
+
+    if (task.kind === 'lab') {
+      if (lab.planErrorVisible && lab.planErrorText) {
+        return {
+          tone: 'err',
+          pill: '指令有误',
+          text: lab.planErrorText.split('\n')[0].replace(/^•\s*/, ''),
+          fullText: lab.planErrorText,
+        };
+      }
+      if (lab.disturbVisible && lab.disturbText) {
+        return {
+          tone: 'warn',
+          pill: '条件变化',
+          text: lab.disturbText,
+          fullText: lab.disturbText,
+        };
+      }
+      if (lab.done) {
+        const ok = /任务达标/.test(lab.msg);
+        return {
+          tone: ok ? 'ok' : 'warn',
+          pill: ok ? '已达标' : '已结算',
+          text: lab.msg || '当前场景已结算，可查看执行明细或切换下一场景。',
+        };
+      }
+      if (lab.msg) {
+        const pill =
+          lab.msgTone === 'ok'
+            ? '预演达标'
+            : lab.msgTone === 'err'
+              ? '执行异常'
+              : lab.msgTone === 'warn'
+                ? '需关注'
+                : defaultPill;
+        return {
+          tone: lab.msgTone,
+          pill,
+          text: lab.msg,
+        };
+      }
+      if (!lab.hasPlan && lab.executed === 0) {
+        return {
+          tone: 'info',
+          pill: '待编排',
+          text:
+            task.level === 'L2'
+              ? '尚未编排计划：可用下方示例走一遍，或添加首条指令。'
+              : 'L3 分步执行：可先用示例预演，或添加第一步机动。',
+        };
+      }
+      const fallback = buildLiveStatus(ctx);
+      return { tone: fallback.tone, pill: defaultPill, text: fallback.text };
+    }
+
+    if (task.kind === 'l1') {
+      if (l1.hintText) {
+        const stripped = l1.hintText.replace(/^目标\s*[^。]+。\s*/, '').trim() || l1.hintText;
+        const tone = l1.res?.passed ? 'ok' : l1.hintWarn || l1.res?.fuelFailure || l1.res?.crashed ? 'warn' : 'info';
+        const pill = l1.res?.passed ? '预计达标' : tone === 'warn' ? '需调整' : defaultPill;
+        return {
+          tone,
+          pill,
+          text: stripped,
+          fullText: l1.hintText,
+        };
+      }
+      const fallback = buildLiveStatus(ctx);
+      return { tone: fallback.tone, pill: defaultPill, text: fallback.text };
+    }
+
+    if (task.kind === 'rover') {
+      if (rover.lockVisible && rover.lockText) {
+        return {
+          tone: 'warn',
+          pill: '操作锁定',
+          text: rover.lockText,
+          quickAction: rover.lockActionLabel
+            ? {
+                label: rover.lockActionLabel,
+                onClick: () => document.getElementById('ylockAction')?.click(),
+              }
+            : null,
+        };
+      }
+      if (rover.photoDiagFailed && rover.photoDiagSummary) {
+        return {
+          tone: 'err',
+          pill: '拍照未过',
+          text: rover.photoDiagSummary,
+        };
+      }
+      if (rover.passed) {
+        return {
+          tone: 'ok',
+          pill: '已达标',
+          text: '本次巡视任务已达标！可复盘真实轨迹或切换挑战。',
+        };
+      }
+      if (rover.lowBattery) {
+        return {
+          tone: 'warn',
+          pill: '低电量',
+          text: '当前电量偏低，建议先查看「日照与能源」并停车充电。',
+        };
+      }
+      if (rover.flowTip) {
+        const activeFlow = rover.flowSteps.find((s) => s.state === 'active');
+        return {
+          tone: rover.posOk && rover.headOk ? 'ok' : 'info',
+          pill: activeFlow ? activeFlow.title : defaultPill,
+          text: rover.flowTip,
+        };
+      }
+      const fallback = buildLiveStatus(ctx);
+      return { tone: fallback.tone, pill: defaultPill, text: fallback.text };
+    }
+
+    const fallback = buildLiveStatus(ctx);
+    return { tone: fallback.tone, pill: defaultPill, text: fallback.text };
   }
 
   /* 严格遵循不直接给参考答案、受限遥操作不给真值的动态调整建议 */
@@ -36955,8 +38322,7 @@ const OrbitLab = (() => {
     lastView: '',
     lastMode: '',
     stepIdx: 0,
-    expanded: true,
-    skipped: false,
+    activeTab: '',
     hintShown: false,
     activeTerm: '',
     showAllTerms: false,
@@ -36968,6 +38334,16 @@ const OrbitLab = (() => {
     tagEl: null,
     bridgeBound: false,
   };
+
+  function markUnifiedHost(kind) {
+    if (document.body) document.body.dataset.unifiedCoach = '1';
+    const labEl = document.getElementById('orbitLab');
+    if (labEl) labEl.dataset.unifiedCoach = '1';
+    const ce3El = document.getElementById('ce3');
+    if (ce3El) ce3El.dataset.unifiedCoach = '1';
+    if (kind === 'lab' && labEl) labEl.dataset.unifiedCoach = '1';
+    if (kind === 'rover' && ce3El) ce3El.dataset.unifiedCoach = '1';
+  }
 
   function ensureElements() {
     if (!state.hostEl) {
@@ -36989,6 +38365,7 @@ const OrbitLab = (() => {
 
   function mountHost(kind) {
     ensureElements();
+    markUnifiedHost(kind);
     let container = null;
     if (kind === 'rover') {
       container = document.querySelector('#ce3 .panel');
@@ -37004,6 +38381,7 @@ const OrbitLab = (() => {
     if (overlayParent && state.tagEl.parentElement !== overlayParent) {
       overlayParent.appendChild(state.tagEl);
     }
+    observeSourceNodes();
   }
 
   function clearHighlight() {
@@ -37014,7 +38392,7 @@ const OrbitLab = (() => {
     if (state.tagEl) state.tagEl.hidden = true;
   }
 
-  function findStepTarget(stepObj, kind) {
+  function findStepTarget(stepObj, kind, revealHidden) {
     if (!stepObj || !Array.isArray(stepObj.selectors)) return null;
     const root = getActiveRoot(kind);
     for (const sel of stepObj.selectors) {
@@ -37025,6 +38403,20 @@ const OrbitLab = (() => {
         found = null;
       }
       if (found && isVisible(found)) return found;
+    }
+    if (revealHidden && kind === 'rover' && window.TrainRover?.reveal) {
+      for (const sel of stepObj.selectors) {
+        let found = null;
+        try {
+          found = root.querySelector(sel);
+        } catch {
+          found = null;
+        }
+        if (found) {
+          window.TrainRover.reveal(found);
+          if (isVisible(found)) return found;
+        }
+      }
     }
     return null;
   }
@@ -37055,7 +38447,7 @@ const OrbitLab = (() => {
   function applyHighlight(stepObj, kind, scrollIntoView) {
     clearHighlight();
     if (!stepObj) return;
-    const target = findStepTarget(stepObj, kind);
+    const target = findStepTarget(stepObj, kind, Boolean(scrollIntoView));
     if (!target) return;
     state.focusedEl = target;
     target.classList.add('tc-target-focus');
@@ -37084,19 +38476,12 @@ const OrbitLab = (() => {
     state.lastView = task.view;
     state.lastMode = task.mode;
     state.stepIdx = Math.max(0, window.Train?.current?.()?.step || 0);
-    state.skipped = false;
+    state.activeTab = '';
     state.hintShown = false;
     state.activeTerm = '';
     state.showAllTerms = false;
     state.actions = {};
     state.renderSig = '';
-
-    /* 独立练习默认只按需展示；专业/沉浸视图不遮挡；首课 lesson 默认伴随条避免与专属引导打架 */
-    if (task.mode === 'independent' || task.view === 'pro' || task.view === 'cinema' || task.id === 'lesson') {
-      state.expanded = false;
-    } else {
-      state.expanded = true;
-    }
 
     if (task.id === 'lesson' && task.bridge) {
       const stage = task.bridge.lessonStage || 1;
@@ -37113,8 +38498,9 @@ const OrbitLab = (() => {
     if (window.Train && typeof window.Train.start === 'function') {
       window.Train.start(targetId, targetLevel, targetDiff, 'independent');
     } else {
-      state.expanded = false;
+      state.activeTab = '';
       state.hintShown = false;
+      state.renderSig = '';
       scheduleSync();
     }
   }
@@ -37123,14 +38509,15 @@ const OrbitLab = (() => {
     if (window.Train && typeof window.Train.start === 'function') {
       window.Train.start(task.id, task.level, task.difficulty || 'easy', 'guided');
     } else {
-      state.expanded = true;
-      state.skipped = false;
+      state.activeTab = 'steps';
+      state.renderSig = '';
       scheduleSync();
     }
   }
 
   function requestHint() {
     state.hintShown = true;
+    state.activeTab = 'hint';
     try {
       window.Train?.help?.('hint');
     } catch {
@@ -37228,9 +38615,7 @@ const OrbitLab = (() => {
       state.lastView = task.view;
       state.lastMode = task.mode;
       if (task.view === 'pro' || task.mode === 'independent') {
-        state.expanded = false;
-      } else if (task.view === 'guided' && task.mode === 'guided' && !state.skipped && task.id !== 'lesson') {
-        state.expanded = true;
+        state.activeTab = '';
       }
       state.renderSig = '';
     }
@@ -37257,23 +38642,26 @@ const OrbitLab = (() => {
       }
     });
     const curStep = steps[state.stepIdx];
-    const live = buildLiveStatus(ctx);
-    const hintText = state.hintShown ? buildAdaptiveHint(ctx) : '';
+    const banner = buildUnifiedBanner(ctx, course, state.stepIdx, steps);
+    const hintText = state.activeTab === 'hint' || state.hintShown ? buildAdaptiveHint(ctx) : '';
+    const roverStepsSig = ctx.rover.flowSteps.map((s) => s.state + ':' + s.status).join(',');
 
     const sig = [
       task.key,
       task.mode,
       task.view,
       task.kind,
-      state.expanded ? '1' : '0',
-      state.skipped ? '1' : '0',
+      state.activeTab,
       state.stepIdx,
       checks.map((b) => (b ? '1' : '0')).join(''),
-      live.tone,
-      live.text,
-      state.hintShown ? hintText : '',
+      banner.tone,
+      banner.pill,
+      banner.text,
+      banner.quickAction?.label || '',
+      state.activeTab === 'hint' ? hintText : '',
       state.activeTerm,
       state.showAllTerms ? '1' : '0',
+      roverStepsSig,
     ].join('|');
 
     if (sig === state.renderSig) {
@@ -37284,138 +38672,282 @@ const OrbitLab = (() => {
 
     state.hostEl.replaceChildren();
 
-    /* 收起态（独立练习按需栏 / 专业视图不遮挡 / 首课伴随条 / 跳过后） */
-    if (!state.expanded) {
-      clearHighlight();
-      const isInd = task.mode === 'independent';
-      const isLesson = task.id === 'lesson';
-      const barTitle = isLesson
-        ? '首课伴随辅助（与上方专属引导同步）'
-        : isInd
-          ? '独立练习 · ' + course.subject
-          : state.skipped
-            ? '已跳过教学引导 · ' + course.subject
-            : '教学引导 · ' + course.subject;
+    const isInd = task.mode === 'independent';
+    const toggleTab = (tab) => {
+      if (state.activeTab === tab) {
+        state.activeTab = '';
+      } else if (tab === 'hint') {
+        requestHint();
+        return;
+      } else {
+        state.activeTab = tab;
+      }
+      state.renderSig = '';
+      scheduleSync(tab === 'steps');
+    };
 
-      const bar = el(
+    /* 统一 1–2 行紧凑提示与诊断条 */
+    const dock = el(
+      'div',
+      {
+        className: 'tc-dock',
+        dataset: { tone: banner.tone, open: state.activeTab ? 'true' : 'false' },
+      },
+      el(
         'div',
-        { className: 'tc-bar' },
+        { className: 'tc-dock-main' },
         el(
           'div',
-          { className: 'tc-bar-info' },
-          el('span', { className: 'tc-dot-live', 'aria-hidden': 'true' }),
-          el('span', { className: 'tc-bar-title', text: barTitle }),
-          isInd ? null : el('span', {
-            className: 'tc-bar-meta',
-            text: state.stepIdx + 1 + '/' + steps.length,
+          { className: 'tc-dock-lead' },
+          el('span', { className: 'tc-dock-pill', text: banner.pill }),
+          el('span', {
+            className: 'tc-dock-msg',
+            text: banner.text,
+            title: banner.fullText || banner.text,
           })
         ),
         el(
           'div',
-          { className: 'tc-bar-actions' },
-          el('button', {
-            type: 'button',
-            className: 'tc-btn tc-btn-primary tc-btn-sm',
-            text: isInd ? '按需提示' : isLesson ? '步骤与术语' : '展开引导',
-            onClick: () => {
-              state.expanded = true;
-              state.skipped = false;
-              state.renderSig = '';
-              scheduleSync();
-            },
-          }),
-          el('button', {
-            type: 'button',
-            className: 'tc-btn tc-btn-hint tc-btn-sm',
-            text: '调整建议',
-            title: isInd ? '按需查看调整方向（会记录本次辅助使用）' : '查看针对当前偏差的试调方向',
-            onClick: () => {
-              state.expanded = true;
-              state.skipped = false;
-              requestHint();
-            },
-          }),
-          isLesson
+          { className: 'tc-dock-actions' },
+          banner.quickAction
             ? el('button', {
                 type: 'button',
-                className: 'tc-btn tc-btn-sm',
-                text: '独立试题',
-                onClick: () => launchIndependent(task),
+                className: 'tc-btn tc-btn-primary tc-btn-sm',
+                text: banner.quickAction.label,
+                onClick: banner.quickAction.onClick,
               })
-            : null
+            : null,
+          el('button', {
+            type: 'button',
+            className: 'tc-btn tc-btn-sm tc-tab-btn',
+            'aria-expanded': state.activeTab === 'steps' ? 'true' : 'false',
+            dataset: { active: state.activeTab === 'steps' ? 'true' : 'false' },
+            text: isInd ? '要点' : '步骤',
+            title: isInd ? '展开/收起本课原理要点' : '展开/收起分步教学引导',
+            onClick: () => toggleTab('steps'),
+          }),
+          el('button', {
+            type: 'button',
+            className: 'tc-btn tc-btn-hint tc-btn-sm tc-tab-btn',
+            'aria-expanded': state.activeTab === 'hint' ? 'true' : 'false',
+            dataset: { active: state.activeTab === 'hint' ? 'true' : 'false' },
+            text: '建议',
+            title: isInd ? '按需查看调整方向（会记录本次辅助使用）' : '查看针对当前偏差的试调方向',
+            onClick: () => toggleTab('hint'),
+          }),
+          el('button', {
+            type: 'button',
+            className: 'tc-btn tc-btn-sm tc-tab-btn',
+            'aria-expanded': state.activeTab === 'terms' ? 'true' : 'false',
+            dataset: { active: state.activeTab === 'terms' ? 'true' : 'false' },
+            text: '术语',
+            title: '查看本课术语与原理入口',
+            onClick: () => toggleTab('terms'),
+          })
         )
-      );
-      state.hostEl.appendChild(bar);
+      )
+    );
+    state.hostEl.appendChild(dock);
+
+    if (!state.activeTab) {
+      clearHighlight();
       return;
     }
 
-    /* 独立练习按需展开面板：默认不剧透，原理与术语无惩罚，调整建议按需调用 Train.help('hint') */
-    if (task.mode === 'independent') {
-      clearHighlight();
-      const card = el(
-        'section',
-        { className: 'tc-card', 'aria-label': '独立练习按需辅助' },
-        el(
-          'div',
-          { className: 'tc-head' },
-          el(
-            'div',
-            { className: 'tc-head-left' },
-            el('span', {
-              className: 'tc-badge',
-              dataset: { tone: task.level === 'remote' ? 'remote' : 'normal' },
-              text: course.levelLabel,
-            }),
-            el('span', { className: 'tc-subject', text: course.subject + ' · 独立练习' })
-          ),
-          el(
-            'div',
-            { className: 'tc-head-right' },
-            el('button', {
+    const drawerHead = el(
+      'div',
+      { className: 'tc-head' },
+      el(
+        'div',
+        { className: 'tc-head-left' },
+        el('span', {
+          className: 'tc-badge',
+          dataset: { tone: task.level === 'remote' ? 'remote' : 'normal' },
+          text: course.levelLabel,
+        }),
+        el('span', {
+          className: 'tc-subject',
+          text: course.subject + (isInd ? ' · 独立练习' : ''),
+        })
+      ),
+      el(
+        'div',
+        { className: 'tc-head-right' },
+        state.activeTab === 'steps' && !isInd
+          ? el('button', {
               type: 'button',
               className: 'tc-btn tc-btn-ghost tc-btn-sm',
-              text: '收起',
+              text: '定位控件',
+              title: '突出显示并滚动到本步对应控件',
+              onClick: () => applyHighlight(curStep, task.kind, true),
+            })
+          : null,
+        el('button', {
+          type: 'button',
+          className: 'tc-btn tc-btn-ghost tc-btn-sm',
+          text: '收起 ×',
+          title: '收起引导面板 (Esc)',
+          onClick: () => {
+            state.activeTab = '';
+            clearHighlight();
+            state.renderSig = '';
+            scheduleSync();
+          },
+        })
+      )
+    );
+
+    const drawer = el('section', {
+      className: 'tc-card tc-drawer',
+      'aria-label': course.subject + ' 教学与诊断详情',
+    });
+    drawer.appendChild(drawerHead);
+
+    if (state.activeTab === 'steps') {
+      const roverJumpGrid =
+        task.kind === 'rover' && ctx.rover.flowSteps.length
+          ? el(
+              'div',
+              { className: 'tc-rover-jumps', role: 'navigation', 'aria-label': '巡视流程跳转' },
+              ...ctx.rover.flowSteps.map((s) =>
+                el(
+                  'button',
+                  {
+                    type: 'button',
+                    className: 'tc-rover-chip',
+                    dataset: { state: s.state },
+                    onClick: () => {
+                      const rawTarget = s.jump ? document.getElementById(s.jump) : null;
+                      const target = window.TrainRover?.reveal ? window.TrainRover.reveal(rawTarget || s.jump) : rawTarget;
+                      if (target) {
+                        target.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                        target.classList.add('tc-highlight');
+                        setTimeout(() => target.classList.remove('tc-highlight'), 1400);
+                      }
+                    },
+                  },
+                  el('b', { text: s.title }),
+                  el('span', { text: s.status })
+                )
+              )
+            )
+          : null;
+
+      if (isInd) {
+        clearHighlight();
+        drawer.appendChild(
+          el(
+            'div',
+            { className: 'tc-body' },
+            roverJumpGrid,
+            el(
+              'ul',
+              { className: 'tc-ind-list' },
+              ...steps.map((s) => el('li', { text: s.title + '：' + s.why }))
+            )
+          )
+        );
+        drawer.appendChild(
+          el(
+            'div',
+            { className: 'tc-foot' },
+            el(
+              'div',
+              { className: 'tc-foot-group' },
+              el('button', {
+                type: 'button',
+                className: 'tc-btn tc-btn-hint tc-btn-sm',
+                text: '获取调整建议',
+                title: '点击后将记录辅助使用，不会直接给答案',
+                onClick: () => requestHint(),
+              })
+            ),
+            el(
+              'div',
+              { className: 'tc-foot-group' },
+              el('button', {
+                type: 'button',
+                className: 'tc-btn tc-btn-sm',
+                text: '切回分步引导',
+                onClick: () => launchGuided(task),
+              })
+            )
+          )
+        );
+        state.hostEl.appendChild(drawer);
+        return;
+      }
+
+      const stepDone = checks[state.stepIdx];
+      const isFirst = state.stepIdx === 0;
+      const isLast = state.stepIdx === steps.length - 1;
+
+      drawer.appendChild(
+        el(
+          'div',
+          { className: 'tc-stepper', role: 'tablist', 'aria-label': '教学步骤' },
+          ...steps.map((s, idx) =>
+            el('button', {
+              type: 'button',
+              role: 'tab',
+              className: 'tc-step-pill',
+              'aria-selected': idx === state.stepIdx ? 'true' : 'false',
+              title: '第 ' + (idx + 1) + ' 步：' + s.title,
+              dataset: {
+                state: checks[idx] ? 'done' : idx === state.stepIdx ? 'active' : 'pending',
+                active: idx === state.stepIdx ? 'true' : 'false',
+              },
+              text: checks[idx] ? '✓' + (idx + 1) : String(idx + 1),
               onClick: () => {
-                state.expanded = false;
+                state.stepIdx = idx;
                 state.renderSig = '';
-                scheduleSync();
+                scheduleSync(true);
               },
             })
-          )
-        ),
+          ),
+          el('span', { className: 'tc-step-count', text: '步骤 ' + (state.stepIdx + 1) + ' / ' + steps.length })
+        )
+      );
+      drawer.appendChild(
         el(
           'div',
           { className: 'tc-body' },
-          el('div', { className: 'tc-live', dataset: { tone: live.tone }, text: live.text }),
+          roverJumpGrid,
           el(
-            'ul',
-            { className: 'tc-ind-list' },
-            ...steps.map((s) => el('li', { text: s.title + '：' + s.why }))
+            'div',
+            { className: 'tc-step-header' },
+            el('h4', { className: 'tc-step-title', text: curStep.title }),
+            el('span', {
+              className: 'tc-goal-chip',
+              dataset: { done: stepDone ? 'true' : 'false' },
+              text: stepDone ? '本步已达成 ✓' : '待操作',
+            })
           ),
-          state.hintShown
-            ? el(
-                'div',
-                { className: 'tc-hint-box', role: 'status' },
-                el(
-                  'div',
-                  { className: 'tc-hint-head' },
-                  el('span', { text: '具体调整建议（不直接提供参考答案）' }),
-                  el('button', {
-                    type: 'button',
-                    className: 'tc-btn tc-btn-ghost tc-btn-sm',
-                    text: '刷新建议',
-                    onClick: () => requestHint(),
-                  })
-                ),
-                el('div', { text: hintText }),
-                el('div', {
-                  className: 'tc-hint-note',
-                  text: '已记录本次辅助使用（Train.help）。达标仍保留真实成绩；下次独立无辅助达标可获「已掌握」。',
-                })
-              )
-            : null,
-          renderGlossaryBlock(course)
-        ),
+          el(
+            'div',
+            { className: 'tc-rows' },
+            el(
+              'div',
+              { className: 'tc-row', dataset: { kind: 'action' } },
+              el('span', { className: 'tc-row-tag', text: '操作' }),
+              el('p', { className: 'tc-row-text', text: curStep.action })
+            ),
+            el(
+              'div',
+              { className: 'tc-row', dataset: { kind: 'observe' } },
+              el('span', { className: 'tc-row-tag', text: '观察' }),
+              el('p', { className: 'tc-row-text', text: curStep.observe })
+            ),
+            el(
+              'div',
+              { className: 'tc-row', dataset: { kind: 'why' } },
+              el('span', { className: 'tc-row-tag', text: '原理' }),
+              el('p', { className: 'tc-row-text', text: curStep.why })
+            )
+          )
+        )
+      );
+      drawer.appendChild(
         el(
           'div',
           { className: 'tc-foot' },
@@ -37424,10 +38956,32 @@ const OrbitLab = (() => {
             { className: 'tc-foot-group' },
             el('button', {
               type: 'button',
-              className: 'tc-btn tc-btn-hint',
-              text: state.hintShown ? '更新调整建议' : '获取调整建议',
-              title: '点击后将记录辅助使用，不会直接给答案',
-              onClick: () => requestHint(),
+              className: 'tc-btn tc-btn-sm',
+              disabled: isFirst,
+              title: '上一步 (Alt+[)',
+              text: '上一步',
+              onClick: () => {
+                if (state.stepIdx > 0) {
+                  state.stepIdx -= 1;
+                  state.renderSig = '';
+                  scheduleSync(true);
+                }
+              },
+            }),
+            el('button', {
+              type: 'button',
+              className: 'tc-btn tc-btn-primary tc-btn-sm',
+              title: isLast ? '进入独立试题检验掌握程度' : '下一步 (Alt+])',
+              text: isLast ? '去做独立试题' : stepDone ? '下一步 ✓' : '下一步',
+              onClick: () => {
+                if (isLast) {
+                  launchIndependent(task);
+                } else {
+                  state.stepIdx += 1;
+                  state.renderSig = '';
+                  scheduleSync(true);
+                }
+              },
             })
           ),
           el(
@@ -37435,223 +38989,105 @@ const OrbitLab = (() => {
             { className: 'tc-foot-group' },
             el('button', {
               type: 'button',
-              className: 'tc-btn',
-              text: '切回分步引导',
-              onClick: () => launchGuided(task),
+              className: 'tc-btn tc-btn-sm',
+              text: '重新学习',
+              title: '回到第 1 步重新阅读引导（保留已执行操作与消耗）',
+              onClick: () => {
+                state.stepIdx = 0;
+                state.renderSig = '';
+                scheduleSync(true);
+              },
+            }),
+            !isLast
+              ? el('button', {
+                  type: 'button',
+                  className: 'tc-btn tc-btn-sm',
+                  text: '独立试题',
+                  title: '直接切到本科目独立练习',
+                  onClick: () => launchIndependent(task),
+                })
+              : null
+          )
+        )
+      );
+
+      state.hostEl.appendChild(drawer);
+      applyHighlight(curStep, task.kind, false);
+      return;
+    }
+
+    if (state.activeTab === 'hint') {
+      clearHighlight();
+      drawer.appendChild(
+        el(
+          'div',
+          { className: 'tc-body' },
+          banner.fullText && banner.fullText !== banner.text
+            ? el('div', { className: 'tc-live', dataset: { tone: banner.tone }, text: banner.fullText })
+            : null,
+          el(
+            'div',
+            { className: 'tc-hint-box', role: 'status' },
+            el(
+              'div',
+              { className: 'tc-hint-head' },
+              el('span', {
+                text:
+                  task.level === 'remote'
+                    ? '遥操作安全建议（不揭示真值）'
+                    : isInd
+                      ? '具体调整建议（不直接提供参考答案）'
+                      : '动态调整建议（不直接给答案）',
+              }),
+              el('button', {
+                type: 'button',
+                className: 'tc-btn tc-btn-ghost tc-btn-sm',
+                text: '刷新建议',
+                onClick: () => requestHint(),
+              })
+            ),
+            el('div', { text: hintText }),
+            isInd
+              ? el('div', {
+                  className: 'tc-hint-note',
+                  text: '已记录本次辅助使用（Train.help）。达标仍保留真实成绩；下次独立无辅助达标可获「已掌握」。',
+                })
+              : null
+          )
+        )
+      );
+      state.hostEl.appendChild(drawer);
+      return;
+    }
+
+    /* 术语与原理入口 */
+    clearHighlight();
+    drawer.appendChild(el('div', { className: 'tc-body' }, renderGlossaryBlock(course)));
+    if (task.kind === 'l1') {
+      drawer.appendChild(
+        el(
+          'div',
+          { className: 'tc-foot' },
+          el(
+            'div',
+            { className: 'tc-foot-group' },
+            el('button', {
+              type: 'button',
+              className: 'tc-btn tc-btn-sm',
+              text: '打开原理图解',
+              onClick: () => document.getElementById('btnPrinciple')?.click(),
+            }),
+            el('button', {
+              type: 'button',
+              className: 'tc-btn tc-btn-sm',
+              text: '操作指南',
+              onClick: () => document.getElementById('btnOpenGlossary')?.click(),
             })
           )
         )
       );
-      state.hostEl.appendChild(card);
-      return;
     }
-
-    /* 引导练习完整分步教学卡片 */
-    const stepDone = checks[state.stepIdx];
-    const isFirst = state.stepIdx === 0;
-    const isLast = state.stepIdx === steps.length - 1;
-
-    const card = el(
-      'section',
-      { className: 'tc-card', 'aria-label': course.subject + ' 分步教学引导' },
-      el(
-        'div',
-        { className: 'tc-head' },
-        el(
-          'div',
-          { className: 'tc-head-left' },
-          el('span', {
-            className: 'tc-badge',
-            dataset: { tone: task.level === 'remote' ? 'remote' : 'normal' },
-            text: course.levelLabel,
-          }),
-          el('span', { className: 'tc-subject', text: course.subject })
-        ),
-        el(
-          'div',
-          { className: 'tc-head-right' },
-          el('button', {
-            type: 'button',
-            className: 'tc-btn tc-btn-ghost tc-btn-sm',
-            text: '定位控件',
-            title: '突出显示并滚动到本步对应控件',
-            onClick: () => applyHighlight(curStep, task.kind, true),
-          }),
-          el('button', {
-            type: 'button',
-            className: 'tc-btn tc-btn-ghost tc-btn-sm',
-            text: '跳过',
-            title: '收起教学引导，随时可重新展开',
-            onClick: () => {
-              state.skipped = true;
-              state.expanded = false;
-              clearHighlight();
-              state.renderSig = '';
-              scheduleSync();
-            },
-          })
-        )
-      ),
-      el(
-        'div',
-        { className: 'tc-stepper', role: 'tablist', 'aria-label': '教学步骤' },
-        ...steps.map((s, idx) =>
-          el('button', {
-            type: 'button',
-            role: 'tab',
-            className: 'tc-step-pill',
-            'aria-selected': idx === state.stepIdx ? 'true' : 'false',
-            title: '第 ' + (idx + 1) + ' 步：' + s.title,
-            dataset: {
-              state: checks[idx] ? 'done' : idx === state.stepIdx ? 'active' : 'pending',
-              active: idx === state.stepIdx ? 'true' : 'false',
-            },
-            text: checks[idx] ? '✓' + (idx + 1) : String(idx + 1),
-            onClick: () => {
-              state.stepIdx = idx;
-              state.renderSig = '';
-              scheduleSync(true);
-            },
-          })
-        ),
-        el('span', { className: 'tc-step-count', text: '步骤 ' + (state.stepIdx + 1) + ' / ' + steps.length })
-      ),
-      el(
-        'div',
-        { className: 'tc-body' },
-        el(
-          'div',
-          { className: 'tc-step-header' },
-          el('h4', { className: 'tc-step-title', text: curStep.title }),
-          el('span', {
-            className: 'tc-goal-chip',
-            dataset: { done: stepDone ? 'true' : 'false' },
-            text: stepDone ? '本步已达成 ✓' : '待操作',
-          })
-        ),
-        el(
-          'div',
-          { className: 'tc-rows' },
-          el(
-            'div',
-            { className: 'tc-row', dataset: { kind: 'action' } },
-            el('span', { className: 'tc-row-tag', text: '操作' }),
-            el('p', { className: 'tc-row-text', text: curStep.action })
-          ),
-          el(
-            'div',
-            { className: 'tc-row', dataset: { kind: 'observe' } },
-            el('span', { className: 'tc-row-tag', text: '观察' }),
-            el('p', { className: 'tc-row-text', text: curStep.observe })
-          ),
-          el(
-            'div',
-            { className: 'tc-row', dataset: { kind: 'why' } },
-            el('span', { className: 'tc-row-tag', text: '原理' }),
-            el('p', { className: 'tc-row-text', text: curStep.why })
-          )
-        ),
-        el('div', { className: 'tc-live', dataset: { tone: live.tone }, text: live.text }),
-        state.hintShown
-          ? el(
-              'div',
-              { className: 'tc-hint-box', role: 'status' },
-              el(
-                'div',
-                { className: 'tc-hint-head' },
-                el('span', {
-                  text: task.level === 'remote' ? '遥操作安全建议（不揭示真值）' : '动态调整建议（不直接给答案）',
-                }),
-                el('button', {
-                  type: 'button',
-                  className: 'tc-btn tc-btn-ghost tc-btn-sm',
-                  text: '收起',
-                  onClick: () => {
-                    state.hintShown = false;
-                    state.renderSig = '';
-                    scheduleSync();
-                  },
-                })
-              ),
-              el('div', { text: hintText })
-            )
-          : null,
-        renderGlossaryBlock(course)
-      ),
-      el(
-        'div',
-        { className: 'tc-foot' },
-        el(
-          'div',
-          { className: 'tc-foot-group' },
-          el('button', {
-            type: 'button',
-            className: 'tc-btn',
-            disabled: isFirst,
-            title: '上一步 (Alt+[)',
-            text: '上一步',
-            onClick: () => {
-              if (state.stepIdx > 0) {
-                state.stepIdx -= 1;
-                state.renderSig = '';
-                scheduleSync(true);
-              }
-            },
-          }),
-          el('button', {
-            type: 'button',
-            className: 'tc-btn tc-btn-primary',
-            title: isLast ? '进入独立试题检验掌握程度' : '下一步 (Alt+])',
-            text: isLast ? '去做独立试题' : stepDone ? '下一步 ✓' : '下一步',
-            onClick: () => {
-              if (isLast) {
-                launchIndependent(task);
-              } else {
-                state.stepIdx += 1;
-                state.renderSig = '';
-                scheduleSync(true);
-              }
-            },
-          })
-        ),
-        el(
-          'div',
-          { className: 'tc-foot-group' },
-          el('button', {
-            type: 'button',
-            className: 'tc-btn tc-btn-hint',
-            text: '调整建议',
-            title: '按当前状态给出下一步试调方向与步长',
-            onClick: () => requestHint(),
-          }),
-          el('button', {
-            type: 'button',
-            className: 'tc-btn',
-            text: '重新学习',
-            title: '回到第 1 步重新阅读引导（保留已执行操作与消耗）',
-            onClick: () => {
-              state.stepIdx = 0;
-              state.hintShown = false;
-              state.skipped = false;
-              state.renderSig = '';
-              scheduleSync(true);
-            },
-          }),
-          !isLast
-            ? el('button', {
-                type: 'button',
-                className: 'tc-btn',
-                text: '独立试题',
-                title: '直接切到本科目独立练习',
-                onClick: () => launchIndependent(task),
-              })
-            : null
-        )
-      )
-    );
-
-    state.hostEl.appendChild(card);
-    applyHighlight(curStep, task.kind, false);
+    state.hostEl.appendChild(drawer);
   }
 
   let pendingScroll = false;
@@ -37733,6 +39169,40 @@ const OrbitLab = (() => {
     });
   }
 
+  const observedSources = new WeakSet();
+  let sourceObserver = null;
+  function observeSourceNodes() {
+    if (!sourceObserver) {
+      sourceObserver = new MutationObserver(() => scheduleSync());
+    }
+    const ids = [
+      'teachingHintBox',
+      'teachingHintText',
+      'ol-msg',
+      'ol-disturb',
+      'ol-plan-error',
+      'ol-empty-guide',
+      'yflowTip',
+      'yflowSteps',
+      'ylockBanner',
+      'yphotoDiag',
+      'ymsg',
+      'yerror',
+    ];
+    for (const id of ids) {
+      const node = document.getElementById(id);
+      if (!node || observedSources.has(node)) continue;
+      observedSources.add(node);
+      sourceObserver.observe(node, {
+        childList: true,
+        characterData: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['hidden', 'class', 'data-warn', 'data-empty', 'data-ok'],
+      });
+    }
+  }
+
   function bindGlobalListeners() {
     window.addEventListener('trainstart', () => initSession(true));
     window.addEventListener('trainchange', () => {
@@ -37752,14 +39222,24 @@ const OrbitLab = (() => {
       (e) => {
         const tag = document.activeElement?.tagName;
         if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-        if (e.key === 'Escape' && state.activeTerm) {
-          state.activeTerm = '';
-          state.renderSig = '';
-          e.stopPropagation();
-          scheduleSync();
-          return;
+        if (e.key === 'Escape') {
+          if (state.activeTerm) {
+            state.activeTerm = '';
+            state.renderSig = '';
+            e.stopPropagation();
+            scheduleSync();
+            return;
+          }
+          if (state.activeTab) {
+            state.activeTab = '';
+            clearHighlight();
+            state.renderSig = '';
+            e.stopPropagation();
+            scheduleSync();
+            return;
+          }
         }
-        if (!state.expanded) return;
+        if (state.activeTab !== 'steps') return;
         if (e.altKey && e.key === '[') {
           e.preventDefault();
           if (state.stepIdx > 0) {
@@ -37782,6 +39262,7 @@ const OrbitLab = (() => {
 
     const mo = new MutationObserver(() => {
       bindBridgeOnce();
+      observeSourceNodes();
       scheduleSync();
     });
     mo.observe(document.body, {
@@ -37798,9 +39279,11 @@ const OrbitLab = (() => {
         });
       }
     }
+    observeSourceNodes();
   }
 
   function boot() {
+    markUnifiedHost();
     bindBridgeOnce();
     bindGlobalListeners();
     initSession(true);

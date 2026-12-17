@@ -27,6 +27,9 @@
   --tc-ok: #22c55e;
   --tc-ok-bg: rgba(34, 197, 94, 0.12);
   --tc-ok-border: rgba(34, 197, 94, 0.30);
+  --tc-danger: #ef4444;
+  --tc-danger-bg: rgba(239, 68, 68, 0.12);
+  --tc-danger-border: rgba(239, 68, 68, 0.32);
   --tc-mono: "JetBrains Mono", "SF Mono", Menlo, Consolas, ui-monospace, monospace;
 
   position: relative;
@@ -51,13 +54,15 @@
   display: none !important;
 }
 
-/* 首页、沉浸视图与只读回放不展示，零遮挡 */
+/* 首页、沉浸视图、极简视图与只读回放不展示，零遮挡 */
 body[data-train-home="1"] .tc-root,
 body[data-train-home="1"] .tc-target-tag,
 body[data-train-view="cinema"] .tc-root,
 body[data-train-view="cinema"] .tc-target-tag,
 body.cinema .tc-root,
 body.cinema .tc-target-tag,
+body.minimal:not(.cinema) .tc-root,
+body.minimal:not(.cinema) .tc-target-tag,
 body[data-replay="true"] .tc-root,
 body[data-replay="true"] .tc-target-tag {
   display: none !important;
@@ -91,23 +96,261 @@ body[data-replay="true"] .tc-target-tag {
   --tc-ok: #15803d;
   --tc-ok-bg: rgba(22, 163, 74, 0.10);
   --tc-ok-border: rgba(21, 128, 61, 0.28);
+  --tc-danger: #dc2626;
+  --tc-danger-bg: rgba(220, 38, 38, 0.09);
+  --tc-danger-border: rgba(220, 38, 38, 0.28);
 }
 
 #ce3 .panel > .tc-root {
   order: -3;
   flex: none;
   margin: 0;
-  padding: 10px 14px;
+  padding: 5px 14px;
   border-bottom: 1px solid var(--tc-border);
-  background: var(--tc-bg);
+  background: var(--tc-surface-2);
+  position: relative;
+  z-index: 15;
+}
+
+#ce3 .panel > .tc-root .tc-dock {
+  padding: 4px 9px;
+}
+
+@media (min-width: 901px) {
+  #ce3 .panel > .tc-root .tc-drawer {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    right: 14px;
+    width: min(500px, calc(100vw - 28px));
+    max-height: 56dvh;
+    overflow-y: auto;
+    margin-top: 0;
+    z-index: 16;
+    box-shadow: 0 18px 46px rgba(0, 0, 0, 0.45);
+  }
+
+  :root[data-theme="light"] #ce3 .panel > .tc-root .tc-drawer {
+    box-shadow: 0 14px 36px rgba(9, 9, 11, 0.16);
+  }
 }
 
 #orbitLab .ol-col-right > .tc-root {
   margin-bottom: 12px;
 }
 
+#orbitLab[data-unified-coach="1"] .ol-col-right > .tc-root {
+  margin-bottom: 0;
+}
+
 #consoleBay > .tc-root {
   margin-bottom: 10px;
+}
+
+/* 统一紧凑提示与诊断条（1–2 行常驻） */
+.tc-dock {
+  padding: 6px 9px;
+  border-radius: 9px;
+  background: var(--tc-bg);
+  border: 1px solid var(--tc-border);
+  border-left: 3px solid var(--tc-accent);
+  box-shadow: var(--tc-shadow);
+}
+
+.tc-dock[data-tone="ok"] {
+  border-left-color: var(--tc-ok);
+}
+
+.tc-dock[data-tone="warn"] {
+  border-left-color: var(--tc-gold);
+}
+
+.tc-dock[data-tone="err"] {
+  border-left-color: var(--tc-danger);
+}
+
+.tc-dock-main {
+  display: flex;
+  align-items: center;
+  gap: 6px 8px;
+  flex-wrap: wrap;
+}
+
+.tc-dock-lead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1 1 170px;
+}
+
+.tc-dock-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 6px;
+  border-radius: 999px;
+  font: 700 10.5px/1.2 var(--tc-mono);
+  color: var(--tc-accent);
+  background: var(--tc-accent-bg);
+  border: 1px solid var(--tc-accent-border);
+  flex: none;
+  white-space: nowrap;
+}
+
+.tc-dock[data-tone="ok"] .tc-dock-pill {
+  color: var(--tc-ok);
+  background: var(--tc-ok-bg);
+  border-color: var(--tc-ok-border);
+}
+
+.tc-dock[data-tone="warn"] .tc-dock-pill {
+  color: var(--tc-gold);
+  background: var(--tc-gold-bg);
+  border-color: var(--tc-gold-border);
+}
+
+.tc-dock[data-tone="err"] .tc-dock-pill {
+  color: var(--tc-danger);
+  background: var(--tc-danger-bg);
+  border-color: var(--tc-danger-border);
+}
+
+.tc-dock-msg {
+  font-size: 12.5px;
+  line-height: 1.42;
+  color: var(--tc-text);
+  min-width: 0;
+  flex: 1;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.tc-dock-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  margin-left: auto;
+  flex-wrap: wrap;
+}
+
+:is(#orbitLab, #ce3, body) .tc-root button.tc-tab-btn[data-active="true"] {
+  border-color: var(--tc-accent);
+  background: var(--tc-accent-bg);
+  color: var(--tc-accent);
+}
+
+:is(#orbitLab, #ce3, body) .tc-root button.tc-btn-hint.tc-tab-btn[data-active="true"] {
+  border-color: var(--tc-gold);
+  background: rgba(245, 158, 11, 0.22);
+  color: var(--tc-gold);
+}
+
+.tc-drawer {
+  margin-top: 6px;
+}
+
+.tc-rover-jumps {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+}
+
+:is(#orbitLab, #ce3, body) .tc-root button.tc-rover-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  padding: 5px 7px;
+  border-radius: 7px;
+  border: 1px solid var(--tc-border-soft);
+  background: var(--tc-surface);
+  color: var(--tc-muted);
+  font-size: 11px;
+  text-align: left;
+  cursor: pointer;
+}
+
+:is(#orbitLab, #ce3, body) .tc-root button.tc-rover-chip b {
+  font-size: 11.5px;
+  color: var(--tc-text);
+}
+
+:is(#orbitLab, #ce3, body) .tc-root button.tc-rover-chip[data-state="active"] {
+  border-color: var(--tc-accent-border);
+  background: var(--tc-accent-bg);
+  color: var(--tc-accent);
+}
+
+:is(#orbitLab, #ce3, body) .tc-root button.tc-rover-chip[data-state="active"] b {
+  color: var(--tc-accent);
+}
+
+:is(#orbitLab, #ce3, body) .tc-root button.tc-rover-chip[data-state="done"] {
+  border-color: var(--tc-ok-border);
+  background: var(--tc-ok-bg);
+  color: var(--tc-ok);
+}
+
+:is(#orbitLab, #ce3, body) .tc-root button.tc-rover-chip[data-state="done"] b {
+  color: var(--tc-ok);
+}
+
+/* 收拢各工作台原有重复提示与分散引导（由 data-unified-coach="1" 精确启用） */
+body[data-unified-coach="1"] #viewport3d #teachingHintBox,
+body[data-unified-coach="1"] #activeBurnEditor #basicStepGuide,
+body[data-unified-coach="1"] #activeBurnEditor .helpNudgeRow,
+body[data-unified-coach="1"] #activeBurnEditor #independentHintBox {
+  display: none !important;
+}
+
+#orbitLab[data-unified-coach="1"] #ol-irrev-note,
+#orbitLab[data-unified-coach="1"] .ol-branch-hint {
+  display: none !important;
+}
+
+#orbitLab[data-unified-coach="1"] .ol-feedback-area {
+  position: relative;
+}
+
+#orbitLab[data-unified-coach="1"] :is(#ol-msg, #ol-disturb, #ol-plan-error) {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  overflow: hidden !important;
+  clip-path: inset(50%) !important;
+  border: 0 !important;
+  pointer-events: none !important;
+}
+
+#orbitLab[data-unified-coach="1"] .ol-feedback-area:not(:has(> :not([hidden]):not(#ol-msg):not(#ol-disturb):not(#ol-plan-error))) {
+  height: 0;
+  min-height: 0;
+  margin: -10px 0 0 0;
+  padding: 0;
+  overflow: visible;
+}
+
+#orbitLab[data-unified-coach="1"] #ol-empty-guide {
+  padding: 8px 9px;
+  border-style: solid;
+  border-color: var(--ol-edge);
+  gap: 6px;
+}
+
+#orbitLab[data-unified-coach="1"] #ol-empty-guide :is(#ol-empty-title, #ol-empty-desc, .ol-help-note) {
+  display: none !important;
+}
+
+#ce3[data-unified-coach="1"] #yflow,
+#ce3[data-unified-coach="1"] #ylockBanner,
+#ce3[data-unified-coach="1"] #yrefNote,
+#ce3[data-unified-coach="1"] #yendHint {
+  display: none !important;
 }
 
 /* 紧凑收起条 */
@@ -732,14 +975,15 @@ body .tc-target-tag {display:none !important}
 }
 @media(max-width:900px) {
   body > header[data-more-open=true] > nav[aria-label="训练模式"]{position:absolute}
-  body:not(.cinema) #viewport3d #teachingHintBox {
+  body[data-unified-coach="0"] #viewport3d #teachingHintBox,
+  body:not([data-unified-coach="1"]):not(.cinema) #viewport3d #teachingHintBox {
     position:absolute;bottom:5px;left:6px;right:6px;max-width:none;width:auto;top:auto;
     max-height:70px;overflow:auto;font-size:12px;line-height:1.38;z-index:3
   }
-  body:not(.cinema) #viewport3d .viewbar:has(#teachingHintBox){position:static}
-  body:not(.cinema) #viewport3d .stageTopLeft{position:static;max-width:100%}
-  body:not(.cinema) #viewport3d .viewbar{padding:7px}
-  body:not(.cinema) .stage:has(#teachingHintBox:not([data-empty=true])) #legendBar{display:none}
+  body:not([data-unified-coach="1"]):not(.cinema) #viewport3d .viewbar:has(#teachingHintBox){position:static}
+  body:not([data-unified-coach="1"]):not(.cinema) #viewport3d .stageTopLeft{position:static;max-width:100%}
+  body:not([data-unified-coach="1"]):not(.cinema) #viewport3d .viewbar{padding:7px}
+  body:not([data-unified-coach="1"]):not(.cinema) .stage:has(#teachingHintBox:not([data-empty=true])) #legendBar{display:none}
   body #controlPanel .consoleDeck {min-height:0; height:auto}
   body #controlPanel .consoleBay {min-height:0}
   body #controlPanel footer.ignitionDock {position:sticky;bottom:0;z-index:4}
@@ -758,8 +1002,8 @@ body .tc-target-tag {display:none !important}
   #controlPanel #consoleBay:has(.lessonInlineGoal) {display:flex;flex-direction:column}
   body main #inspectorBar .inspectorTabs {flex-wrap:nowrap;overflow-x:auto}
   body main #inspectorBar .inspectorTabs button{white-space:nowrap;flex:none}
-  body:not(.cinema) #viewport3d:has(#teachingHintBox:not([data-empty=true])) #scale{position:absolute;bottom:76px;right:10px}
-  body:not(.cinema) #viewport3d .viewbar:has(#teachingHintBox) #simStateBadge{max-width:90px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  body:not([data-unified-coach="1"]):not(.cinema) #viewport3d:has(#teachingHintBox:not([data-empty=true])) #scale{position:absolute;bottom:76px;right:10px}
+  body:not([data-unified-coach="1"]):not(.cinema) #viewport3d .viewbar:has(#teachingHintBox) #simStateBadge{max-width:90px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   body:not(.cinema) #controlPanel:has(.lessonInlineGoal) #consoleBay{padding-top:2px}
   body:not(.cinema) main:has(.lessonInlineGoal) #missionConstraintsCard[data-collapsed=true] .mcGoal{display:none}
   body:not(.cinema) main:has(.lessonInlineGoal) #stageMissionBar{padding-block:2px}
