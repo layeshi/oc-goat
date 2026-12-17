@@ -450,6 +450,11 @@ test('Rover headOk parses 车头偏差 checkmarks and 3d.html keeps 3-zone cockp
     'id="ygimbalPad"',
     'class="yreticle"',
     'reveal: revealRoverElement',
+    '--r-inst-bg:#edf2f7',
+    '--r-inst-lbl:#475569',
+    '--r-curve-bg:#f8fafc',
+    'isLightTheme',
+    "attributeFilter: ['data-theme']",
   ]) {
     assert.ok(html.includes(token), `3d.html missing ${token}`);
   }
