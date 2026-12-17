@@ -494,8 +494,11 @@ function extractLogo() {
 }
 
 const extractedPhysicsNames = extractPhysics();
-extractThree();
-extractTextures();
-extractScene3D(extractedPhysicsNames);
-extractLogo();
+// Guide and physics edits need no WebGL adaptation or asset regeneration.
+if (!process.argv.includes('--physics-only')) {
+  extractThree();
+  extractTextures();
+  extractScene3D(extractedPhysicsNames);
+  extractLogo();
+}
 console.log('[sync] Done!');

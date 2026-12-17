@@ -3453,6 +3453,311 @@
         return parts;
       }
 
+      // Geometry shared by the offline SVG and Mini Program Canvas. Distances
+      // are exaggerated for readability. Keep the same scale on both axes.
+      function buildPrincipleScene({ kind, variant, elliptic, circular, count = 4 }) {
+        const items = [];
+        const ink = '#f1f5f9', muted = '#b1bed0', blue = '#54d5ff', green = '#53ebbc';
+        const gold = '#ffd166', red = '#ff8895', grid = '#58677e', dark = '#081422';
+        const pi = Math.PI;
+        const line = (points, color, dashed = false, width = 2) =>
+          items.push({ type: 'line', points, color, dashed, width });
+        const dot = (x, y, r, color) => items.push({ type: 'dot', x, y, r, color });
+        const label = (x, y, text, color = ink, align = 'middle', size = 14) =>
+          items.push({ type: 'label', x, y, text, color, align, size });
+        function sample(fn, from = 0, to = 1, steps = 64) {
+          return Array.from({ length: steps + 1 }, (_, i) => fn(from + (to - from) * i / steps));
+        }
+        function arc(x, y, a, b = a, from = 0, to = 2*pi) {
+          return sample(t => [x + a*Math.cos(t), y + b*Math.sin(t)], from, to, 96);
+        }
+        // Left and right apsis radii measured from the focus, not the centre.
+        function orbit(x, y, left, right, from, to) {
+          return arc(x + (right-left)/2, y, (left+right)/2, Math.sqrt(left*right), from, to);
+        }
+        function curve(a, b, c, d) {
+          return sample(t => a.map((v, i) =>
+            v*(1-t)**3 + 3*b[i]*t*(1-t)**2 + 3*c[i]*t*t*(1-t) + d[i]*t**3));
+        }
+        function head([x0, y0], [x, y], color) {
+          const angle = Math.atan2(y-y0, x-x0);
+          const wing = t => [x-7*Math.cos(t), y-7*Math.sin(t)];
+          line([wing(angle-.52), [x,y], wing(angle+.52)], color, false, 2.3);
+        }
+        function track(points, color, fraction = .5, dashed = false) {
+          line(points, color, dashed, 2.3);
+          const i = Math.max(1, Math.round(fraction*(points.length-1)));
+          head(points[i-1], points[i], color);
+        }
+        const arrow = (x, y, u, v, color) => track([[x,y], [u,v]], color);
+        function earth(x, y) {
+          dot(x,y,15,'#80ceff');
+          dot(x,y,14,'#2059ae');
+          label(x,y,'地',ink,'middle',13);
+        }
+        function step(x, y, number, color = gold) {
+          dot(x,y,9,color);
+          label(x,y,String(number),dark,'middle',13);
+        }
+        function key(y, n, text, color = gold) {
+          step(193,y,n,color);
+          label(210,y,text,ink,'start');
+        }
+        function legend(y, color, text, dashed = false) {
+          line([[184,y],[202,y]],color,dashed);
+          label(210,y,text,color,'start');
+        }
+        function divider(x) {
+          line([[x,16],[x,160]],grid,false,1);
+        }
+
+        if (kind === 'hohmann') {
+          const down = variant === 'down', single = variant === 'stage1';
+          const x = 88, y = 88, left = 35, right = 69;
+          const initial = down ? orbit(x,y,elliptic ? 52 : right,right)
+            : orbit(x,y,left,elliptic ? 51 : left);
+          line(initial,muted,true,1.6);
+          line(arc(x,y,down ? left : right),green,false,1.6);
+          track(orbit(x,y,left,right,down ? 0 : pi,down ? -pi : 0),blue);
+          if (single) track(orbit(x,y,left,right,0,-pi),blue);
+          earth(x,y);
+          step(x+(down ? right : -left),y,1);
+          step(x+(down ? -left : right),y,2,single ? blue : gold);
+          divider(173);
+          legend(26,muted,elliptic ? '初始椭圆轨道' : '初始圆轨道',true);
+          legend(53,blue,single ? '整圈椭圆' : '转移半圈');
+          legend(80,green,single ? '目标高度' : '目标圆轨道');
+          key(118,1,down ? '逆向减速' : '顺向加速');
+          key(148,2,single ? '不点火，回落' : down ? '再减速圆化' : '再加速圆化',single ? blue : gold);
+        } else if (kind === 'plane') {
+          // Velocity space at the +X node. Project the new tip onto the old T axis.
+          const sign = variant === 'up' ? -1 : 1;
+          const y = sign < 0 ? 130 : 46, x = 24, speed = 132;
+          const a = sign*.78, u = x+speed*Math.cos(a), v = y+speed*Math.sin(a);
+          line(arc(x,y,speed,speed,0,a),grid,true,1.5);
+          line(arc(x,y,36,36,0,a),muted,false,1.4);
+          label(76,y+sign*20,'Δi');
+          arrow(x,y,x+speed,y,muted);
+          arrow(x,y,u,v,green);
+          arrow(x+speed,y,u,v,gold);
+          line([[x+speed,y],[u,y],[u,v]],blue,true,1.6);
+          label((x+speed+u)/2,y-sign*15,'−T',blue);
+          label(u-15,(y+v)/2,sign < 0 ? '+N' : '−N',blue);
+          dot(x,y,3.5,ink);
+          divider(173);
+          label(245,24,sign < 0 ? '增大倾角' : '减小倾角',ink);
+          legend(57,muted,'原速度');
+          legend(83,green,'新速度');
+          legend(109,gold,'速度变化');
+          legend(135,blue,'两个分量',true);
+          label(245,160,'新旧速度等长',ink,'middle',13);
+        } else if (kind === 'deorbit') {
+          const x = 88, y = 88, ra = 70, rp = 24, boundary = 39;
+          line(orbit(x,y,variant === 'ellip' ? 52 : ra,ra),muted,true,1.6);
+          line(arc(x,y,boundary),red,true,1.7);
+          // r = a + c cos(E) with apogee on the right.
+          const entry = -Math.acos((2*boundary-ra-rp)/(ra-rp));
+          const inbound = orbit(x,y,rp,ra,0,entry);
+          track(inbound,blue);
+          line(orbit(x,y,rp,ra,entry,-pi),blue,true);
+          earth(x,y);
+          step(x+ra,y,1);
+          step(...inbound[inbound.length-1],2,red);
+          dot(x-rp,y,3.5,blue);
+          divider(173);
+          legend(25,muted,'初始轨道',true);
+          legend(52,red,'120 km 界面',true);
+          key(88,1,'逆向减速');
+          key(118,2,'向下穿越',red);
+          legend(152,blue,'理论延长线',true);
+        } else if (kind === 'debris') {
+          // Equal local speeds at right angles. The separation at closest
+          // approach is perpendicular to the relative velocity.
+          for (const x of [80,240]) {
+            track([[x-62,91],[x+62,91]],blue,.98);
+            track([[x,42],[x,136]],red,.99);
+          }
+          divider(160);
+          label(80,20,'未调整');
+          label(240,20,'提前调相后');
+          dot(80,91,8,red);
+          dot(80,91,4.5,blue);
+          line([[274,91],[240,57]],gold,true,2);
+          dot(274,91,5,blue);
+          dot(240,57,5,red);
+          label(208,50,'碎片',red);
+          label(274,109,'卫星',blue);
+          label(80,155,'同时到达交点',red);
+          label(240,155,'最近时仍有间距',gold);
+        } else if (kind === 'docking') {
+          label(78,25,'从低轨追近',blue);
+          label(236,25,'沿对接轴靠近',green);
+          line([[16,82],[298,82]],grid,true);
+          track(curve([15,133],[72,133],[66,82],[119,82]),blue);
+          arrow(119,82,154,82,green);
+          line([[154,82],[190,82]],green);
+          arrow(190,82,220,82,green);
+          line([[220,82],[250,82]],green);
+          arrow(250,82,283,82,green);
+          line([[288,62],[305,62],[305,102],[288,102],[288,62]],ink);
+          label(292,46,'目标');
+          for (const [x,text] of [[119,'400 m'],[190,'30 m'],[250,'5 m']]) {
+            dot(x,82,4.5,gold);
+            label(x,63,text,gold);
+          }
+          track(curve([250,90],[250,130],[190,130],[190,90]),red,1,true);
+          label(220,142,'不合格退回 30 m',red);
+          label(72,155,'相对位置示意',muted,'middle',13);
+        } else if (kind === 'reentry') {
+          line([[14,51],[306,51]],muted,true,1.5);
+          label(17,34,'120 km',muted,'start');
+          line([[14,148],[306,148]],muted);
+          label(33,163,'地面',muted);
+          track(curve([69,51],[142,70],[190,60],[213,17]),gold,.73,true);
+          track(curve([69,51],[88,79],[96,116],[100,137]),red,.75,true);
+          track(curve([69,51],[132,87],[219,102],[253,122]),blue,.52);
+          arrow(253,122,253,147,green);
+          dot(69,51,4,ink);
+          label(262,24,'过浅可飞出',gold);
+          label(51,111,'过陡',red);
+          label(51,129,'过载大',red);
+          label(199,78,'适中入界',blue);
+          label(270,102,'低速开伞',green);
+          dot(253,148,4,green);
+        } else if (kind === 'lunar') {
+          earth(42,103);
+          line(arc(42,103,26),muted,true,1.5);
+          dot(240,87,18,muted);
+          label(240,87,'月',dark);
+          track(arc(240,87,43,43,-pi/2,1.5*pi),green,.47);
+          track(curve([42,129],[114,129],[144,44],[240,44]),blue);
+          line(curve([240,44],[268,44],[292,51],[312,62]),muted,true);
+          step(42,129,1);
+          step(240,44,2);
+          label(60,153,'加速出发',gold);
+          label(240,16,'近月减速',gold);
+          label(157,107,'奔月',blue);
+          label(42,58,'地球');
+          label(230,159,'进入环月圆轨',green);
+        } else if (kind === 'freeReturn') {
+          earth(52,88);
+          line(arc(52,88,24),muted,true,1.5);
+          dot(248,88,15,muted);
+          label(248,88,'月',dark);
+          // Rotating Earth–Moon frame, departing below Earth and crossing
+          // the return branch near Earth. The lunar flyby is clockwise.
+          track(curve([49,122],[118,128],[129,31],[227,39]),blue,.60);
+          track(curve([227,39],[308,46],[308,130],[227,137]),blue,.5);
+          track(curve([227,137],[128,145],[115,47],[52,64]),green,.51);
+          step(49,122,1);
+          step(287.75,88,2,blue);
+          step(52,64,3,green);
+          label(63,150,'近地出发',gold);
+          label(233,18,'绕过月球背面',blue);
+          label(66,34,'返回 120 km',green);
+        } else if (kind === 'landing') {
+          line([[15,152],[305,152]],muted);
+          label(36,136,'月面',muted);
+          line([[20,79],[295,79]],grid,true,1.5);
+          track(curve([20,16],[57,20],[94,43],[133,79]),blue,.6);
+          track(curve([133,79],[159,103],[171,111],[171,130]),gold,.55);
+          arrow(171,130,171,151,green);
+          dot(133,79,4.5,gold);
+          dot(171,152,4,green);
+          label(68,62,'自由下落',blue);
+          label(218,60,'到指定高度点火',gold);
+          label(241,101,'减慢下落和横移',gold);
+          label(237,134,'竖直慢降',green);
+        } else if (kind === 'capture') {
+          const x = 97, y = 88, rp = 43;
+          const ring = variant === 'ring', atm = variant === 'atm';
+          dot(x,y,17,variant === 'weak' ? muted : '#db994d');
+          if (ring || atm) line(arc(x,y,ring ? 31 : 25),red,true,1.8);
+          track(orbit(x,y,circular ? rp : 78,rp,0,-2*pi),green,.48);
+          // Hyperbola opening left, focus at the body, tangent at periapsis.
+          const a = 126, b = Math.sqrt(rp*(2*a+rp));
+          const start = Math.asinh(73/b);
+          const approach = t => [x+rp-a*(Math.cosh(t)-1),y+b*Math.sinh(t)];
+          track(sample(approach,start,0),blue,.45);
+          line(sample(approach,0,-start),muted,true,1.6);
+          step(...approach(start),1);
+          step(x+rp,y,2);
+          divider(173);
+          key(23,1,'修正来向');
+          key(54,2,'近心点减速');
+          legend(88,green,circular ? '捕获圆轨' : '捕获椭圆轨');
+          legend(115,muted,'不减速飞离',true);
+          if (ring || atm) legend(146,red,ring ? '主环外缘' : '大气界面',true);
+          else label(244,146,variant === 'weak' ? '弱引力 · 防撞' : '避开天体表面',gold);
+        } else if (kind === 'phasing') {
+          const east = variant === 'east', group = variant === 'constellation';
+          const x = east ? 87 : 108, y = 88, radius = east ? 68 : 43;
+          line(arc(x,y,radius),green,false,1.8);
+          track(orbit(x,y,east ? 33 : 93,radius,0,-2*pi),blue,.47,true);
+          earth(x,y);
+          step(x+radius,y,1);
+          divider(173);
+          if (group) {
+            label(243,21,'最终等间隔');
+            line(arc(243,88,46),green);
+            earth(243,88);
+            for (let i = 0; i < count; i++) {
+              const a = 2*pi*i/count;
+              dot(243+46*Math.cos(a),88+46*Math.sin(a),4.5,gold);
+            }
+            label(243,157,count+' 星组网',gold);
+            label(89,165,'同一切点分批释放',blue);
+          } else {
+            legend(25,green,'同步圆轨道');
+            legend(53,blue,east ? '低调相轨道' : '高调相轨道',true);
+            key(88,1,east ? '先减速' : '先加速');
+            label(245,120,east ? '周期短，向东漂' : '周期长，向西漂',blue);
+            label(245,149,'回原切点圆化',gold);
+          }
+        } else if (kind === 'l1') {
+          // Local rotating frame, not a Sun–Earth distance scale.
+          const x = 98, y = 89;
+          line([[18,y],[169,y]],grid,true,1.4);
+          arrow(x,y,166,y,muted);
+          arrow(x,y,x,18,muted);
+          label(130,19,'+Y',muted);
+          label(154,109,'+X',muted);
+          dot(x,y,3.5,gold);
+          label(54,y-15,'L1',gold);
+          line([[64,y-13],[93,y-2]],gold,false,1);
+          track(arc(x,y,24,57),green,.65);
+          track(curve([122,89],[123,129],[145,145],[177,154]),red,.86,true);
+          divider(187);
+          label(253,24,'局部放大');
+          label(253,54,'+X 朝地球',muted);
+          label(253,78,'+Y 沿公转',muted);
+          label(253,115,'计划轨道',green);
+          label(253,145,'未修正漂移',red);
+        } else if (kind === 'asteroid') {
+          const x = 187, y = 118, slope = -.22, start = 69, offset = 69;
+          const height = u => offset+slope*(u-start);
+          const foot = (x+slope*(y-offset+slope*start))/(1+slope*slope);
+          const h = height(foot);
+          line([[start,offset],[304,offset]],muted,true,1.6);
+          track([[14,offset],[start,offset],[304,height(304)]],blue,1);
+          arrow(start,offset,start,32,gold);
+          dot(start,offset,4,gold);
+          dot(x,y,16,muted);
+          line(arc(x,y,34),red,true,1.5);
+          line([[x,y],[foot,h]],gold,true,1.6);
+          line([[foot+9,h+9*slope],[foot+9-9*slope,h+9+9*slope],[foot-9*slope,h+9]],gold,false,1.5);
+          dot(foot,h,4,green);
+          dot(x,offset,3.5,muted);
+          label(65,17,'向 +Y 推',gold);
+          label(173,21,'新最近点',green);
+          label(261,55,'原航线',muted);
+          label(87,107,'最近时连线垂直',gold);
+          label(269,120,'安全界限',red);
+          label(187,164,'小行星');
+        }
+        return { width: 320, height: 176, items };
+      }
+
       function buildPrincipleGuide(sc, res, burns = [], opts = {}) {
         const mode = opts.mode || sc?.mode || 'practice';
         const lessonStage = opts.lessonStage || 2;
@@ -3490,8 +3795,8 @@
               kind: 'hohmann',
               variant: isS1 ? 'stage1' : 'up',
               caption: isS1
-                ? '单次 +T 加速：原点保持为近地点，对侧甩出更高远地点'
-                : '双脉冲霍曼升轨：近地点 B1 抬远地点，远地点 B2 抬近地点圆化',
+                ? '在 1 处顺着飞行方向加速。到 2 处只碰到目标高度，若不再点火，卫星会沿蓝线回到低处。'
+                : '在 1 处加速抬高对面的远地点。飞过半圈到 2 处，再顺向加速，把近地点也抬到同一高度。',
               tags: isS1 ? ['B1 (+T)', '近地点不变', '远地点升高'] : ['B1 (+T)', '转移半圈', 'B2 (+T) 圆化']
             },
             effects: [
@@ -3504,7 +3809,7 @@
             ],
             prompts: isS1
               ? [
-                  '想一想：在近地点向前喷气加速后，卫星在到达最高点（远地点）时，速度是比原来 400 km 圆轨更快还是更慢？',
+                  '想一想：在近地点顺向加速后，卫星在到达最高点（远地点）时，速度是比原来 400 km 圆轨更快还是更慢？',
                   '如果只加一次速、不做第二次点火，半圈之后卫星经过最高点会停留在高处，还是重新滑回 400 km？'
                 ]
               : [
@@ -3539,16 +3844,19 @@
               ? '升轨像“撑杆跳”：先顺向加速把对面甩到目标高度，等飞到最高点时再顺向补一脚把脚下轨道拉平。'
               : '降轨则完全镜像：先逆向踩一脚“刹车”让对面沉到目标低高度，到达最低点后再逆向刹车把高处拉下来圆化。',
             mechanism: [
-              `在任何无径向冲量的纯切向脉冲中，点火位置固定为转移椭圆的近地点或远地点，只直接改变正对侧拱点的高度。`,
+              `在圆轨道上或椭圆轨道的近、远地点沿切向点火，径向速度仍为零。图中点火处的高度不变，对侧的高度发生变化。`,
               isEllip
                 ? `本题初始是椭圆轨：由奥伯特效应，速度越快（近地点）时做正功越划算，速度越慢（远地点）时换向/降轨越易控制；${goHigher ? '升轨通常从低处的近地点出发更省燃料' : '降轨常利用远地点先行减速'}。`
                 : '圆轨道各处速率相等，任意时刻点火后经过半个转移椭圆周期即可到达正对侧极值点完成第二次圆化。',
-              `燃料效率与 Δv 严格呈正相关，减少不必要的反复拉扯即可获得更高经济性评分。`
+              `同一艘飞船完成相同任务时，总速度增量 Δv 越小，消耗的推进剂越少。`
             ],
             diagram: {
               kind: 'hohmann',
               variant: goHigher ? 'up' : 'down',
-              caption: goHigher ? '升轨：B1 (+T) 抬高远地点 → 半圈后 B2 (+T) 圆化' : '降轨：B1 (−T) 压低近地点 → 半圈后 B2 (−T) 降远圆化',
+              elliptic: isEllip,
+              caption: goHigher
+                ? '在 1 处顺向加速，沿蓝线飞半圈。到最高点 2 时再加速，卫星就会沿绿色圆轨道飞行。'
+                : '在 1 处逆向减速，沿蓝线飞半圈。到最低点 2 时再减速，把远地点也降到目标高度。',
               tags: goHigher ? ['B1 (+T)', '远地点圆化', 'B2 (+T)'] : ['B1 (−T)', '近地点圆化', 'B2 (−T)']
             },
             effects: [
@@ -3581,7 +3889,9 @@
               ]
             },
             formulas: [
-              { expr: 'Δv₁ = √(μ(2/r₁ − 1/a_t)) − √(μ/r₁)', desc: '第一脉冲：由初轨速率转为转移椭圆速率' },
+              isEllip
+                ? { expr: 'Δv₁ = √(μ(2/r₁ − 1/a_t)) − √(μ(2/r₁ − 1/a₀))', desc: '在初始椭圆的拱点改变速率，a₀ 是初始半长轴' }
+                : { expr: 'Δv₁ = √(μ(2/r₁ − 1/a_t)) − √(μ/r₁)', desc: '第一脉冲：由初轨速率转为转移椭圆速率' },
               { expr: 'Δv₂ = √(μ/r₂) − √(μ(2/r₂ − 1/a_t))', desc: '第二脉冲：由转移轨极值速率补齐/减至目标圆轨速率' },
               { expr: 'a_t = (r₁ + r₂) / 2', desc: '霍曼转移椭圆半长轴' }
             ]
@@ -3603,7 +3913,7 @@
             diagram: {
               kind: 'plane',
               variant: incUp ? 'up' : 'down',
-              caption: '交点处向量三角形：法向 ΔvN 配合逆向 ΔvT，使合速度 v′ 等模旋转 Δi',
+              caption: `灰、绿箭头表示速度，黄箭头表示所需的速度变化。以相对目标面的${incUp ? '降交点' : '升交点'}为例，沿法向（${incUp ? '+' : '−'}N）转向，同时沿原速度反向（−T）减速。新旧速度等长，夹角就是倾角变化的大小。`,
               tags: ['交点 AN / DN', 'ΔvN 法向偏转', 'ΔvT 负向保圆']
             },
             effects: isProMode
@@ -3656,14 +3966,14 @@
             mechanism: [
               '逆向（−T）减速减少轨道机械能与半长轴 a；当点火位置仍保留为轨道远点时，对侧近地点半径 r_p = 2a − r_1 随之骤降。',
               isEllip
-                ? '对于初始椭圆轨道，在远地点（最高、速率最慢处）施加逆向减速最省燃料——因为此刻向心速度最小、用最小的 Δv 就能最有效地缩减角动量并压低近地点。'
+                ? '对于初始椭圆轨道，在远地点（最高、速率最慢处）施加逆向减速最省燃料——因为此处离地心最远，同样的切向减速能带来更大的角动量变化。'
                 : '对于初始圆轨道，任何时刻逆向减速都会立即把当前位置变为远地点，半圈后在正对侧达到最低高度。',
               '离轨任务同时考核理论近地点（< 120 km）与“实际向下穿越 120 km 的时刻”：若近地点只刚好擦到 118 km，卫星必须走完近半圈才能切入界面；更充足的制动会让轨迹更陡、更快跨越界限。'
             ],
             diagram: {
               kind: 'deorbit',
               variant: isEllip ? 'ellip' : 'circ',
-              caption: '在远地点逆向 −T 制动，将对侧近地点压穿 120 km 大气再入界面',
+              caption: '在 1 处逆向减速。沿蓝线飞到 2 处时向下穿过 120 km 界面，必须赶在截止时间前。蓝色虚线表示忽略空气阻力时的后续轨迹。',
               tags: ['−T 逆向制动', '120 km 大气界', '限时向下穿越']
             },
             effects: [
@@ -3680,7 +3990,7 @@
                   ...(hardDiffNote ? [hardDiffNote] : [])
                 ],
             prompts: [
-              '为什么想让卫星掉回地球，是向“正后方（−T）”刹车而不是向“正下方（地心方向 +R）”推？',
+              '为什么想让卫星掉回地球，是向“正后方（−T）”刹车而不是向“正下方（地心方向 −R）”推？',
               '假设你的制动量正好把理论近地点降到 115 km，为什么有时候仍然会因为“超时未穿越”而失败？'
             ],
             quiz: {
@@ -3704,17 +4014,17 @@
             title: '空间碎片规避：微小周期差积累安全相位',
             subtitle: '早下手、小脉冲，用时间换取几十公里的交会距离',
             badge: 'DCA / TCA 避撞',
-            intuition: '避撞靠的不是“横向闪开”，而是提前轻踩一脚油门或刹车改变轨道周期，让自己提前或晚到几秒到达交叉点——按 7.6 km/s 的轨道速率，早到 5 秒就能拉开近 40 km！',
+            intuition: '两条轨道可以交叉，只要卫星和碎片通过的时间错开，就有机会安全通过。',
             mechanism: [
-              '卫星以约 7.5–7.8 km/s 高速飞行，只要到达交汇点（TCA）的时间错开几秒，沿迹位移就足以远远大于安全距离门槛。',
+              '在每个时刻比较卫星和碎片的位置。两者距离最小的时刻叫 TCA，此时的距离叫 DCA。它与两条轨迹的夹角也有关。',
               '由周期公式 T = 2π√(a³/μ)，微小的切向增量 ΔvT 会改变半长轴 a，进而在半圈至一圈的时间内持续累积时间/相位差：越早点火，所需的 Δv 越小！',
               '约束双刃剑：脉冲过小则最小交会距离 DCA 不足；脉冲过大虽能拉开间距，却会把对侧轨道高度推出任务允许的安全轨带（甚至坠入大气）。'
             ],
             diagram: {
               kind: 'debris',
               variant: 'phase',
-              caption: '提前施加小幅 ±T 脉冲改变轨道周期，使卫星与碎片错峰通过交叉区',
-              tags: ['提前 ±T 调相', '时间差 × 7.6 km/s', '保持在允许轨带内']
+              caption: '提前沿飞行方向加速或减速，让卫星和碎片错开到达交点的时间。右图定格在两者最近的一刻，黄线表示此时的间距。',
+              tags: ['提前 ±T 调相', '最近距离 DCA', '保持在允许轨带内']
             },
             effects: [
               { control: '切向增量 ΔvT（+T 或 −T）', increase: '正向加速：当前半圈后周期变长滞后、对侧高度上升；过大会越出轨带上限', decrease: '负向减速：近半圈对侧高度下降先“抄近路”超前；过低会越出下限' },
@@ -3743,7 +4053,7 @@
               ]
             },
             formulas: [
-              { expr: 'Δs ≈ −3π · (ΔvT / v) · r · N_rev', desc: '经过 N_rev 圈后切向脉冲累积的沿迹相位位移近似值' },
+              { expr: 'Δs ≈ −6π · (ΔvT / v) · r · N_rev', desc: '近圆轨道小脉冲，经过 N_rev 整圈后切向脉冲累积的沿迹相位位移近似值' },
               { expr: 'Δh_opp ≈ 4 · r · (ΔvT / v)', desc: '小切向增量引起的对侧拱点高度变化（制约轨带上限）' }
             ]
           };
@@ -3763,7 +4073,7 @@
             diagram: {
               kind: 'docking',
               variant: 'cw',
-              caption: '低轨快速追赶 → CW 弧线进近 400 m 制动 → 30 m / 5 m 停泊对准与接触锁紧',
+              caption: '以目标为参照，从左往右读。先在 400 米处刹到相对静止，再依次靠近到 30 米和 5 米。检查通过才对接，红色虚线表示撤回步骤。距离不按比例。',
               tags: ['低轨追赶', '400m / 30m / 5m 停泊', '偏心/夹角/接触速检查']
             },
             effects: [
@@ -3819,7 +4129,7 @@
             diagram: {
               kind: 'reentry',
               variant: 'corridor',
-              caption: '离轨制动决定再入倾角，平衡“过浅弹跳”与“过陡过载”；低空减速达标后再开伞',
+              caption: '三条路径从相同高度以不同角度进入大气。太浅可能重新飞出大气，太陡容易过载。沿蓝线充分减速，在高度和速度都合适时开伞。',
               tags: ['120 km 入界', '再入走廊（防弹跳/防过载）', '开伞安全速率窗口']
             },
             effects: [
@@ -3867,14 +4177,14 @@
             badge: 'TLI 奔月捕获',
             intuition: '地月转移就像横跨 38 万公里的打靶：出发时毫厘级的速度误差会被三天多飞行放大成几百公里的近月高度差；到达月球旁时再反向刹车才能留下来。',
             mechanism: [
-              'B1 奔月注入（TLI）：在近地轨道顺向（+T）把轨道半长轴猛然拉大到接近地月距离。由于远地点附近能量对速度极度敏感，0.01 m/s 的注入速度差就能明显移动到达月球时的高度。',
-              '三体引力切换：当探测器飞入月球附近时，相对月球的运动几乎是一条绕月飞掠的双曲线——速度依然高于月球局部逃逸速率。',
-              'B2 近月点捕获制动（LOI）：在首次抵达最接近月球的“近月点”时沿月心运动反方向减速（奥伯特效应效率最高），把月心比机械能压为负值并令远月点收敛至目标环月圆轨。'
+              'B1 奔月注入（TLI）：在近地轨道顺向（+T）加速，把远地点抬到月球轨道附近。出发速度会影响到达时刻，月球在这段时间也一直在运动。',
+              '近月飞掠：当探测器飞入月球附近时，相对月球的运动几乎是一条绕月飞掠的双曲线——速度依然高于月球局部逃逸速率。',
+              'B2 近月点捕获制动（LOI）：在首次抵达最接近月球的“近月点”时逆着飞船相对月球的速度减速（奥伯特效应效率最高），把月心比机械能压为负值并令远月点收敛至目标环月圆轨。'
             ],
             diagram: {
               kind: 'lunar',
               variant: 'capture',
-              caption: '400 km 近地注入 B1 飞向移动中的月球 → 首次近月点逆向制动 B2 闭合环月轨道',
+              caption: `从 ${sc.initHp} km 近地轨道在 1 处加速，瞄准飞船抵达时月球所在的位置。在近月点 2 逆向减速，进入绿色环月圆轨。若不减速，就会沿右侧灰虚线飞走。`,
               tags: ['B1 毫米/秒级注入', '引力交会窗', 'B2 近月点捕获制动']
             },
             effects: [
@@ -3919,13 +4229,13 @@
             intuition: '这是一条“发出去就会自己拐回来”的保险轨道：只要出发那一脚速度和时机极其精准，绕过月球背面后月球引力就会像弹弓一样把飞船刚好丢回地球大气层。',
             mechanism: [
               '单脉冲长程约束：起飞后发动机全程熄火，注入速度必须同时满足三件事——5 天内掠过月球安全窗（100–3000 km）、绕月后返航回地球、且在 9 天内以约 −6.5° 的窄角切入 120 km 界限。',
-              '引力拐弯杠杆：飞船从月球前方（顺行外侧）绕过背面时，月球自身的公转与引力场会改变飞船的地心角动量，使原本高高在上的远地点折回成一个地心近地点落入地球大气内的长椭圆。',
-              '超精细灵敏度：注入速率差 0.01 m/s 决定能不能进返回走廊，而 0.001 m/s（毫米/秒级）的微小调整就足以把再入角往“过陡”或“过浅”推动一度。'
+              '月球引力使飞船的月心速度转向。选择合适的飞越条件，飞船离开月球后就能沿返航轨迹进入地球大气。',
+              '出发速度会影响近月高度和引力偏转角。即便顺利绕月，返航时仍要检查是否能以合适的角度进入大气。'
             ],
             diagram: {
               kind: 'freeReturn',
               variant: 'figure8',
-              caption: '8 字形自由返回轨：单次 TLI 注入 → 绕月球顺行弯折 → 无动力直插 120 km 走廊',
+              caption: '视角随地月连线转动，地球和月球附近已放大。只在 1 处加速，沿蓝线绕到月球背面的 2 处，随后沿绿线返回，在 3 处向下穿过地球 120 km 界面。',
               tags: ['单次注入', '月球背面引偏', '−6.5° 再入走廊']
             },
             effects: [
@@ -3976,7 +4286,7 @@
             diagram: {
               kind: 'landing',
               variant: 'powered',
-              caption: '自由加速下落 → 点火高度起主制动（+水平消速） → 短促匀速慢降轻触月面',
+              caption: '从左上向右下看。点火前越落越快，点火后同时减小下落速度和横向速度。横移停止后，在月面上方留一小段竖直慢降。',
               tags: ['自由下降', '主制动（消垂直+水平速）', '短距慢降触地']
             },
             effects: [
@@ -4036,7 +4346,7 @@
             intuition: `探测器携带多余的“双曲余速 v∞”高速冲向${b.short}：必须先远距离微调瞄准安全的近心高度，再在引力井最底部的近心点狠踩一脚逆向刹车，才能把双曲线锁进${b.short}怀抱。`,
             mechanism: [
               `途中修正（B1）：利用远距离的横向杠杆调整角动量 h = r × v，把近心距瞄准到目标高度。${hazardClause}`,
-              `奥伯特效应与 B2 捕获制动：探测器滑落到${b.short}最近处（近心点）时速率达到巅峰 v_p = √(v∞² + 2μ/r_p)。因为动能变化 ΔE = v · Δv，在速度最高点施加逆向制动（−T），用同样多的燃料能抽走最多机械能，效率远高于在远处减速。`,
+              `奥伯特效应与 B2 捕获制动：探测器滑落到${b.short}最近处（近心点）时速率达到巅峰 v_p = √(v∞² + 2μ/r_p)。因为单位质量的动能变化为 v · Δv + |Δv|²/2，在速度最高点施加逆向制动（−T），用同样多的燃料能抽走最多机械能，效率远高于在远处减速。`,
               sc.isCircular
                 ? `本题要求进入环${b.short}圆轨道：B2 须一路把近心速度压低至当地圆轨速率 √(μ/r_p)，使对侧远心点恰好缩回与近心点同高。`
                 : `本题要求进入大偏心椭圆科学轨道：B2 只需把比机械能压为负值并令远心点落入目标高度带即可，不需要消耗额外燃料强行压圆！`
@@ -4044,7 +4354,8 @@
             diagram: {
               kind: 'capture',
               variant,
-              caption: `双曲线进近 → B1 调准近心距避开${sc.hazard?.label || '危险区'} → B2 在近心点逆向捕获进入${sc.isCircular ? '圆轨' : '椭圆轨'}`,
+              circular: sc.isCircular,
+              caption: `从下方沿蓝线接近${b.short}。在 1 处调整方向，${hasRing ? '从主环外侧通过' : hasAtm ? '保持在大气界面外' : '避开表面'}。到最近的 2 处逆向减速，沿绿色${sc.isCircular ? '圆轨道' : '椭圆轨道'}绕行。`,
               tags: ['双曲线进近', 'B1 瞄准近心点', hasRing ? '避开主环带' : hasAtm ? '避开大气层' : '避开表面', 'B2 逆向捕获']
             },
             effects: [
@@ -4118,9 +4429,10 @@
             diagram: {
               kind: 'phasing',
               variant: isGeo ? (east ? 'east' : 'west') : 'constellation',
+              ...(isGeo ? {} : { count: sc.count }),
               caption: isGeo
-                ? (east ? '减速 (−T) 入低椭圆内轨 → 周期变短向东超前 → 回到切点圆化' : '加速 (+T) 入高椭圆外轨 → 周期变长向西滞后 → 回到切点圆化')
-                : '首星留守基准圆轨，其余卫星入高周期椭圆轨逐批按圈释放圆化',
+                ? `从 1 处${east ? '减速进入内侧椭圆，每圈用时更短，相对地面向东漂' : '加速进入外侧椭圆，每圈用时更长，相对地面向西漂'}。飞完整数圈回到同一切点，再${east ? '加' : '减'}速恢复圆轨道。`
+                : '左图中，首星留在绿色圆轨道，其余卫星从 1 处加速进入蓝色虚线椭圆。每飞完规定的圈数，就在同一切点释放一颗并让它减速圆化，最终排成右图的等间隔队形。',
               tags: isGeo ? [east ? '−T 减速东漂' : '+T 加速西漂', '整数圈回切点', '自动反向圆化'] : ['+T 入高调相轨', '周期差滞后错位', '分批圆化入列']
             },
             effects: [
@@ -4173,14 +4485,14 @@
             badge: 'L1 轨道维持',
             intuition: '日地 L1 点就像把一颗弹珠放在马鞍正中央：沿着日地连线方向只要有一丁点儿偏离速度，引力与离心力失衡就会让偏离呈指数级越滚越大。',
             mechanism: [
-              '平动点特性：在日地旋转系（X 指向地球、Y 沿地球公转方向）中，L1 附近的 Halo / Lissajous 周期轨道存在一对强不稳定特征根 e^(+λt)。',
-              '双分量协同：初始速度偏差同时包含 X 与 Y 分量（并且受旋转系科里奥利力 ±2n·v 相互耦合）。尽早把当前偏离速度沿反方向精确抵消，就能把状态拉回中心流形（稳定周期环绕）。',
+              '平动点特性：在日地旋转系（X 指向地球、Y 沿地球公转方向）中，本题用平面周期轨道表示计划路径，偏差中可能包含随时间指数增长的分量。',
+              '双分量协同：初始速度偏差同时包含 X 与 Y 分量（并且受旋转系科里奥利力 ±2n·v 相互耦合）。本题起点没有位置偏差，可以立即抵消初始速度偏差。若已经偏离，单靠消除速度偏差无法同时消除位置误差。',
               '时间代价：在指数发散系统中，等待哪怕几十小时再去修正，期间积累的位移误差不仅让修正效果大打折扣，30 天内的峰值位置偏差也会迅速突破容差上限。'
             ],
             diagram: {
               kind: 'l1',
               variant: 'saddle',
-              caption: '日地旋转系（+X 朝地球，+Y 沿公转）：尽早施加反向 (ΔvX, ΔvY) 抵消初始速度扰动',
+              caption: '在随地球公转的坐标系里看，飞船沿绿线绕 L1 运动。红虚线示意速度偏差可能引起的漂移。尽早抵消两个方向的速度偏差，可减少位置偏移。',
               tags: ['L1 不稳定鞍点', 'X/Y 旋转耦合', '尽早修正抑发散']
             },
             effects: [
@@ -4202,7 +4514,7 @@
             ],
             quiz: {
               id: 'l1-quiz',
-              question: '航天器在日地 L1 点附近（如韦伯望远镜/DSCOVR）必须每隔几周就做一次微小轨控，根本原因是什么？',
+              question: '航天器在日地 L1 点附近（如 DSCOVR）必须每隔几周就做一次微小轨控，根本原因是什么？',
               options: [
                 { id: 'drag', label: '那里地球高层大气阻力很大', correct: false, explain: 'L1 距地球约 150 万公里，处于极高真空深空，不存在地球大气阻力。' },
                 { id: 'saddle', label: 'L1 在动力学上是不稳定鞍点，微小扰动会呈指数级放大偏离', correct: true, explain: '正确！拉格朗日 L1/L2/L3 都是不稳定共线平动点，没有定期维持控制就会滑离标称周期轨。' },
@@ -4231,7 +4543,7 @@
             diagram: {
               kind: 'asteroid',
               variant: 'flyby',
-              caption: '横向修正 ΔvY 改变轨迹倾角，同时移动最近点（垂足 TCA）的时刻与距离',
+              caption: '从左向右飞。向上（+Y）推后，新航线向上偏。由星心向新航线作垂线，绿点就是新的最近点。按这个时刻拍照，红圈表示距表面 20 km 的安全界限。',
               tags: ['+Y 横推增高', '安全净空 ≥ 20 km', 'TCA 垂足时刻联动']
             },
             effects: [
@@ -4309,6 +4621,7 @@ module.exports = {
   ascendingDirection,
   buildMissionConstraintsView,
   buildPrincipleGuide,
+  buildPrincipleScene,
   buildReferenceHohmannBurns,
   canSimplify,
   classifyOutcome,

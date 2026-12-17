@@ -229,18 +229,129 @@ test('Mini Program kernel, ViewModel, and 2D diagram canvas match 3d.html across
   };
   const kinds = [
     ['hohmann', 'up'], ['hohmann', 'down'], ['hohmann', 'stage1'],
-    ['plane', 'up'], ['deorbit', 'circ'], ['debris', 'phase'],
+    ['plane', 'up'], ['plane', 'down'], ['deorbit', 'circ'], ['deorbit', 'ellip'], ['debris', 'phase'],
     ['docking', 'cw'], ['reentry', 'corridor'], ['lunar', 'capture'],
     ['freeReturn', 'figure8'], ['landing', 'powered'],
-    ['capture', 'ring'], ['capture', 'atm'], ['capture', 'airless'],
-    ['phasing', 'east'], ['phasing', 'west'], ['l1', 'saddle'], ['asteroid', 'flyby'],
+    ['capture', 'ring'], ['capture', 'atm'], ['capture', 'airless'], ['capture', 'weak'],
+    ['phasing', 'east'], ['phasing', 'west'], ['phasing', 'constellation'], ['l1', 'saddle'], ['asteroid', 'flyby'],
   ];
   for (const [kind, variant] of kinds) {
     calls.length = 0;
-    drawPrincipleDiagram(mockCtx, 300, 108, { kind, variant, caption: 'test' });
+    const diagram = { kind, variant, caption: 'test' };
+    const scene = mpPhysics.buildPrincipleScene(diagram);
+    assert.deepEqual(scene, JSON.parse(JSON.stringify(webSolver.buildPrincipleScene(diagram))));
+    for (const item of scene.items) {
+      for (const [x,y] of item.points || [[item.x,item.y]]) {
+        assert.ok(x >= 0 && x <= scene.width && y >= 0 && y <= scene.height, kind+' out of bounds');
+      }
+    }
+    drawPrincipleDiagram(mockCtx, 300, 166, diagram);
     assert.ok(calls.includes('stroke') || calls.includes('fill'), `Diagram ${kind}/${variant} drew nothing`);
     assert.ok(calls.includes('text'), `Diagram ${kind}/${variant} drew no labels`);
   }
+});
+
+const sceneItems = (kind, variant, options) =>
+  mpPhysics.buildPrincipleScene({ kind, variant, ...options }).items;
+const paths = items => items.filter(i => i.type === 'line').map(i => i.points);
+const center = item => [item.x, item.y];
+const dist = ([x,y], [u,v]) => Math.hypot(x-u, y-v);
+const near = (a, b) => assert.ok(Math.abs(a-b) < 1e-6, `${a} ≠ ${b}`);
+
+test('transfer ellipses share the Earth focus and the correct initial and final apses', () => {
+  for (const variant of ['up', 'down', 'stage1']) {
+    for (const elliptic of [true, false]) {
+      if (variant === 'stage1' && elliptic) continue;
+      const items = sceneItems('hohmann', variant, { elliptic });
+      const earth = center(items.find(i => i.text === '地'));
+      const [initial, target, transfer] = paths(items);
+      const [first, last] = [transfer[0], transfer.at(-1)];
+      near(dist(first,center(items.find(i => i.text === '1'))), 0);
+      near(dist(last,center(items.find(i => i.text === '2'))), 0);
+      near(Math.min(...initial.map(p => dist(p,first))), 0);
+      near(dist(last,earth), dist(target[0],earth));
+      assert.equal(dist(first,earth) > dist(last,earth), variant === 'down');
+      const otherFocus = first.map((v,i) => v+last[i]-earth[i]);
+      for (const p of transfer) near(dist(p,earth)+dist(p,otherFocus), dist(first,last));
+      if (variant === 'stage1') {
+        const returning = paths(items).filter(points => points.length > 50).at(-1);
+        near(dist(returning[0],last), 0);
+        near(dist(returning.at(-1),first), 0);
+      }
+    }
+  }
+});
+
+test('entry crosses 120 km inwards before theoretical perigee', () => {
+  for (const v of ['circ','ellip']) {
+    const items = sceneItems('deorbit',v);
+    const earth = center(items.find(i => i.text === '地'));
+    const [initial,boundary,inbound,extension] = paths(items).filter(p => p.length > 50);
+    const r = dist(earth,boundary[0]);
+    near(dist(initial[0],inbound[0]),0);
+    near(dist(earth,inbound.at(-1)),r);
+    near(dist(inbound.at(-1),extension[0]),0);
+    assert.ok(inbound.slice(0,-1).every(p => dist(p,earth) > r));
+    assert.ok(extension.slice(1).every(p => dist(p,earth) < r));
+  }
+});
+
+test('phasing returns to the same tangent point, with the correct period change and formation size', () => {
+  for (const v of ['east','west','constellation']) {
+    const items = sceneItems('phasing',v,{ count: 8 });
+    const earth = center(items.find(i => i.text === '地'));
+    const [circle,ellipse] = paths(items);
+    near(dist(circle[0],ellipse[0]),0);
+    near(dist(circle[0],ellipse.at(-1)),0);
+    const sign = v === 'east' ? -1 : 1;
+    assert.ok(ellipse.slice(1,-1).every(p => (dist(p,earth)-dist(circle[0],earth))*sign > 0));
+    if (v === 'constellation') {
+      const sats = items.filter(i => i.type === 'dot').slice(-8).map(center);
+      sats.forEach((p,i) => near(dist(p,sats[(i+1)%8]),dist(sats[0],sats[1])));
+    }
+  }
+});
+
+test('plane change preserves speed and points the impulse from old to new tip', () => {
+  for (const v of ['up','down']) {
+    const arrows = paths(sceneItems('plane',v)).filter(p => p.length === 2);
+    const [before,after,delta] = arrows;
+    near(dist(...before),dist(...after));
+    assert.deepEqual(delta,[before[1],after[1]]);
+    assert.ok(delta[1][0] < delta[0][0]);
+    assert.equal(delta[1][1] < delta[0][1],v === 'up');
+  }
+});
+
+test('capture arrives on a safe periapsis of the selected circular or elliptical orbit', () => {
+  for (const body of webSolver.SOLAR_BODY_LIST) {
+    const sc = webSolver.generateVerifiedScenario(body.kind,'easy','orbit-'+body.id,body.id);
+    const { diagram } = webSolver.buildPrincipleGuide(sc, sc.refResult, sc.refBurns);
+    assert.equal(diagram.circular,sc.isCircular);
+    const items = mpPhysics.buildPrincipleScene(diagram).items;
+    const focus = center(items.find(i => i.type === 'dot'));
+    const curves = paths(items).filter(p => p.length > 50);
+    const [orbit,approach,escape] = curves.slice(-3);
+    near(dist(approach.at(-1),orbit[0]),0);
+    near(dist(escape[0],orbit[0]),0);
+    const radii = orbit.map(p => dist(p,focus));
+    near(Math.min(...radii),radii[0]);
+    assert.equal(Math.max(...radii)-radii[0] < 1e-6,sc.isCircular);
+    const limit = curves.length === 4 ? dist(curves[0][0],focus) : items[0].r;
+    assert.ok([...orbit,...approach].every(p => dist(p,focus) > limit));
+  }
+});
+
+test('closest approach is perpendicular to relative motion for debris and asteroid', () => {
+  const debris = sceneItems('debris','phase');
+  const [sat,fragment] = debris.filter(i => i.type === 'dot').slice(-2).map(center);
+  // Satellite moves right and fragment down at equal speeds in the local example.
+  near((sat[0]-fragment[0])-(sat[1]-fragment[1]),0);
+  assert.ok(dist(sat,fragment)>0);
+  const asteroid = sceneItems('asteroid','flyby');
+  const [,burn,end] = paths(asteroid)[1];
+  const [body,foot] = paths(asteroid).find(p => p.length === 2 && p[0][1] > p[1][1] && p[0][0] > p[1][0]);
+  near((body[0]-foot[0])*(end[0]-burn[0])+(body[1]-foot[1])*(end[1]-burn[1]),0);
 });
 
 test('Domain docs (GLOSSARY.md, ADR-0001) and Web UI static anchors exist', () => {

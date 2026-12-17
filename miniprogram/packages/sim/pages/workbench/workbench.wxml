@@ -967,8 +967,8 @@
           </view>
 
           <view class="prin-sec">
-            <text class="prin-h">力学概念示意图</text>
-            <canvas type="2d" id="principleCanvas" class="prin-canvas"></canvas>
+            <text class="prin-h">力学概念示意图<text class="prin-scale">未按比例绘制</text></text>
+            <canvas type="2d" id="principleCanvas" class="prin-canvas" aria-label="{{principle.diagram.caption}}"></canvas>
             <text class="prin-cap">{{principle.diagram.caption}}</text>
           </view>
 
