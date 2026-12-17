@@ -154,6 +154,8 @@ location / { return 404; }
 | wait | 新版单发，seconds 为 1–172800 秒。等待时继续计时及充放电 |
 | end | 无参数，主动放弃本题 |
 
+车头避障相机随每次巡视观测返回。`observation.hazcam.left` 和 `.right` 是同步的 160 × 160 灰度 PNG 数据 URI，左右以车头朝向为准。图像保留鱼眼畸变，未做核线校正。元数据包含单眼边长 `size`、投影 `projection=equidistant`、以像素为单位的 `focalPx`、`baselineM`（0.1 米）和 `depressionDeg`（下俯 30°）。主点位于图像中心，以左上像素中心为 (0, 0) 时为 (79.5, 79.5)。离主点 r 像素的视线与光轴夹角为 `r / focalPx` 弧度。转动云台不改变避障相机指向。安装假设和成像范围见[双目说明](lunar-rover.md#车头双目避障相机)。
+
 新版题面按 `stations` 给出各站停车要求和目标，`order` 为 listed 时按顺序完成，为 any 时匹配最近未完成站。新观测提供 UTC、太阳方向 sun、电量 wh、发电与负载 power、累计耗电 energy、首次轮迹估计 track、最近拍摄诊断 image 和已完成站位掩码 completed（最低位表示第一站）。终态 actual.energyWh 统计负载耗电，作为达标题数、里程比和仿真用时均相同时的排序依据。旧题沿用原有指令。
 
 `parking.x/y/h` 表示东、北、车头航向，`tol/angle` 为位置及角度容差。`target` 是拍摄对象。非终态响应为 `status=driving` 和 `observation`，其中 `x/y/h` 是估计值，`nav/pcam` 为 PNG 数据 URI，`localENZ` 是局部测量点的东、北坐标和相对车下地面高差，单位为米。终态产生唯一的 `attempt`。断线后按请求编号查询 `status`，正式评测可重新读题获取当前观测。新领练习可从头开始。重传和查询不重新移动。单题用时和整卷排名见[月面规则](lunar-rover.md#作答与评测)。

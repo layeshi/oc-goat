@@ -24264,9 +24264,22 @@ body .tc-target-tag {display:none !important}
   backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-radius:10px;
 }
 #ce3 .ylabel-pill{position:absolute;top:12px;left:12px;z-index:2;padding:5px 11px;background:var(--r-hud);border:1px solid var(--r-hud-line);color:var(--r-hud-text);font-size:12px;font-weight:500;pointer-events:none}
-#ce3 .ycam-switch{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:3;display:inline-flex;gap:3px;padding:3px;background:var(--r-hud);border:1px solid var(--r-hud-line)}
+#ce3 .ycam-switch{width:max-content;white-space:nowrap;position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:3;display:inline-flex;gap:3px;padding:3px;background:var(--r-hud);border:1px solid var(--r-hud-line)}
 #ce3 .ycam-switch button{border:1px solid transparent;background:transparent;color:var(--r-hud-muted);min-height:28px;padding:4px 11px;font-size:12.5px;border-radius:7px}
 #ce3 .ycam-switch button.on,#ce3 .ycam-switch button:hover:not(:disabled){background:rgba(56,189,248,.16);color:#38bdf8;border-color:rgba(56,189,248,.48)}
+#ce3 .yhaz-tools{position:absolute;top:51px;z-index:3;display:flex;align-items:center;gap:4px;font-size:12px;color:var(--r-hud-text);white-space:nowrap}
+#ce3 .yhaz-tools button{min-height:26px;padding:2px 9px;background:var(--r-hud);border:1px solid var(--r-hud-line);color:var(--r-hud-text);font-size:12px}
+#ce3 .yhaz-tools button[aria-pressed=true]{color:#38bdf8;border-color:#38bdf8}
+#ce3 #yhazSave{margin-left:6px}
+#ce3 .stage[data-cam="haz"] canvas{cursor:default}
+#ce3 .stage{container-type:inline-size}
+#ce3 .stage[data-cam="haz"][data-eye-mode="pair"]::after{content:"";position:absolute;width:3px;background:#050608;top:var(--haz-top);bottom:var(--haz-bottom);pointer-events:none}
+#ce3 .stage[data-cam="haz"] .yreticle{display:none}
+@container (max-width:730px){
+  #ce3 .ylabel-pill{display:none}
+  #ce3 .ycam-switch{top:8px}
+  #ce3 .yhaz-tools span{display:none}
+}
 #ce3 #yexitCinema{display:none;position:absolute;right:12px;top:12px;z-index:3;background:var(--r-hud);color:#38bdf8;border:1px solid rgba(56,189,248,.5)}
 body[data-train-view="cinema"] #ce3 #yexitCinema{display:inline-flex}
 #ce3 .bottom{position:absolute;bottom:10px;left:12px;right:12px;background:var(--r-hud);border:1px solid var(--r-hud-line);padding:6px 11px;color:var(--r-hud-text);z-index:2;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
@@ -24514,8 +24527,13 @@ body[data-train-view="guided"] #ce3 #ymodelDetails{opacity:.85}
   #ce3 .ysave-pill{max-width:140px}
   #ce3 .yworkspace{display:flex;flex-direction:column;flex:none}
   #ce3 .stage{height:clamp(220px,38dvh,340px);min-height:220px;flex:none}
-  #ce3 .ylabel-pill{top:8px;left:8px;font-size:11px;padding:3px 8px}
-  #ce3 .ycam-switch{top:38px;padding:2px}
+  #ce3 .ycam-switch{top:6px;padding:2px}
+  #ce3 .ylabel-pill{display:none}
+  #ce3 .stage[data-cam="haz"]{height:clamp(330px,52dvh,480px)}
+  #ce3 .yhaz-tools{top:40px}
+  #ce3 .stage[data-cam="nav"] .yreticle-tag,
+  #ce3 .stage[data-cam="photo"] .yreticle-tag{top:32px}
+  body[data-train-view="cinema"] #ce3 #yexitCinema{top:auto;bottom:85px;right:6px}
   #ce3 .ycam-switch button{padding:3px 8px;font-size:11.5px;min-height:24px}
   #ce3 .bottom{bottom:6px;left:8px;right:8px;padding:6px 8px;gap:5px}
   #ce3 .bottom-status{padding-left:0;border-left:none;justify-content:space-between;flex-basis:100%}
@@ -24590,7 +24608,15 @@ body[data-train-view="guided"] #ce3 #ymodelDetails{opacity:.85}
     <div class="ycam-switch" role="group" aria-label="观察视角">
       <button id="yorbit" type="button">环绕观察</button>
       <button id="ynav" type="button">导航相机</button>
+      <button id="yhaz" type="button" title="车头固定双目鱼眼 · 快捷键 4">避障相机</button>
       <button id="yphoto" type="button">全景相机</button>
+    </div>
+    <div id="yhazTools" class="yhaz-tools" role="group" aria-label="避障相机画面" hidden>
+      <span>车头鱼眼 · 120° × 120°　</span>
+      <button type="button" data-eye="pair" title="左眼在左，右眼在右">双目并排</button>
+      <button type="button" data-eye="left">左眼</button>
+      <button type="button" data-eye="right">右眼</button>
+      <button id="yhazSave" type="button" title="保存当前画面，每眼 1024 × 1024，不计任务拍照">保存 PNG</button>
     </div>
     <button id="yexitCinema" type="button">退出沉浸视图</button>
     <div class="bottom">
@@ -24619,7 +24645,7 @@ body[data-train-view="guided"] #ce3 #ymodelDetails{opacity:.85}
     <div class="yside-card yside-map-card" id="ymapSec">
       <div class="title">着陆区底图<span id="ymaphint">点图指定停车点</span></div>
       <canvas width="640" height="460" id="ymap"></canvas>
-      <small id="ymapLegend">青箭=车头方向 · 淡蓝扇=相机视场 · 橙圈=目标车位 · 北向上</small>
+      <small id="ymapLegend">青箭=车头方向 · 淡蓝扇=视场示意 · 橙圈=目标车位 · 北向上</small>
       <details id="ycustom"><summary>自定坐标、容差与拍摄对象</summary>
       <div class="row"><label>东 / m<input id="yx" type="number" step=".1"></label><label>北 / m<input id="yy" type="number" step=".1"></label><label>朝向 / °<input id="yh" type="number"></label></div>
       <div class="row"><label>停车容差 / m<input id="ytol" type="number" step=".05"></label><label>朝向容差 / °<input id="yangle" type="number"></label></div>
@@ -24889,7 +24915,7 @@ body[data-train-view="guided"] #ce3 #ymodelDetails{opacity:.85}
           <div id="yruns" class="ybranch-list"></div>
         </div>
       </details>
-      <details id="ymodelDetails" style="margin-top:6px"><summary>模型与操作说明</summary><small>着陆器为坐标原点，车头航向从正北顺时针计角，云台方位相对车头右正左负。环绕模式拖动旋转、滚轮缩放。停车后调整云台并拍照，位置、车头朝向、入框、无遮挡及曝光须同时达标。受限模式中浅色点为导航相机前方局部测量。<br>大尺度地形来自 LROC NAC_DTM_CHANGE3，格距 5 米。小坑、岩石、轮土作用及耗时为教学模拟。指令参考 CN103197681B 第 15 页。盲走约 0.0416 米/秒，原地转向约 1.44°/秒。闭环修正方向，不主动避障。坐标范围 ±25 米，最多 120 条指令。已执行指令不可撤销，但可从历史停车点分支另练。</small></details>
+      <details id="ymodelDetails" style="margin-top:6px"><summary>模型与操作说明</summary><small>着陆器为坐标原点，车头航向从正北顺时针计角，云台方位相对车头右正左负。环绕模式拖动旋转、滚轮缩放。停车后调整云台并拍照，位置、车头朝向、入框、无遮挡及曝光须同时达标。避障相机固定于车头，双目鱼眼各约 120° × 120°，离地约 0.6 米。可放大单眼或保存当前画面，每眼 1024 × 1024。基线 100 毫米、下俯 30° 为仿真设定。观察不计任务拍照，盲走不会自动刹车。受限模式中浅色点为导航相机前方局部测量。<br>大尺度地形来自 LROC NAC_DTM_CHANGE3，格距 5 米。小坑、岩石、轮土作用及耗时为教学模拟。指令参考 CN103197681B 第 15 页。盲走约 0.0416 米/秒，原地转向约 1.44°/秒。闭环修正方向，不主动避障。坐标范围 ±25 米，最多 120 条指令。已执行指令不可撤销，但可从历史停车点分支另练。</small></details>
       <div style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--r-line);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
         <button id="yend" type="button" class="danger" title="点「首页 / 场景库」会保留进度，放弃将直接结算为未达标。">放弃本次巡视</button>
         <small id="yendHint">点「首页 / 场景库」会保留进度，放弃将直接结算为未达标。</small>
@@ -25006,6 +25032,25 @@ const Yutu = (() => {
     const pitch = Math.atan((w[0] + w[3] - w[2] - w[5]) / 2.12) / D,
       roll = Math.atan((w[3] + w[4] + w[5] - w[0] - w[1] - w[2]) / 2.64) / D;
     return { w, z, pitch, roll };
+  }
+  // CE-3 Hazcam. Nominal optics and estimated mounting geometry are
+  // documented separately in docs/lunar-rover.md. Units are m and degrees.
+  const hazSpec = Object.freeze({
+    size:1024, pitchUm:15, focalMm:7.34, height:.60, forward:.57, baseline:.10, depression:30,
+    projection:'equidistant',
+    get halfAngleRad(){ return this.size * this.pitchUm / (2000 * this.focalMm); },
+  });
+  function hazPose(p, side, b=pose(p)) {
+    const h=p.h*D, pitch=b.pitch*D, roll=b.roll*D, tilt=hazSpec.depression*D;
+    // Body roll, pitch, heading in the same order as the Three.js rover.
+    function rotate(right,forward,up) {
+      const x=right*cos(roll)-up*sin(roll), z=right*sin(roll)+up*cos(roll);
+      const y=forward*cos(pitch)-z*sin(pitch);
+      return [x*cos(h)+y*sin(h), y*cos(h)-x*sin(h), z*cos(pitch)+forward*sin(pitch)];
+    }
+    const [x,y,z]=rotate(side*hazSpec.baseline/2,hazSpec.forward,hazSpec.height);
+    return {origin:[p.x+x,p.y+y,b.z+z], right:rotate(1,0,0),
+      up:rotate(0,sin(tilt),cos(tilt)), forward:rotate(0,cos(tilt),-sin(tilt))};
   }
   function sight(p, t) {
     const z = pose(p).z + 1.49,
@@ -25592,7 +25637,7 @@ const Yutu = (() => {
     heading,
     delta,
     xy,
-    motion, restoreStep, speed, spinRate, solar, lit, wingSpec, wingPose, power, exposure, sample, active, subject,
+    hazSpec, hazPose, motion, restoreStep, speed, spinRate, solar, lit, wingSpec, wingPose, power, exposure, sample, active, subject,
   };
 })();
 
@@ -25963,6 +26008,16 @@ function lunarScene(canvas, Y) {
       cyl(body,socket,x,.547,sign*.573,.026,.019).rotation.x=1.57;
     }
   }
+  // Small fixed stereo head below the front insulation, independent of the mast.
+  const haz=Y.hazSpec;
+  box(body,graphite,0,haz.height+.018,-.533,.184,.086,.044);
+  for(const side of [-1,1]){
+    const lens=group(body,side*haz.baseline/2,haz.height,-haz.forward);
+    lens.rotation.x=-haz.depression*D;
+    cyl(lens,alloy,0,0,.026,.036,.042).rotation.x=Math.PI/2;
+    cyl(lens,socket,0,0,.008,.031,.016).rotation.x=Math.PI/2;
+    mesh(lens,new T.SphereGeometry(.023,24,12),glass,0,0,.009).scale.z=.62;
+  }
   flag(body,-.125,.662,-.527,.96);
   box(body,graphite,.167,.66,-.524,.216,.112,.017);
   for(let j=0;j<7;j++)box(body,axle,.167,.619+.013*j,-.535,.197,.004,.006);
@@ -26237,7 +26292,68 @@ function lunarScene(canvas, Y) {
     alt = 0.305,
     distance = 4.8,
     drag = null;
-  function render(p, q, mode, width, height, visible = Infinity) {
+  // Each eye has its own depth-tested view. A single perspective frame
+  // would undersample the corners (nearly 85 degrees off axis).
+  function makeHazRenderer() {
+    const target=new T.WebGLCubeRenderTarget(512,{generateMipmaps:false,minFilter:T.LinearFilter});
+    const cube=new T.CubeCamera(.025,480,target);
+    cube.layers.enable(1); // include the front wheels and their steering gear
+    const screen=new T.Scene(), ortho=new T.OrthographicCamera(-1,1,1,-1,0,1);
+    const shader=new T.ShaderMaterial({
+      uniforms:{faces:{value:target.texture},halfAngle:{value:haz.halfAngleRad}},
+      vertexShader:`varying vec2 sensor;
+        void main(){sensor=position.xy;gl_Position=vec4(position.xy,0.,1.);}`,
+      fragmentShader:`varying vec2 sensor;
+        uniform samplerCube faces;
+        uniform float halfAngle;
+        void main(){
+          float r=length(sensor), theta=r*halfAngle;
+          vec3 ray=vec3(sensor*(sin(theta)/max(r,1.e-7)),-cos(theta));
+          vec3 rgb=textureCube(faces,ray).rgb;
+          float level=dot(rgb,vec3(.2126,.7152,.0722));
+          gl_FragColor=vec4(vec3(level),1.);
+          #include <encodings_fragment>
+        }`,
+      depthTest:false,depthWrite:false,
+    });
+    screen.add(new T.Mesh(new T.PlaneGeometry(2,2),shader));
+    const xyz=([e,n,u])=>new V(e,u,-n);
+    return (p,b,eye,size)=>{
+      const sides=eye==='pair'?[-1,1]:[eye==='left'?-1:1];
+      const w=size*sides.length;
+      if(canvas.width!==w||canvas.height!==size)renderer.setSize(w,size,false);
+      if(target.width!==size)target.setSize(size,size);
+      const shadow=renderer.shadowMap;
+      // The sun and vehicle are stationary across the pair. Share one shadow pass.
+      shadow.autoUpdate=false;
+      shadow.needsUpdate=true;
+      try {
+        sides.forEach((side,i)=>{
+          const frame=Y.hazPose(p,side,b);
+          cube.position.copy(xyz(frame.origin));
+          cube.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(
+            xyz(frame.right),xyz(frame.up),xyz(frame.forward).negate()));
+          cube.updateMatrixWorld();
+          for(const face of [5,0,1,2,3]){
+            renderer.setRenderTarget(target,face);
+            renderer.render(scene,cube.children[face]);
+          }
+          renderer.setRenderTarget(null);
+          renderer.setViewport(i*size,0,size,size);
+          renderer.autoClear=false;
+          renderer.render(screen,ortho);
+          renderer.autoClear=true;
+        });
+      } finally {
+        renderer.autoClear=true;
+        shadow.autoUpdate=true;
+        renderer.setRenderTarget(null);
+        renderer.setViewport(0,0,w,size);
+      }
+    };
+  }
+  let renderHaz;
+  function render(p, q, mode, width, height, visible = Infinity, eye='pair') {
     const b = Y.pose(p),
       outside = mode === 'orbit';
     rover.visible=true;
@@ -26300,6 +26416,10 @@ function lunarScene(canvas, Y) {
     scene.background=new T.Color(haze,haze,haze);
     if(!outside)cam.layers.disable(1);
     sun.shadow.camera.layers.enable(1);
+    if(mode==='haz'){
+      renderHaz ??= makeHazRenderer();
+      return renderHaz(p,b,eye,Math.min(height,haz.size));
+    }
     cam.aspect = width / height;
     if (outside) {
       const focus = new V(p.x, b.z + 0.672, -p.y);
@@ -26352,6 +26472,7 @@ let q,
   index = 0,
   playing = false,
   mode,
+  hazEye = 'pair',
   engine,
   drag,
   readonly = false,
@@ -26767,13 +26888,15 @@ function chart(s, restricted) {
   }
   g.fillStyle = '#d0ceb9';
   g.fillRect(-1, -1, 2, 2);
-  // Camera panoramic FOV wedge relative to rover heading (uses estimated s in restricted mode)
-  const camAz = normDeg(s.h + (Number.isFinite(s.yaw) ? s.yaw : points[index].yaw));
-  const halfFov = (9.85 * Math.PI) / 180;
-  const coneR = Math.min(R * 0.65, 9);
+  // Schematic optical field, not a measured free-space polygon.
+  const fixed = mode==='haz' || mode==='nav';
+  const camAz = normDeg(s.h + (fixed ? 0 : s.yaw ?? points[index].yaw));
+  const halfFov = mode==='haz' ? Y.hazSpec.halfAngleRad : (fixed ? 23.3 : 9.85)*Math.PI/180;
+  const coneR = Math.min(R * 0.65, mode==='haz' ? 5 : 9);
   g.save();
   g.translate(s.x, s.y);
   g.rotate((-camAz * Math.PI) / 180);
+  if(mode==='haz')g.translate(0,Y.hazSpec.forward);
   g.fillStyle = 'rgba(116, 212, 255, 0.22)';
   g.strokeStyle = 'rgba(128, 224, 255, 0.68)';
   g.lineWidth = 2 / k;
@@ -27322,12 +27445,25 @@ function draw() {
     restricted = remote && (!p.done || playing) && !readonly,
     s = restricted ? Y.observe(q, b) : b;
   if (restricted && mode === 'orbit') mode = 'nav';
-  const stage = $('stage'),
-    w = stage.clientWidth,
-    h = stage.clientHeight;
+  const stage = $('stage'), hazMode=mode==='haz';
+  stage.dataset.cam = mode;
+  $('hazTools').hidden=!hazMode;
+  const w=stage.clientWidth;
+  const top=hazMode?$('hazTools').offsetTop+$('hazTools').offsetHeight+6:0;
+  const bottom=hazMode?stage.clientHeight-stage.querySelector('.bottom').offsetTop+6:0;
+  const h=Math.max(1,stage.clientHeight-top-bottom);
+  if(hazMode){
+    stage.dataset.eyeMode=hazEye;
+    stage.style.setProperty('--haz-top',top+'px');
+    stage.style.setProperty('--haz-bottom',bottom+'px');
+  }
+  canvas.style.transform=hazMode?'translateY('+((top-bottom)/2)+'px)':'';
+  for(const btn of $('hazTools').querySelectorAll('[data-eye]'))
+    btn.setAttribute('aria-pressed',String(hazEye===btn.dataset.eye));
   const aspect =
     mode === 'orbit'
       ? w / Math.max(1, h)
+      : hazMode ? (hazEye==='pair'?2:1)
       : mode === 'nav'
         ? 1
         : Math.tan((9.85 * Math.PI) / 180) / Math.tan((7.25 * Math.PI) / 180);
@@ -27337,7 +27473,7 @@ function draw() {
   canvas.style.height = height + 'px';
   const goal = Y.active(q, restricted ? s : b);
   const offset = Number($('preview').value);
-  engine.render({ ...b, time: b.time + offset, preview: !!offset, ev: manualEV() }, q, mode, Math.round(width), Math.round(height), index + 1);
+  engine.render({ ...b, time: b.time + offset, preview: !!offset, ev: manualEV() }, q, mode, Math.round(width), Math.round(height), index + 1, hazEye);
   if (playing && performance.now() - lastHud < 90) return;
   lastHud = performance.now();
   instruments(b, restricted);
@@ -27367,7 +27503,6 @@ function draw() {
     $('ledCellP').dataset.tone = ap > 16 ? 'err' : ap > 10 ? 'warn' : 'ok';
     $('ledCellR').dataset.tone = ar > 16 ? 'err' : ar > 10 ? 'warn' : 'ok';
   }
-  stage.dataset.cam = mode;
   if ($('reticleTag')) {
     const evTag = manualEV() == null ? 'AUTO' : 'EV ' + (manualEV() >= 0 ? '+' : '') + manualEV();
     $('reticleTag').textContent = mode === 'photo'
@@ -27383,7 +27518,7 @@ function draw() {
   $('label').textContent =
     (readonly ? '智能体回放' : q.custom ? '自选任务' : '巡视任务 ' + q.seed) +
     '　·　' +
-    { orbit: '外部视角', nav: '导航相机', photo: '全景相机' }[mode];
+    { orbit: '外部视角', nav: '导航相机', haz: '避障相机', photo: '全景相机' }[mode];
   const sp = stationProgress(restricted ? s : b);
   $('stationBadge').hidden = sp.total < 2;
   if (sp.total >= 2) {
@@ -27396,12 +27531,12 @@ function draw() {
   $('slider').max = points.length - 1;
   $('slider').value = index;
   $('play').textContent = playing ? '暂停' : index === points.length - 1 ? '回放' : '继续';
-  for (const m of ['nav', 'photo', 'orbit']) $(m).classList.toggle('on', mode === m);
+  for (const m of cameraModes) $(m).classList.toggle('on', mode === m);
   $('orbit').hidden = restricted;
   $('maphint').textContent = p.count || readonly ? '5 米网格' : '点图指定停车点';
   $('mapLegend').textContent = restricted
-    ? '青箭=估计车头 · 淡蓝扇=估计相机视场 · 橙圈=目标 · 浅点=局部导航测距'
-    : '青箭=车头方向 · 淡蓝扇=相机视场 · 橙圈=目标车位 · 北向上';
+    ? '青箭=估计车头 · 淡蓝扇=估计视场示意 · 橙圈=目标 · 浅点=局部导航测距'
+    : '青箭=车头方向 · 淡蓝扇=视场示意 · 橙圈=目标车位 · 北向上';
   $('custom').hidden = !!p.count || readonly;
   $('wingLabel').hidden = !(q.version >= 4);
   $('wingMode').disabled = readonly || !!p.count || playing;
@@ -27644,6 +27779,7 @@ function setup(goal, history = [], replay, pending = [], opts = {}) {
   finishReported = readonly || (!!opts.fromRestore && !!p.done);
   engine.trace(points);
   for (const b of points) if (b.op) log(b);
+  hazEye='pair';
   mode = remote && !p.done && !readonly ? 'nav' : 'orbit';
   for (const key of ['x', 'y', 'h', 'tol', 'angle', 'target']) $(key).value = q[key];
   $('yaw').value = p.yaw;
@@ -28037,8 +28173,8 @@ modal.addEventListener('keydown', (e) => {
   } else if (e.key === '2') {
     mode = 'nav';
     draw();
-  } else if (e.key === '3') {
-    mode = 'photo';
+  } else if (e.key === '3' || e.key === '4') {
+    mode = e.key === '4' ? 'haz' : 'photo';
     draw();
   }
 });
@@ -28516,7 +28652,23 @@ map.onclick = (e) => {
   $('custom').open = true;
   $('apply').click();
 };
-for (const m of ['orbit', 'nav', 'photo'])
+for(const btn of $('hazTools').querySelectorAll('[data-eye]')){
+  btn.onclick=()=>{hazEye=btn.dataset.eye;draw();};
+}
+$('hazSave').onclick=()=>{
+  const b=Y.sample(points[index],points[index+1],cursor);
+  const time=b.time+Number($('preview').value);
+  const n=Y.hazSpec.size;
+  try {
+    engine.render({...b,time},q,'haz',n*(hazEye==='pair'?2:1),n,index+1,hazEye);
+    const a=document.createElement('a');
+    a.download='Yutu-Hazcam-'+hazEye+'-'+time.toFixed(2)+'s.png';
+    a.href=canvas.toDataURL('image/png');
+    a.click();
+  } finally { draw(); }
+};
+const cameraModes=['orbit','nav','haz','photo'];
+for (const m of cameraModes)
   $(m).onclick = () => {
     mode = m;
     draw();
@@ -28590,7 +28742,7 @@ window.TrainRover = {
       segments,
       queue,
       remote: !!remote,
-      mode: mode || (remote ? 'nav' : 'orbit'),
+      mode: mode || (remote ? 'nav' : 'orbit'), hazEye,
       level: remote ? 'remote' : 'practice',
       difficulty: roverLevels[q.rough] || 'easy',
       branchMeta: branchMeta || null,
@@ -28632,8 +28784,9 @@ window.TrainRover = {
       }
       if (Number.isFinite(data.camera.ev)) $('ev').value = data.camera.ev;
     }
-    if (data.mode && ['orbit', 'nav', 'photo'].includes(data.mode) && !(remote && !p.done && data.mode === 'orbit')) {
+    if (data.mode && cameraModes.includes(data.mode) && !(remote && !p.done && data.mode === 'orbit')) {
       mode = data.mode;
+      if(['pair','left','right'].includes(data.hazEye))hazEye=data.hazEye;
     }
     draw();
   },
@@ -37662,10 +37815,10 @@ const OrbitLab = (() => {
       steps: [
         step(
           '建立受限遥操作视野与能源基线',
-          '利用「导航相机」「全景相机」、着陆区底图与「车体遥测」确认当前估计位姿、目标车位及电量余量。',
+          '用「导航相机」看远处，切换「避障相机」对照左右眼检查前轮附近的坑石，再核对底图与车体遥测。',
           '观察导航相机前方地形特征、估计位姿读数与太阳高度。',
           '受限遥操作没有外部上帝视角，也不能预知隐藏地形与未来轨迹，必须靠机载传感决策。',
-          ['#ynav', '#yphoto', '#ystat', '#ylight'],
+          ['#ynav', '#yhaz', '#yphoto', '#ystat', '#ylight'],
           '检查遥测与相机',
           (c) => c.actions.roverView || c.rover.cmdCount > 0 || c.rover.passed
         ),
@@ -39203,7 +39356,7 @@ const OrbitLab = (() => {
       return;
     }
     if (t.closest('#ce3')) {
-      if (id === 'yorbit' || id === 'ynav' || id === 'yphoto') state.actions.roverView = true;
+      if (id === 'yorbit' || id === 'ynav' || id === 'yhaz' || id === 'yphoto') state.actions.roverView = true;
       if (id === 'yaim' || id === 'yyaw' || id === 'yel') state.actions.roverAim = true;
       if (id === 'yfix') state.actions.roverFix = true;
       if (id === 'ymode') {

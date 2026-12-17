@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Y, play, generate, describe, replay } from '../server/rover.mjs';
+import { inflateSync } from 'node:zlib';
+import { Y, play, generate, describe, replay, hazPair } from '../server/rover.mjs';
 const q = Y.generate(1);
 function blind(v, curvature = 0, closedLoop = true, duration = 0) {
   return {
@@ -204,4 +205,50 @@ test('wing clearance depends on side and sunlight while v3 replays retain fixed 
   assert.equal(hit(legacy, 1.46, 0), '');
   assert.equal(hit(legacy, 4.44, 0), '太阳翼碰撞');
   assert.equal(hit(tracking, 4.44, 0), '');
+});
+
+test('Hazcam is fixed to the pitched and rolled chassis, with a horizontal stereo baseline', () => {
+  const p = {...Y.initial(q),h:0};
+  const flat = {pitch:0,roll:0,z:0};
+  const left = Y.hazPose(p,-1,flat);
+  assert.deepEqual(left.origin,[-.05,p.y+.57,.6]);
+  assert.ok(Math.abs(left.forward[2]+.5)<1e-12);
+  assert.ok(Math.abs(Y.hazSpec.halfAngleRad*360/Math.PI-120)<.11);
+  for(const h of [0,90,133,359]){
+    const at={...p,h}, b={pitch:15,roll:-12,z:.4};
+    const l=Y.hazPose(at,-1,b),r=Y.hazPose(at,1,b);
+    assert.deepEqual(l.forward,r.forward);
+    assert.deepEqual(l,Y.hazPose({...at,yaw:82,el:41},-1,b));
+    const dot=(a,b)=>a.reduce((v,x,i)=>v+x*b[i],0);
+    assert.ok(Math.abs(dot(l.forward,l.up))<1e-12);
+    assert.ok(Math.abs(dot(l.forward,l.right))<1e-12);
+    assert.ok(Math.abs(Math.hypot(...l.forward)-1)<1e-12);
+    assert.ok(r.origin[2]<l.origin[2]);
+    assert.ok(l.forward[2]>left.forward[2]);
+    for(let i=0;i<3;i++)assert.ok(Math.abs(r.origin[i]-l.origin[i]-.1*l.right[i])<1e-12);
+  }
+});
+
+test('Hazcam PNGs have signed near-rock parallax and are independent of mast pointing', () => {
+  const p = Object.freeze({...Y.initial(q),h:120,x:1.48,y:-5.27});
+  const pair = hazPair(q,p);
+  assert.equal(pair.projection,'equidistant');
+  assert.equal(pair.size,160);
+  assert.deepEqual(pair,hazPair(q,{...p,yaw:90,el:45}));
+  assert.notEqual(pair.left,hazPair(q,{...p,h:180}).left);
+  function rockCenter(uri) {
+    const png=Buffer.from(uri.split(',')[1],'base64');
+    assert.equal(png.readUInt32BE(16),pair.size);
+    assert.equal(png.readUInt32BE(20),pair.size);
+    assert.equal(png[25],0); // grayscale
+    const rows=inflateSync(png.subarray(41,41+png.readUInt32BE(33)));
+    // The backlit boulder interrupts bright soil near the middle scanline.
+    const line=rows.subarray(70*161+1,71*161);
+    const start=line.indexOf(line.find(x=>x<35));
+    const end=line.findIndex((x,i)=>i>start && x>70);
+    assert.ok(start>10 && end-start>45 && end<150);
+    return (start+end)/2;
+  }
+  const disparity=rockCenter(pair.left)-rockCenter(pair.right);
+  assert.ok(disparity>3 && disparity<16, String(disparity));
 });

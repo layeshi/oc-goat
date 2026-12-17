@@ -416,6 +416,8 @@ test('rover segments survive restart, have one score and replay, and are isolate
  assert.equal(question.reference,undefined);
  assert.match(question.observation.nav,/^data:image\/png/);
  assert.ok(question.observation.localENZ.length);
+ assert.match(question.observation.hazcam.left,/^data:image\/png/);
+ assert.match(question.observation.hazcam.right,/^data:image\/png/);
  const item=JSON.parse(db.prepare('SELECT content FROM agent_questions WHERE id=?').get(ids.questionId).content);
  const cmd=item.scenario.reference;
  const one={...ids,requestId:'rover-0',plan:[cmd[0]]};

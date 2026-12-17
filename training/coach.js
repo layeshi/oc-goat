@@ -1084,10 +1084,10 @@
       steps: [
         step(
           '建立受限遥操作视野与能源基线',
-          '利用「导航相机」「全景相机」、着陆区底图与「车体遥测」确认当前估计位姿、目标车位及电量余量。',
+          '用「导航相机」看远处，切换「避障相机」对照左右眼检查前轮附近的坑石，再核对底图与车体遥测。',
           '观察导航相机前方地形特征、估计位姿读数与太阳高度。',
           '受限遥操作没有外部上帝视角，也不能预知隐藏地形与未来轨迹，必须靠机载传感决策。',
-          ['#ynav', '#yphoto', '#ystat', '#ylight'],
+          ['#ynav', '#yhaz', '#yphoto', '#ystat', '#ylight'],
           '检查遥测与相机',
           (c) => c.actions.roverView || c.rover.cmdCount > 0 || c.rover.passed
         ),
@@ -2625,7 +2625,7 @@
       return;
     }
     if (t.closest('#ce3')) {
-      if (id === 'yorbit' || id === 'ynav' || id === 'yphoto') state.actions.roverView = true;
+      if (id === 'yorbit' || id === 'ynav' || id === 'yhaz' || id === 'yphoto') state.actions.roverView = true;
       if (id === 'yaim' || id === 'yyaw' || id === 'yel') state.actions.roverAim = true;
       if (id === 'yfix') state.actions.roverFix = true;
       if (id === 'ymode') {

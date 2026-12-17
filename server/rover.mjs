@@ -72,6 +72,9 @@ function frame(q,p, pcam) {
       plot(1.24 * Math.cos(t), 1.24 * Math.sin(t), z + 0.45 + 0.05 * j, light(1.24*Math.cos(t),1.24*Math.sin(t),z+2.1,j % 8 === 0 ? 130 : 205), 0.06);
     }
   for (let i = 0; i < 19; i++) plot(0, 0, z + 2.1 + i * 0.04, light(0,0,z+2.82,i > 15 ? 255 : 170), 0.08);
+  return png(w,h,rows);
+}
+function png(w,h,rows) {
   const n = (v) => {
     let r = Buffer.alloc(4);
     r.writeUInt32BE(v);
@@ -91,8 +94,97 @@ function frame(q,p, pcam) {
     ]).toString('base64')
   );
 }
+// CPU preview for agents. Rays use the same sensor coordinates as the WebGL
+// shader. Cache terrain samples and shading across the two eyes, never poses.
+const hazSize = 160;
+const rays = Array.from({ length: hazSize ** 2 }, (_, i) => {
+  const x = 2 * (i % hazSize + .5) / hazSize - 1;
+  const y = 1 - 2 * (Math.floor(i / hazSize) + .5) / hazSize;
+  const r = Math.hypot(x, y), theta = r * Y.hazSpec.halfAngleRad;
+  const k = r ? Math.sin(theta) / r : 0;
+  return [x * k, y * k, Math.cos(theta)];
+});
+
+export function hazPair(q, p) {
+  const body = Y.pose(p), sun = Y.solar(q, p.time);
+  const rover = {x:p.x, y:p.y, z:body.z};
+  const deck = Y.ground(0, 0);
+  const gain = .82 / Math.max(.12, sun.u);
+  // Multiresolution height field around this station. Lazily sample only
+  // cells visited by rays. The deck and mast use the existing simple envelope.
+  function grid(step, radius) {
+    const stride = 2 * Math.ceil(radius / step) + 4;
+    const heights = new Float32Array(stride ** 2).fill(NaN);
+    const shades = new Uint8Array(heights.length);
+    const x0 = Math.round(p.x / step) - stride / 2;
+    const y0 = Math.round(p.y / step) - stride / 2;
+    function height(i) {
+      if (!Number.isNaN(heights[i])) return heights[i];
+      const x = (x0 + i % stride) * step, y = (y0 + Math.floor(i / stride)) * step;
+      const r2 = x*x + y*y;
+      return heights[i] = r2 < .011 ? deck + 2.82 : r2 < 1.24**2 ? deck + 2.1 : Y.surface(x,y);
+    }
+    return function sample(x,y,z) {
+      const i = Math.round(x / step) - x0 + (Math.round(y / step) - y0) * stride;
+      const h = height(i);
+      if (h < z) return 0;
+      if (shades[i]) return shades[i];
+      const east = (x0 + i % stride) * step, north = (y0 + Math.floor(i / stride)) * step;
+      const radius = Math.hypot(east,north);
+      if (radius < 1.24) {
+        // A vertical wall needs a radial normal even between grid cells.
+        const wall = (sun.e*east + sun.n*north) / Math.max(.01,radius);
+        return shades[i] = Math.min(255, Math.round(215*gain*(.026+Math.max(0,wall))));
+      }
+      const dx = (height(i-1)-height(i+1)) / (2*step);
+      const dy = (height(i-stride)-height(i+stride)) / (2*step);
+      const incidence = (dx*sun.e + dy*sun.n + sun.u) / Math.hypot(dx,dy,1);
+      const direct = incidence > 0 && Y.lit(east,north,h,sun,rover) ? incidence : 0;
+      // World-locked albedo gives the pair common texture for matching.
+      const albedo = 154 + 9*Math.sin(43758*Math.sin(127*east+311*north));
+      return shades[i] = Math.max(1, Math.min(255, Math.round(albedo * gain * (.026 + direct))));
+    };
+  }
+  const near = grid(.025, 9), far = grid(.16, 52);
+  const a = p.h * Math.PI/180, sin = Math.sin(a), cos = Math.cos(a);
+  const wheels = [0,3].map(j => {
+    const [x,y] = Y.xy(p,...Y.wheels[j]);
+    return [x,y,body.w[j]+.15];
+  });
+  function eye(side) {
+    if (sun.u<=0) return png(hazSize,hazSize,Buffer.alloc((hazSize+1)*hazSize));
+    const {origin:[x,y,z], right, up, forward} = Y.hazPose(p, side, body);
+    const rows = Buffer.alloc((hazSize+1)*hazSize);
+    for (let i=0; i<rays.length; i++) {
+      const [u,v,w] = rays[i];
+      const dx = right[0]*u + up[0]*v + forward[0]*w;
+      const dy = right[1]*u + up[1]*v + forward[1]*w;
+      const dz = right[2]*u + up[2]*v + forward[2]*w;
+      const wheel = wheels[u < 0 ? 0 : 1];
+      const pixel = i + Math.floor(i/hazSize) + 1;
+      for (let d=.04; d<50; d+=Math.max(.025,d*.018)) {
+        const e = x+d*dx, n = y+d*dy, h = z+d*dz;
+        if (d<1 && Math.abs((e-wheel[0])*cos-(n-wheel[1])*sin)<.071 &&
+            ((e-wheel[0])*sin+(n-wheel[1])*cos)**2+(h-wheel[2])**2 < .15**2) {
+          rows[pixel] = 40;
+          break;
+        }
+        const shade = (d<8 ? near : far)(e,n,h);
+        if (shade) {
+          rows[pixel] = shade;
+          break;
+        }
+      }
+    }
+    return png(hazSize,hazSize,rows);
+  }
+  return {left:eye(-1), right:eye(1), size:hazSize, projection:Y.hazSpec.projection,
+    baselineM:Y.hazSpec.baseline, depressionDeg:Y.hazSpec.depression,
+    focalPx:hazSize/(2*Y.hazSpec.halfAngleRad)};
+}
+
 export function observation(q, p) {
-  return { ...Y.observe(q, p), localENZ: Y.scan(q, p), nav: frame(q,p,false), pcam: frame(q,p,true) };
+  return { ...Y.observe(q, p), localENZ: Y.scan(q, p), nav: frame(q,p,false), pcam: frame(q,p,true), hazcam: hazPair(q,p) };
 }
 export function describe(item, answers = false, p = Y.initial()) {
   const { x, y, h, tol, angle, budget, target, reference } = item.scenario;
